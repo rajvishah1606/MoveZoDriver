@@ -1860,5 +1860,7 @@
   "payout_row_title": "बैंक और UPI विवरण",
   "payout_row_subtitle": "आपके भुगतान के लिए खाता",
   "payout_row_count": "{} जोड़े गए",
-  "scanning_vehicle_unverified": "वाहन सत्यापन की प्रतीक्षा है"
+  "scanning_vehicle_unverified": "वाहन सत्यापन की प्रतीक्षा है",
+  "flex15_settings_title": "फ्लेक्स 15 · लचीला पिकअप",
+  "flex15_screen_subtitle": "लचीले पिकअप वाली डिलीवरी"
 }

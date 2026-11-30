@@ -1860,5 +1860,7 @@
   "payout_row_title": "Bank & UPI Details",
   "payout_row_subtitle": "The account for your payouts",
   "payout_row_count": "{} added",
-  "scanning_vehicle_unverified": "Waiting for vehicle verification"
+  "scanning_vehicle_unverified": "Waiting for vehicle verification",
+  "flex15_settings_title": "Flex 15 · Flexible pickup",
+  "flex15_screen_subtitle": "Flexible pickup deliveries"
 }

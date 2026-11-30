@@ -318,7 +318,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             children: [
               _NavRow(
                 keyName: 'flex15',
-                title: 'Flex 15 (Wait & Save)',
+                title: 'flex15_settings_title',
                 showDivider: false,
                 onTap: () => _open(const Flex15Screen()),
               ),

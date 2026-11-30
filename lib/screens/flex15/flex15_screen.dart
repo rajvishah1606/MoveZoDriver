@@ -70,7 +70,7 @@ class _Flex15ScreenState extends State<Flex15Screen> {
       backgroundColor: colorbackground,
       appBar: const CommonAppBar(
         title: 'Flex 15',
-        subtitle: 'Wait & Save deliveries',
+        subtitle: 'flex15_screen_subtitle',
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(25, 12, 25, 32),
