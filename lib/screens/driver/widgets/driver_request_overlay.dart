@@ -1,6 +1,8 @@
 import 'package:movezodriver/core/widgets/app_localized_text.dart';
 import 'dart:async';
 
+import '../../../core/services/lock_screen_request.dart';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -52,6 +54,8 @@ class _DriverRequestOverlayState extends State<DriverRequestOverlay> {
   set _requestOpen(bool value) {
     _open = value;
     DriverRequestOverlay.requestOnScreen.value = value;
+    // Over the lock screen only while a request popup is open.
+    unawaited(LockScreenRequest.show(value));
   }
 
   bool _open = false;
@@ -134,6 +138,7 @@ class _DriverRequestOverlayState extends State<DriverRequestOverlay> {
   void dispose() {
     AppPreferences.sessionEnded.removeListener(_forgetSignedOutUser);
     if (_open) DriverRequestOverlay.requestOnScreen.value = false;
+    unawaited(LockScreenRequest.show(false));
     _pushSubscription?.cancel();
     _provider?.removeListener(_handleSocketUpdate);
     super.dispose();
