@@ -15,7 +15,7 @@ import '../../trip_module/widgets/trip_components.dart';
 import '../../trip_module/widgets/trip_extra_stops.dart';
 import '../../trip_module/widgets/trip_swipe_button.dart';
 import '../provider/driver_socket_provider.dart';
-import 'missed_order_dialog.dart';
+import 'timed_out_request.dart';
 
 /// How the driver answered a new-request popup.
 enum OfferAction { accepted, declined, bidSent }

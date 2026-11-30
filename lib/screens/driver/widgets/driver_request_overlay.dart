@@ -14,7 +14,6 @@ import '../../../core/services/shared_preferences.dart';
 import '../provider/driver_home_provider.dart';
 import '../provider/driver_socket_provider.dart';
 import 'load_offer_popup.dart';
-import 'missed_order_dialog.dart';
 import 'request_closed_overlay.dart';
 import '../../trip_module/models/trip_offer_data.dart';
 import '../../vehicle/provider/vehicle_provider.dart';
@@ -213,9 +212,7 @@ class _DriverRequestOverlayState extends State<DriverRequestOverlay> {
           : RequestClosedKind.fromReasonKey(reason);
       final navigator = AppNavigator.navigatorKey.currentState;
       if (!seen) return;
-      if (kind == RequestClosedKind.expired && navigator != null) {
-        MissedOrderDialog.show(navigator);
-      } else if (kind != null && navigator != null) {
+      if (kind != null && navigator != null) {
         RequestClosedOverlay.show(navigator, kind);
       } else {
         _showMessage(reason);
