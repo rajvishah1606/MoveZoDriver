@@ -113,3 +113,15 @@ On arrival at the drop the server sent **no** `delivery:otp` to the customer soc
 - **Owner rules (28 Nov):** normal fare, no saving, no referral unlock, no monthly limit; partners opt in to the partner rules; ₹15 wait pay.
 - **Today (D-69, D-71, D-72):** customer eligibility still requires `three_successful_referrals_required`, is locked by `flex15_expired_or_not_activated`, a disabled zone, `vehicle_not_supported` and `parcel_size_not_supported`; quotes still price `modes.flex15` at a 30% saving; `GET /api/v3/driver/flex/terms` returns `available:false, partnerRulesVersion:null` (partner rules not published).
 - **Needed:** drop the referral and activation locks; enable a Flex zone for Gandhinagar/Ahmedabad (admin `/api/v1/admin/flex15/zones`); allow all two-wheeler classes and parcel sizes up to 20 kg; price `modes.flex15` equal to instant; publish the partner Flex rules document so partners can opt in. These are Live configuration changes for the owner/backend team.
+
+## G-15 Legal documents to publish and an admin-panel bug (audit 30 Nov)
+
+Full table: `MovezoApiQA/reports/legal-audit-2026-11-30.md`.
+
+- **Live today:** `/api/v2/terms-and-conditions` → customer Terms of Use v1.9 (22 policies as schedules); `/api/v2/privacy-policy` → customer policy v1.2; `/api/v3/privacy-policy` → Partner Privacy Notice v1.4; `/api/v3/legal-documents` has only `flex-15` (O-05 v1.6) — every other slug returns 404.
+- **Publish (admin › Legal documents):** customer `prohibited-goods`, `cancellation`, `refund`, `grievance`, `payments`, `refer-and-earn`; partner `partner-terms`, `partner-grievance`, `partner-rewards`, `partner-cancellation`, `partner-payouts`, `partner-code-of-conduct`, `goods-acceptance`, `partner-loss-recovery`, `partner-suspension`, `anti-circumvention`; new `partner-flex-rules` (audience partner) so partners can opt in to Flex 15 (see G-14).
+- **Fix:** `flex-15` title/description still say "Wait & Save … save 10%, or up to 30%" while the content says normal fare.
+- **Public route:** `GET /api/v3/terms-and-conditions` needs a token, so the Partner Agreement cannot open from partner sign-up (before OTP). Make it public or publish `partner-terms`.
+- **Admin panel bug:** App Terms / Privacy / Help pages ignore audience; activating one record deactivates the other app's (editing the customer Terms switches off the Partner Agreement): `MovezoSuperAdmin/src/pages/legal/LegalContentPage.tsx:186-199`, `src/api/privacyPolicy.ts:81-93`; payloads have no audience (`legalContent.ts:25-29`, `privacyPolicy.ts:28-33`).
+- **Consent not recorded:** neither app records sign-up or booking consent (`termsAccepted: true` is hard-coded in the estimate). Use `POST /api/v3/users/me/legal-acceptances` (and a v2 equivalent for customers) with slug + version.
+- **Referral reward:** `GET /api/v2/referrals/me` returns `rewardAmount: 250` for customers; the customer offer is ₹10 in Movezo Credits per referred friend.
