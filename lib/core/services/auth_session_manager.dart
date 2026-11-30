@@ -19,7 +19,8 @@ class AuthSessionManager {
     if (_isHandlingUnauthorized) return;
     _isHandlingUnauthorized = true;
     try {
-      await AppPreferences.clearSession();
+      // Keep the job in progress: the same partner signing back in resumes it.
+      await AppPreferences.clearSession(keepTripState: true);
 
       final context = AppNavigator.navigatorKey.currentContext;
       if (context == null || !context.mounted) return;

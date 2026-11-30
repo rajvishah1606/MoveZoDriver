@@ -289,15 +289,37 @@ class WalletBalanceCard extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 2),
-            AppLocalizedText(
-              signedRupees(balance),
-              translate: false,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 24,
-                fontWeight: FontWeight.w700,
+            // A negative balance (dues) shows its minus in red; on the blue
+            // card it sits on a white pill so the red stays readable.
+            if (balance < 0)
+              Container(
+                key: const ValueKey('wallet-balance-negative'),
+                margin: const EdgeInsets.symmetric(vertical: 2),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: AppLocalizedText(
+                  signedRupees(balance),
+                  translate: false,
+                  style: TextStyle(
+                    color: walletDebit,
+                    fontSize: 24,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              )
+            else
+              AppLocalizedText(
+                signedRupees(balance),
+                translate: false,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 24,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
-            ),
             AppLocalizedText(
               'wallet_balance_sources'.tr(),
               style: const TextStyle(

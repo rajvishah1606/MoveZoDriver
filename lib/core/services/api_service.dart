@@ -7,9 +7,17 @@ import 'package:http_parser/http_parser.dart';
 
 import 'shared_preferences.dart';
 import 'auth_session_manager.dart';
+import 'auth_token_refresher.dart';
 import 'api_response_logger.dart';
 
 class ApiService {
+  ApiService({http.Client? client}) : _client = client ?? http.Client();
+
+  /// Accept, Arrived, Start, Complete and Received used to wait forever on a
+  /// stalled connection; every JSON call now gives up after this.
+  static const Duration requestTimeout = Duration(seconds: 30);
+  final http.Client _client;
+
   /// Private document bytes are never sent to the response logger or persisted.
   Future<Uint8List> getPrivateDocument(
     String url, {
@@ -200,7 +208,11 @@ class ApiService {
     final headers = await _getHeaders(requiresAuth: true);
     _logRequest('GET', uri);
 
-    final response = await http.get(uri, headers: headers);
+    final response = await _sendWithRefresh(
+      requiresAuth: true,
+      headers: headers,
+      request: (h) => _client.get(uri, headers: h),
+    );
     return _processResponse(response, method: 'GET', uri: uri);
   }
 
@@ -210,10 +222,11 @@ class ApiService {
     final headers = await _getHeaders(requiresAuth: true);
     _logRequest('POST', uri);
 
-    final response = await http.post(
-      uri,
+    final encodedBody = jsonEncode(body);
+    final response = await _sendWithRefresh(
+      requiresAuth: true,
       headers: headers,
-      body: jsonEncode(body),
+      request: (h) => _client.post(uri, headers: h, body: encodedBody),
     );
     return _processResponse(response, method: 'POST', uri: uri);
   }
@@ -224,7 +237,11 @@ class ApiService {
     final headers = await _getHeaders(requiresAuth: requiresAuth);
     _logRequest('GET', uri);
 
-    final response = await http.get(uri, headers: headers);
+    final response = await _sendWithRefresh(
+      requiresAuth: requiresAuth,
+      headers: headers,
+      request: (h) => _client.get(uri, headers: h),
+    );
     return _processResponse(
       response,
       method: 'GET',
@@ -254,10 +271,11 @@ class ApiService {
     _logRequest('POST', uri);
 
     try {
-      final response = await http.post(
-        uri,
+      // A caller-supplied token is not ours to refresh.
+      final response = await _sendWithRefresh(
+        requiresAuth: requiresAuth && (token == null || token.isEmpty),
         headers: headers,
-        body: encodedBody,
+        request: (h) => _client.post(uri, headers: h, body: encodedBody),
       );
       return _processResponse(
         response,
@@ -463,10 +481,10 @@ class ApiService {
     _logRequest('PATCH', uri);
 
     try {
-      final response = await http.patch(
-        uri,
+      final response = await _sendWithRefresh(
+        requiresAuth: requiresAuth,
         headers: headers,
-        body: encodedBody,
+        request: (h) => _client.patch(uri, headers: h, body: encodedBody),
       );
       return _processResponse(
         response,
@@ -491,7 +509,11 @@ class ApiService {
     _logRequest('PUT', uri);
 
     try {
-      final response = await http.put(uri, headers: headers, body: encodedBody);
+      final response = await _sendWithRefresh(
+        requiresAuth: requiresAuth,
+        headers: headers,
+        request: (h) => _client.put(uri, headers: h, body: encodedBody),
+      );
       return _processResponse(
         response,
         method: 'PUT',
@@ -511,7 +533,11 @@ class ApiService {
     _logRequest('DELETE', uri);
 
     try {
-      final response = await http.delete(uri, headers: headers);
+      final response = await _sendWithRefresh(
+        requiresAuth: requiresAuth,
+        headers: headers,
+        request: (h) => _client.delete(uri, headers: h),
+      );
       return _processResponse(
         response,
         method: 'DELETE',
@@ -521,6 +547,47 @@ class ApiService {
     } catch (e) {
       debugPrint('❌ HTTP DELETE Error: $e');
       rethrow;
+    }
+  }
+
+  /// Sends [request] with [requestTimeout]. When an authenticated call gets
+  /// 401, swaps the refresh token for a new access token once and resends;
+  /// only a failed refresh reaches [AuthSessionManager.handleUnauthorized].
+  /// A 401 is rejected before the server acts, so resending cannot repeat
+  /// an action. Timeouts and lost connections are never retried here.
+  Future<http.Response> _sendWithRefresh({
+    required bool requiresAuth,
+    required Map<String, String> headers,
+    required Future<http.Response> Function(Map<String, String> headers)
+    request,
+  }) async {
+    final response = await _send(() => request(headers));
+    if (!requiresAuth || response.statusCode != 401) return response;
+    if (!await AuthTokenRefresher.refresh(client: _client)) return response;
+    final accessToken = await AppPreferences.getAccessToken();
+    if (accessToken == null || accessToken.isEmpty) return response;
+    final retryHeaders = Map<String, String>.from(headers)
+      ..['Authorization'] = 'Bearer $accessToken';
+    return _send(() => request(retryHeaders));
+  }
+
+  Future<http.Response> _send(Future<http.Response> Function() request) async {
+    try {
+      return await request().timeout(requestTimeout);
+    } on TimeoutException {
+      throw ApiException(
+        statusCode: 408,
+        message:
+            'The request timed out. Please check your internet and try again.',
+        errorCode: 'CLIENT_TIMEOUT',
+      );
+    } on http.ClientException {
+      throw ApiException(
+        statusCode: 0,
+        message:
+            'No internet connection. Please check your network and try again.',
+        errorCode: 'CLIENT_OFFLINE',
+      );
     }
   }
 

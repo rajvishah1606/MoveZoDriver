@@ -9,7 +9,7 @@ import 'package:provider/provider.dart';
 
 import '../../../core/constants/color_constant.dart';
 import '../../driver/provider/driver_socket_provider.dart';
-import '../../driver/widgets/missed_order_dialog.dart';
+import '../../driver/widgets/timed_out_request.dart';
 import '../../driver/widgets/request_closed_overlay.dart';
 import '../../vehicle/provider/vehicle_provider.dart';
 import '../../vehicle/vehicle_capability.dart';

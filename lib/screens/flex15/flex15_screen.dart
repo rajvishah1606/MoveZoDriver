@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -70,7 +71,7 @@ class _Flex15ScreenState extends State<Flex15Screen> {
       backgroundColor: colorbackground,
       appBar: const CommonAppBar(
         title: 'Flex 15',
-        subtitle: 'Wait & Save deliveries',
+        subtitle: 'flex15_screen_subtitle',
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(25, 12, 25, 32),
@@ -78,11 +79,15 @@ class _Flex15ScreenState extends State<Flex15Screen> {
           _card([
             _title('How Flex 15 works'),
             const SizedBox(height: 8),
-            for (final line in const [
-              'Customers give us up to 15 minutes to assign a partner already heading their way, and save on their fare.',
-              'You earn the full fare of every order. Movezo pays the customer\'s saving.',
-              'At most 2 orders on one trip, and no order is added without your yes.',
-              'Declining is free. Cancelling after you accept follows the partner cancellation policy.',
+            // Owner rules of 28 Nov 2026: normal fare for the customer, no
+            // saving; Rs 15 wait pay only after a full 15 minutes with no
+            // second order.
+            for (final line in [
+              'flex15_rule_customer'.tr(),
+              'flex15_rule_fare'.tr(),
+              'flex15_rule_wait_pay'.tr(),
+              'flex15_rule_orders'.tr(),
+              'flex15_rule_cancel'.tr(),
             ])
               Padding(
                 padding: const EdgeInsets.only(bottom: 6),

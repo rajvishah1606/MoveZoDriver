@@ -1,3 +1,4 @@
+import 'delivery_verification_screen.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:movezodriver/core/widgets/app_localized_text.dart';
 import 'package:flutter/material.dart';
@@ -173,6 +174,15 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
                                   ? UnloadChecklistScreen(
                                       tripId: widget.tripId,
                                       offerData: tripData,
+                                    )
+                                  // Booked without OTP: no receiver OTP.
+                                  : !TripOfferData(tripData).deliveryOtpRequired
+                                  ? DeliveryVerificationScreen(
+                                      tripId: widget.tripId,
+                                      offerData: {
+                                        ...tripData,
+                                        'deliveryOtpVerified': true,
+                                      },
                                     )
                                   : ReceiverVerificationScreen(
                                       tripId: widget.tripId,

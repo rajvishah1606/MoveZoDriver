@@ -1,3 +1,4 @@
+import 'package:movezodriver/core/constants/launch_scope.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart' as intl;
@@ -24,7 +25,9 @@ class TransactionsScreen extends StatefulWidget {
     ('wallet_tab_shipments', WalletTransactionType.shipment),
     ('wallet_tab_referrals', WalletTransactionType.referral),
     ('wallet_tab_points', WalletTransactionType.points),
-    ('wallet_tab_withdrawals', WalletTransactionType.withdrawal),
+    // No withdrawals in Phase 1 (LaunchScope); later tabs keep their index.
+    if (LaunchScope.withdrawals)
+      ('wallet_tab_withdrawals', WalletTransactionType.withdrawal),
     ('wallet_tab_dues', WalletTransactionType.dues),
   ];
 

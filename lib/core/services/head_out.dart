@@ -1,3 +1,4 @@
+import 'one_shot_location.dart';
 import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
@@ -92,9 +93,9 @@ class HeadOut {
     try {
       final fix =
           await Geolocator.getLastKnownPosition() ??
-          await Geolocator.getCurrentPosition().timeout(
-            const Duration(seconds: 8),
-          );
+          await Geolocator.getCurrentPosition(
+            locationSettings: partnerLocationSettings(),
+          ).timeout(const Duration(seconds: 8));
       return LatLng(fix.latitude, fix.longitude);
     } catch (_) {
       return null;

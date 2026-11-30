@@ -1,6 +1,8 @@
 package com.movezo.partner
 
 import android.net.Uri
+import android.os.Build
+import android.view.WindowManager
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.face.FaceDetection
 import com.google.mlkit.vision.face.FaceDetectorOptions
@@ -12,6 +14,26 @@ import java.io.File
 class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        // Shown over the lock screen only while a new request popup is open
+        // (LockScreenRequest in Dart), never for the rest of the app.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "movezo/lock_screen")
+            .setMethodCallHandler { call, result ->
+                if (call.method != "showOverLockScreen") {
+                    result.notImplemented()
+                } else {
+                    val on = call.argument<Boolean>("on") == true
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+                        setShowWhenLocked(on)
+                        setTurnScreenOn(on)
+                    } else {
+                        @Suppress("DEPRECATION")
+                        val flags = WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or
+                            WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
+                        if (on) window.addFlags(flags) else window.clearFlags(flags)
+                    }
+                    result.success(null)
+                }
+            }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "movezo/face_check")
             .setMethodCallHandler { call, result ->
                 val path = call.argument<String>("path")

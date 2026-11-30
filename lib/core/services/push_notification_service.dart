@@ -230,6 +230,11 @@ NotificationDetails? notificationDetailsFor(
       category: category == 'new_request'
           ? AndroidNotificationCategory.call
           : null,
+      // Screen off, locked or app in the background: open the app over the
+      // lock screen so the partner sees the same request popup as in the
+      // app (like an incoming call). Android 14+ needs the partner to allow
+      // full-screen notifications for the app.
+      fullScreenIntent: category == 'new_request' && !appOpen,
       visibility: category == 'new_request'
           ? NotificationVisibility.public
           : null,

@@ -1,3 +1,4 @@
+import '../../../core/services/one_shot_location.dart';
 import 'package:movezodriver/core/widgets/app_localized_text.dart';
 import 'dart:async';
 import 'dart:io';
@@ -178,9 +179,8 @@ class _DeliveryVerificationScreenState
     }
     try {
       return await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(
-          accuracy: LocationAccuracy.high,
-          timeLimit: Duration(seconds: 15),
+        locationSettings: oneShotLocationSettings(
+          timeLimit: const Duration(seconds: 15),
         ),
       );
     } on TimeoutException {
@@ -194,16 +194,14 @@ class _DeliveryVerificationScreenState
   /// payment (Pay on Delivery) or go to the earnings summary.
   Future<void> _completeDelivery() async {
     final provider = context.read<TripProvider>();
-    // At least one photo of the delivered goods; two on scheduled truck jobs
-    // and office moves, which also need the unload checklist.
+    // Photos are optional (owner decision 30 Nov 2026; the ePOD API takes
+    // none). Scheduled truck jobs and office moves still need the unload
+    // checklist.
     final job = TripOfferData(_currentTripData());
-    final problem = _photos.length < (job.needsFullChecklist ? 2 : 1)
-        ? (job.needsFullChecklist
-              ? 'delivery_photos_two_required'
-              : 'delivery_photo_required')
-        : job.needsFullChecklist &&
-              !job.hasLoadingHelp &&
-              !(_itemsUnloaded && _fragileSecured)
+    final problem =
+        job.needsFullChecklist &&
+            !job.hasLoadingHelp &&
+            !(_itemsUnloaded && _fragileSecured)
         ? 'delivery_unload_required'
         : null;
     if (problem != null) {
@@ -230,7 +228,9 @@ class _DeliveryVerificationScreenState
     if (!mounted) return;
     final signature = receiverSignature;
     var deliveryOtp = '';
-    if (signature == null) {
+    // Booked without OTP: the ePOD goes without one.
+    final otpRequired = TripOfferData(_currentTripData()).deliveryOtpRequired;
+    if (signature == null && otpRequired) {
       final offer = TripOfferData(_currentTripData());
       deliveryOtp = offer.deliveryOtp.isNotEmpty
           ? offer.deliveryOtp

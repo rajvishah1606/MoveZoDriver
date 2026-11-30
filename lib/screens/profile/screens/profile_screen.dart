@@ -1,3 +1,4 @@
+import 'package:movezodriver/core/constants/launch_scope.dart';
 import 'package:movezodriver/core/widgets/app_localized_text.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
@@ -336,30 +337,34 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           _ => 'English',
                         },
                         trailingTextColor: themed(0xFF8F8F95),
+                        showDivider: LaunchScope.withdrawals,
                         onTap: () =>
                             AppNavigator.push(context, Routes.language),
                       ),
-                      ProfileMenuRow(
-                        icon: CommonImages.Card,
-                        title: 'payout_row_title'.tr(),
-                        subtitle: 'payout_row_subtitle'.tr(),
-                        trailingText: profile.paymentMethodCount == null
-                            ? null
-                            : 'payout_row_count'.tr(
-                                args: ['${profile.paymentMethodCount}'],
+                      // Same screen as Bank details; payout wording is
+                      // Phase 2 (LaunchScope).
+                      if (LaunchScope.withdrawals)
+                        ProfileMenuRow(
+                          icon: CommonImages.Card,
+                          title: 'payout_row_title'.tr(),
+                          subtitle: 'payout_row_subtitle'.tr(),
+                          trailingText: profile.paymentMethodCount == null
+                              ? null
+                              : 'payout_row_count'.tr(
+                                  args: ['${profile.paymentMethodCount}'],
+                                ),
+                          showDivider: false,
+                          onTap: () async {
+                            if (JobLock.blocks(context)) return;
+                            await Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => const PayoutAccountScreen(),
                               ),
-                        showDivider: false,
-                        onTap: () async {
-                          if (JobLock.blocks(context)) return;
-                          await Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => const PayoutAccountScreen(),
-                            ),
-                          );
-                          if (mounted) await profile.loadMenuCounts();
-                        },
-                      ),
+                            );
+                            if (mounted) await profile.loadMenuCounts();
+                          },
+                        ),
                     ],
                   ),
                   ProfileSectionTitle('others'.tr()),

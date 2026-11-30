@@ -1,6 +1,8 @@
 import 'package:movezodriver/core/widgets/app_localized_text.dart';
 import 'dart:async';
 
+import '../../../core/services/lock_screen_request.dart';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -12,7 +14,6 @@ import '../../../core/services/shared_preferences.dart';
 import '../provider/driver_home_provider.dart';
 import '../provider/driver_socket_provider.dart';
 import 'load_offer_popup.dart';
-import 'missed_order_dialog.dart';
 import 'request_closed_overlay.dart';
 import '../../trip_module/models/trip_offer_data.dart';
 import '../../vehicle/provider/vehicle_provider.dart';
@@ -52,6 +53,8 @@ class _DriverRequestOverlayState extends State<DriverRequestOverlay> {
   set _requestOpen(bool value) {
     _open = value;
     DriverRequestOverlay.requestOnScreen.value = value;
+    // Over the lock screen only while a request popup is open.
+    unawaited(LockScreenRequest.show(value));
   }
 
   bool _open = false;
@@ -134,6 +137,7 @@ class _DriverRequestOverlayState extends State<DriverRequestOverlay> {
   void dispose() {
     AppPreferences.sessionEnded.removeListener(_forgetSignedOutUser);
     if (_open) DriverRequestOverlay.requestOnScreen.value = false;
+    unawaited(LockScreenRequest.show(false));
     _pushSubscription?.cancel();
     _provider?.removeListener(_handleSocketUpdate);
     super.dispose();
@@ -182,6 +186,13 @@ class _DriverRequestOverlayState extends State<DriverRequestOverlay> {
         provider.clearDismissReason();
         return;
       }
+      // Closing news about a different load leaves this request open.
+      final closedId = provider.dismissedLoadId;
+      final shownId = _shownLoadId;
+      if (closedId != null && shownId != null && closedId != shownId) {
+        provider.clearDismissReason();
+        return;
+      }
       // A request still waiting to be drawn was never seen: close quietly.
       final seen = _waitingOffer == null;
       final route = _requestRoute;
@@ -201,9 +212,7 @@ class _DriverRequestOverlayState extends State<DriverRequestOverlay> {
           : RequestClosedKind.fromReasonKey(reason);
       final navigator = AppNavigator.navigatorKey.currentState;
       if (!seen) return;
-      if (kind == RequestClosedKind.expired && navigator != null) {
-        MissedOrderDialog.show(navigator);
-      } else if (kind != null && navigator != null) {
+      if (kind != null && navigator != null) {
         RequestClosedOverlay.show(navigator, kind);
       } else {
         _showMessage(reason);

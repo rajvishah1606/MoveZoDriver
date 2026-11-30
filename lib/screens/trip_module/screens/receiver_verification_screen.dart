@@ -98,11 +98,66 @@ class _ReceiverVerificationScreenState
     );
     final tripData = socket.dataForTrip(widget.tripId, initialData);
     final offer = TripOfferData(tripData);
+    // Verify OTP is pinned at the bottom (like "I Have Arrived").
+    final verifyButton = offer.requiresSignature
+        ? null
+        : TripPrimaryButton(
+            key: const ValueKey('delivery-otp-verify'),
+            label: 'Verify OTP',
+            loading: context.watch<TripProvider>().isLoading,
+            // Disabled until all 5 digits are in.
+            onPressed: otp.length != 5
+                ? null
+                : () async {
+                    if (otp.length != 5) {
+                      setState(() {
+                        _validationMessage = 'Enter the complete 5 digit OTP.';
+                      });
+                      return;
+                    }
+                    final provider = context.read<TripProvider>();
+                    final verified = await provider.verifyDeliveryOtp(
+                      tripId: widget.tripId,
+                      deliveryOtp: otp,
+                    );
+                    if (!mounted) return;
+                    if (!verified) {
+                      setState(() {
+                        _validationMessage =
+                            provider.errorMessage ??
+                            'Unable to verify the delivery OTP.';
+                      });
+                      return;
+                    }
+                    await provider.saveDeliveryOtp(widget.tripId, otp);
+                    await provider.saveResumeStage(
+                      widget.tripId,
+                      TripResumeStage.deliveryVerification,
+                    );
+                    if (!context.mounted) return;
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => DeliveryVerificationScreen(
+                          tripId: widget.tripId,
+                          offerData: {
+                            ...tripData,
+                            'deliveryOtp': otp,
+                            'deliveryOtpVerified': true,
+                          },
+                        ),
+                      ),
+                    );
+                  },
+          );
     return TripFlowLock(
       tripId: widget.tripId,
       loadId: TripOfferData(widget.offerData).loadId,
       child: Scaffold(
         backgroundColor: colorbackground,
+        bottomNavigationBar: verifyButton == null
+            ? null
+            : TripBottomBar(children: [verifyButton]),
         body: SafeArea(
           child: ListView(
             padding: const EdgeInsets.fromLTRB(25, 4, 25, 20),
@@ -171,55 +226,12 @@ class _ReceiverVerificationScreenState
                     children: [
                       TripOtpFields(
                         length: 5,
-                        onChanged: (value) => otp = value,
+                        onChanged: (value) => setState(() {
+                          otp = value;
+                          _validationMessage = null;
+                        }),
                       ),
                       const SizedBox(height: 14),
-                      TripPrimaryButton(
-                        label: 'Verify OTP',
-                        loading: context.watch<TripProvider>().isLoading,
-                        onPressed: () async {
-                          if (otp.length != 5) {
-                            setState(() {
-                              _validationMessage =
-                                  'Enter the complete 5 digit OTP.';
-                            });
-                            return;
-                          }
-                          final provider = context.read<TripProvider>();
-                          final verified = await provider.verifyDeliveryOtp(
-                            tripId: widget.tripId,
-                            deliveryOtp: otp,
-                          );
-                          if (!mounted) return;
-                          if (!verified) {
-                            setState(() {
-                              _validationMessage =
-                                  provider.errorMessage ??
-                                  'Unable to verify the delivery OTP.';
-                            });
-                            return;
-                          }
-                          await provider.saveDeliveryOtp(widget.tripId, otp);
-                          await provider.saveResumeStage(
-                            widget.tripId,
-                            TripResumeStage.deliveryVerification,
-                          );
-                          if (!context.mounted) return;
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => DeliveryVerificationScreen(
-                                tripId: widget.tripId,
-                                offerData: {
-                                  ...tripData,
-                                  'deliveryOtp': otp,
-                                  'deliveryOtpVerified': true,
-                                },
-                              ),
-                            ),
-                          );
-                        },
-                      ),
                       if (_validationMessage != null) ...[
                         const SizedBox(height: 9),
                         AppLocalizedText(

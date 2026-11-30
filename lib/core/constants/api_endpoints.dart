@@ -1,6 +1,7 @@
 // lib/core/constants/api_endpoints.dart
 class ApiEndpoints {
   static const String baseUrl = 'https://api.movezo.in/api/v3';
+  static const String refreshToken = '$baseUrl/auth/refresh';
 
   static const String socketBaseUrlLink = 'https://api.movezo.in';
 

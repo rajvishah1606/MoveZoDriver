@@ -1,3 +1,4 @@
+import 'loading_checklist_screen.dart';
 import '../../flex15/flex15_provider.dart';
 import '../../flex15/flex15_screen.dart';
 import 'package:movezodriver/core/widgets/app_localized_text.dart';
@@ -98,13 +99,21 @@ class PickupDirectionScreen extends StatelessWidget {
                             context,
                             CustomerPush.arrivedAtPickup,
                           );
+                          // A booking made without OTP (pickupOtpRequired
+                          // false) goes straight to the loading checklist.
                           Navigator.push(
                             context,
                             MaterialPageRoute(
-                              builder: (_) => PickupOtpScreen(
-                                tripId: tripId,
-                                offerData: offerData,
-                              ),
+                              builder: (_) =>
+                                  TripOfferData(offerData).pickupOtpRequired
+                                  ? PickupOtpScreen(
+                                      tripId: tripId,
+                                      offerData: offerData,
+                                    )
+                                  : LoadingChecklistScreen(
+                                      tripId: tripId,
+                                      offerData: offerData,
+                                    ),
                             ),
                           );
                         } else {

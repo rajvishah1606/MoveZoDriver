@@ -1,3 +1,4 @@
+import '../../../core/services/one_shot_location.dart';
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -496,6 +497,8 @@ class DriverHomeProvider extends ChangeNotifier {
         accuracy: LocationAccuracy.high,
         distanceFilter: 10,
         intervalDuration: trackingMinInterval,
+        // See partnerLocationSettings: no Location Accuracy dialog.
+        forceLocationManager: true,
         foregroundNotificationConfig: const ForegroundNotificationConfig(
           notificationTitle: "You're online",
           notificationText:
@@ -647,9 +650,8 @@ class DriverHomeProvider extends ChangeNotifier {
     }
     try {
       return await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(
-          accuracy: LocationAccuracy.high,
-          timeLimit: Duration(seconds: 15),
+        locationSettings: oneShotLocationSettings(
+          timeLimit: const Duration(seconds: 15),
         ),
       );
     } on TimeoutException {

@@ -445,6 +445,11 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
             _ActiveJobCard(
               paused: availability == DriverAvailability.onJob,
               offline: availability == DriverAvailability.offline,
+              awaitingVerification:
+                  context
+                      .watch<VehicleProvider?>()
+                      ?.awaitingVehicleVerification ??
+                  false,
             ),
             const SizedBox(height: 18),
             const _WalletCard(),
@@ -1743,10 +1748,18 @@ Future<void> showPoolingInfoSheet(BuildContext context) =>
     );
 
 class _ActiveJobCard extends StatelessWidget {
-  const _ActiveJobCard({this.paused = false, this.offline = false});
+  const _ActiveJobCard({
+    this.paused = false,
+    this.offline = false,
+    this.awaitingVerification = false,
+  });
 
   /// Offline: nothing is being scanned for.
   final bool offline;
+
+  /// No vehicle is verified yet, so requests are not shown even when online;
+  /// "Scanning for nearby requests" would be untrue.
+  final bool awaitingVerification;
 
   /// DA-06: on a job, instant jobs are paused: the card is greyed out. It
   /// still opens the Job Board, where scheduled jobs can be taken.
@@ -1801,6 +1814,8 @@ class _ActiveJobCard extends StatelessWidget {
                         ? 'on_job_instant_paused'
                         : offline
                         ? 'scanning_offline'
+                        : awaitingVerification
+                        ? 'scanning_vehicle_unverified'
                         : 'scanning_nearby')
                     .tr(),
                 style: TextStyle(
@@ -1881,11 +1896,15 @@ class _WalletCardState extends State<_WalletCard> {
                   const SizedBox(height: 3),
                   AppLocalizedText(
                     balance == null ? '—' : signedRupees(balance),
+                    key: const ValueKey('home-wallet-balance'),
                     translate: false,
                     style: TextStyle(
                       fontSize: Fonts.sizeBold,
                       fontWeight: FontWeight.w700,
-                      color: themed(0xFF1A1C1C),
+                      // Money owed to Movezo reads as a debt: minus, in red.
+                      color: (balance ?? 0) < 0
+                          ? walletDebit
+                          : themed(0xFF1A1C1C),
                     ),
                   ),
                 ],
