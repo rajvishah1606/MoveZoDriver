@@ -11,6 +11,10 @@ Base: `main` @ `64af60c` ("First"). Not merged; for review. Built with Flutter 3
 | fix(session) | An expired session keeps trip step, stop progress and pending payment for the same account (dropped if another account signs in); access-token print is opt-in (`--dart-define=PRINT_ACCESS_TOKEN=true`) | `session_trip_state_test.dart` | D-38: tokens broken on Payment screen → Session expired → sign in → Payment ₹159 reopened |
 | feat(api) | All JSON calls: 30 s timeout, readable offline/timeout errors, 401 → one shared `POST /v3/auth/refresh` → resend once. Timeouts never retried | `api_service_refresh_test.dart`, timeout test | D-06: two 401s → one refresh 201 → both resent |
 | fix(home) | Active Job Search says "Waiting for vehicle verification" (en/hi/gu) instead of "Scanning…" when no vehicle is verified | — | Rajat (unverified) — text change built after that test |
+| fix(security) | `allowBackup=false` + data extraction rules | — | not re-verified |
+| fix(scope) | `LaunchScope.withdrawals` off: Payouts switch, Payout history, Withdrawals tab and duplicate payout row hidden; Bank details kept | all tests pass | D-48–D-50 |
+| fix(privacy) | `debugPrint` is a no-op in release builds (payloads carried customer phone/email) | — | needs a release build |
+| fix(flex15) | "Flex 15 · Flexible pickup" instead of "Wait & Save" (en/hi/gu) | — | not rebuilt |
 
 `flutter analyze` on changed files: no issues. `flutter test test/core/services`: 8 pass.
 
@@ -26,8 +30,7 @@ After accept, after arrival, after pickup OTP, in transit (+ force-stop + Back),
 4. Delivery photo can come from the Gallery; delivery OTP stored on the phone and re-sent automatically after restart (D-34, D-35).
 5. Photo and unload checklist not kept across restart before Complete (D-33).
 6. Finished order shows server total ₹163 vs ₹159 collected (G-4); "Fuel type Petrol" for an EV (D-42).
-7. Payout/withdrawal screens still reachable (Phase 1: no withdrawals); Saved Addresses uses sample data; Flex 15 still says "Wait & Save".
-8. Release logs still print full offer/trip/FCM payloads with customer phone and email (`debugPrint`).
+7. Saved Addresses uses sample data; the dead `WithdrawMoneyScreen` and payout endpoints remain in code (hidden).
 9. Maps tiles blank on builds not signed with the original developer key (G-8).
 
 Backend contracts needed: `backend-api-gaps.md`.

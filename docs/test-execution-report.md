@@ -30,7 +30,7 @@ Phones: Samsung S10 SM-G973W (Android 12) customer, 192.168.31.227:5555 · OnePl
 | D-18 | Update in place after accept | PASS — reopens Direction to Pick-up | p06 |
 | D-19 | Arrive at pickup | PASS — status 201 (button, not swipe) | p07 |
 | D-20 | Customer cancel after arrival | PASS — no Cancel offered | c11 |
-| D-21 | Customer tracking shows raw "Google Routes 403: PERMISSION_DENIED…" | FAIL — raw developer error shown to customer | c11 |
+| D-21 | Customer tracking shows raw "Google Routes 403: PERMISSION_DENIED…" | Debug builds only (`kDebugMode` overlay in `live_tracking_screen.dart`); release customers do not see it. Underlying cause is G-8 | c11 |
 | D-22 | Update in place after arrival | PASS — Verify Trip, waiting timer continues | ui dump |
 | D-23 | Pickup OTP entry | PASS (201); typing fast into the auto-advancing boxes dropped a digit | logcat |
 | D-24 | Update in place after pickup OTP | PASS — Loading Checklist | p08 |
@@ -54,3 +54,18 @@ Phones: Samsung S10 SM-G973W (Android 12) customer, 192.168.31.227:5555 · OnePl
 | D-42 | Partner finished order says "Fuel type Petrol" for a two-wheeler EV | Data mismatch | p16 |
 | D-43 | Customer quote distance 9.79 km vs partner route 16.09 km | Mismatch to check (route source) | c10, ui dump |
 | D-44 | Customer Payment screen says "Cancellation charges may apply" | Conflicts with no-cancellation-charge decision — confirm wording | c13 |
+
+## Second round of fixes — 30 Nov evening (customer 2822361, partner e4fac51, in-place updates)
+
+| # | Check | Result | Evidence |
+|---|---|---|---|
+| D-45 | Place search when Google refuses the key | PASS — "Address search isn't working right now. Choose a saved address or set the spot on the map." (was: check your internet) | ui dump |
+| D-46 | Add More Details without Eco / Smart Return / Capacity Share | PASS — rows gone, loader question kept (tests) | c15 |
+| D-47 | Vehicle cards | PASS — "2 Wheeler · Scooter / EV — Up to 20 kg, 40 × 40 × 40 cm", "3 Wheeler · EV / Cargo — Up to 500 kg" (was "Capacity on request", "Two Wheeler Ev") | c16 |
+| D-48 | Partner Profile payout rows | PASS — only "Bank Details" (duplicate payout row gone) | ui dump |
+| D-49 | Partner Settings notifications | PASS — Payouts switch gone (Job updates → Promotions) | p17 |
+| D-50 | Partner Wallet | PASS — no Payout history row | ui dump |
+| D-51 | Expired-search hint shown once | Covered by tests; not re-run on device | — |
+| D-52 | Android backup off | Built and installed; not re-verified with an uninstall (would sign the test accounts out) | manifest |
+| D-53 | Partner release builds print nothing | Code change only (debug builds still log); needs a release build to verify | — |
+| D-54 | Partner Flex 15 label | Changed in code (7000a54); not rebuilt on device | — |
