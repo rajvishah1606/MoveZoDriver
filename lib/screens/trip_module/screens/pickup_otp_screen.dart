@@ -26,6 +26,7 @@ class PickupOtpScreen extends StatefulWidget {
 
 class _PickupOtpScreenState extends State<PickupOtpScreen> {
   String _otp = '';
+  static const _otpLength = 5;
 
   @override
   void initState() {
@@ -45,7 +46,7 @@ class _PickupOtpScreenState extends State<PickupOtpScreen> {
   bool _verified = false;
 
   Future<void> _verify() async {
-    if (_otp.length != 5) {
+    if (_otp.length != _otpLength) {
       return _error('Enter the complete 5 digit OTP');
     }
     final provider = context.read<TripProvider>();
@@ -126,6 +127,8 @@ class _PickupOtpScreenState extends State<PickupOtpScreen> {
       loadId: TripOfferData(widget.offerData).loadId,
       child: Scaffold(
         backgroundColor: colorbackground,
+        // Verify OTP is pinned at the bottom like "I Have Arrived", and
+        // stays disabled until all 5 digits are in.
         bottomNavigationBar: _verified
             ? null
             : TripBottomBar(
@@ -134,6 +137,16 @@ class _PickupOtpScreenState extends State<PickupOtpScreen> {
                     arrivedAt: arrivedAt,
                     tripId: widget.tripId,
                   ),
+                  if (!locked) ...[
+                    const SizedBox(height: 10),
+                    TripPrimaryButton(
+                      key: const ValueKey('pickup-otp-verify'),
+                      label: 'Verify OTP',
+                      height: 48,
+                      loading: provider.isLoading,
+                      onPressed: _otp.length == _otpLength ? _verify : null,
+                    ),
+                  ],
                 ],
               ),
         body: SafeArea(
@@ -178,16 +191,14 @@ class _PickupOtpScreenState extends State<PickupOtpScreen> {
                         const SizedBox(height: 24),
                         TripOtpFields(
                           key: const ValueKey('pickup-otp-fields'),
-                          length: 5,
+                          length: _otpLength,
                           hasError: _wrong && !locked,
                           success: _verified,
                           enabled: !locked && !_verified,
-                          onChanged: (value) {
+                          onChanged: (value) => setState(() {
                             _otp = value;
-                            if (_wrong && value.isNotEmpty) {
-                              setState(() => _wrong = false);
-                            }
-                          },
+                            if (value.isNotEmpty) _wrong = false;
+                          }),
                         ),
                         if (_wrong && !locked) ...[
                           const SizedBox(height: 10),
@@ -234,13 +245,6 @@ class _PickupOtpScreenState extends State<PickupOtpScreen> {
                           _LockedOtp(
                             loading: provider.isLoading,
                             onResend: _resend,
-                          )
-                        else
-                          TripPrimaryButton(
-                            label: 'Verify OTP',
-                            height: 48,
-                            loading: provider.isLoading,
-                            onPressed: _verify,
                           ),
                       ],
                     ),
