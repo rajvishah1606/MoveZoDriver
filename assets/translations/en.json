@@ -1871,5 +1871,7 @@
   "flex15_rule_fare": "You earn the full fare of every order.",
   "flex15_rule_wait_pay": "If no second order comes in the full 15 minutes, you get ₹15 wait pay. If you accept a second order and don't complete it, there is no wait pay.",
   "flex15_rule_orders": "At most 2 orders on one trip, and no order is added without your yes.",
-  "flex15_rule_cancel": "Declining is free. Cancelling after you accept follows the partner cancellation policy."
+  "flex15_rule_cancel": "Declining is free. Cancelling after you accept follows the partner cancellation policy.",
+  "flex15_chip_on": "ON",
+  "flex15_chip_off": "OFF"
 }

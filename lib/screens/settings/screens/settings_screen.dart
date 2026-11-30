@@ -1,3 +1,4 @@
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:movezodriver/core/constants/launch_scope.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
@@ -11,6 +12,7 @@ import '../../../core/services/driver_settings.dart';
 import '../../../core/widgets/app_localized_text.dart';
 import '../../profile/widgets/profile_components.dart';
 import '../../vehicle/provider/vehicle_provider.dart';
+import '../../flex15/flex15_provider.dart';
 import '../data/settings_api.dart';
 import '../../driver/job_lock.dart';
 import '../../flex15/flex15_screen.dart';
@@ -319,6 +321,33 @@ class _SettingsScreenState extends State<SettingsScreen> {
               _NavRow(
                 keyName: 'flex15',
                 title: 'flex15_settings_title',
+                // Movezo line-icon style in the Flex chip colours.
+                leading: SvgPicture.asset(
+                  'assets/icons_svg/flex15_badge.svg',
+                  width: 32,
+                  height: 32,
+                ),
+                chip: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFEFE7FF),
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                  child: AppLocalizedText(
+                    context.watch<Flex15Provider>().optedIn
+                        ? 'flex15_chip_on'.tr()
+                        : 'flex15_chip_off'.tr(),
+                    translate: false,
+                    style: const TextStyle(
+                      fontSize: 9,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF6D33E0),
+                    ),
+                  ),
+                ),
                 showDivider: false,
                 onTap: () => _open(const Flex15Screen()),
               ),
@@ -420,9 +449,17 @@ class _NavRow extends StatelessWidget {
     this.onTap,
     this.destructive = false,
     this.showDivider = true,
+    this.leading,
+    this.chip,
   });
   final String keyName;
   final String title;
+
+  /// Optional 32 px badge before the title (Flex 15).
+  final Widget? leading;
+
+  /// Optional small chip after the title, e.g. "FLEX 15".
+  final Widget? chip;
   final String? value;
   final VoidCallback? onTap;
   final bool destructive;
@@ -436,12 +473,14 @@ class _NavRow extends StatelessWidget {
       showDivider: showDivider,
       child: Row(
         children: [
+          if (leading != null) ...[leading!, const SizedBox(width: 12)],
           Expanded(
             child: _RowText(
               title: title,
               color: destructive ? Colors.red.shade700 : null,
             ),
           ),
+          if (chip != null) ...[chip!, const SizedBox(width: 8)],
           if (value != null)
             AppLocalizedText(
               value!,
