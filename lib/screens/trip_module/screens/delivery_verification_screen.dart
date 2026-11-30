@@ -194,16 +194,14 @@ class _DeliveryVerificationScreenState
   /// payment (Pay on Delivery) or go to the earnings summary.
   Future<void> _completeDelivery() async {
     final provider = context.read<TripProvider>();
-    // At least one photo of the delivered goods; two on scheduled truck jobs
-    // and office moves, which also need the unload checklist.
+    // Photos are optional (owner decision 30 Nov 2026; the ePOD API takes
+    // none). Scheduled truck jobs and office moves still need the unload
+    // checklist.
     final job = TripOfferData(_currentTripData());
-    final problem = _photos.length < (job.needsFullChecklist ? 2 : 1)
-        ? (job.needsFullChecklist
-              ? 'delivery_photos_two_required'
-              : 'delivery_photo_required')
-        : job.needsFullChecklist &&
-              !job.hasLoadingHelp &&
-              !(_itemsUnloaded && _fragileSecured)
+    final problem =
+        job.needsFullChecklist &&
+            !job.hasLoadingHelp &&
+            !(_itemsUnloaded && _fragileSecured)
         ? 'delivery_unload_required'
         : null;
     if (problem != null) {
