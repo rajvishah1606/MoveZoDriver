@@ -1586,10 +1586,10 @@
   "pickup_otp_incorrect_zero": "Incorrect OTP. No attempts left",
   "pickup_otp_incorrect_one": "Incorrect OTP. {} attempt left",
   "pickup_otp_incorrect_other": "Incorrect OTP. {} attempts left",
-  "request_taken_title": "Job taken",
-  "request_taken_body": "Another driver got this one",
-  "request_expired_title": "Request expired",
-  "request_expired_body": "Time's up",
+  "request_taken_title": "Another driver got this one",
+  "request_taken_body": "This request was accepted a moment before you. No action needed — new requests are on your Job Board.",
+  "request_expired_title": "Time's up",
+  "request_expired_body": "You didn't respond in time, so this request went to the next partner nearby.",
   "request_cancelled_title": "Customer cancelled",
   "request_cancelled_body": "No penalty for you",
   "scheduled_badge": "Scheduled Job",
@@ -1873,5 +1873,6 @@
   "flex15_rule_orders": "At most 2 orders on one trip, and no order is added without your yes.",
   "flex15_rule_cancel": "Declining is free. Cancelling after you accept follows the partner cancellation policy.",
   "flex15_chip_on": "ON",
-  "flex15_chip_off": "OFF"
+  "flex15_chip_off": "OFF",
+  "request_cancelled_detail": "The customer cancelled this order while you were viewing it."
 }

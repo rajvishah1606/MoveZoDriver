@@ -1583,11 +1583,11 @@
   "pickup_otp_incorrect_zero": "गलत OTP। कोई प्रयास बाकी नहीं",
   "pickup_otp_incorrect_one": "गलत OTP। {} प्रयास बाकी",
   "pickup_otp_incorrect_other": "गलत OTP। {} प्रयास बाकी",
-  "request_taken_title": "जॉब ले लिया गया",
-  "request_taken_body": "यह जॉब किसी दूसरे ड्राइवर को मिल गया",
-  "request_expired_title": "रिक्वेस्ट की समय सीमा खत्म",
-  "request_expired_body": "समय खत्म",
-  "request_cancelled_title": "ग्राहक ने कैंसिल किया",
+  "request_taken_title": "यह काम किसी और ड्राइवर को मिल गया",
+  "request_taken_body": "यह अनुरोध आपसे कुछ पल पहले स्वीकार हो गया। कुछ करने की ज़रूरत नहीं — नए अनुरोध आपके जॉब बोर्ड पर हैं।",
+  "request_expired_title": "समय समाप्त",
+  "request_expired_body": "आपने समय पर जवाब नहीं दिया, इसलिए यह अनुरोध पास के अगले पार्टनर को गया।",
+  "request_cancelled_title": "ग्राहक ने रद्द किया",
   "request_cancelled_body": "आप पर कोई पेनल्टी नहीं",
   "scheduled_badge": "शेड्यूल्ड काम",
   "scheduled_pickup_slot": "पिकअप स्लॉट",
@@ -1873,5 +1873,6 @@
   "flex15_rule_orders": "एक ट्रिप में अधिकतम 2 ऑर्डर, और आपकी हाँ के बिना कोई ऑर्डर नहीं जोड़ा जाता।",
   "flex15_rule_cancel": "मना करना मुफ़्त है। स्वीकार करने के बाद रद्द करने पर पार्टनर रद्दीकरण नीति लागू होती है।",
   "flex15_chip_on": "चालू",
-  "flex15_chip_off": "बंद"
+  "flex15_chip_off": "बंद",
+  "request_cancelled_detail": "आप जब यह ऑर्डर देख रहे थे, तब ग्राहक ने इसे रद्द कर दिया।"
 }

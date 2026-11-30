@@ -1583,10 +1583,10 @@
   "pickup_otp_incorrect_zero": "ખોટો OTP. કોઈ પ્રયાસ બાકી નથી",
   "pickup_otp_incorrect_one": "ખોટો OTP. {} પ્રયાસ બાકી",
   "pickup_otp_incorrect_other": "ખોટો OTP. {} પ્રયાસ બાકી",
-  "request_taken_title": "જોબ લેવાઈ ગયો",
-  "request_taken_body": "આ જોબ બીજા ડ્રાઇવરને મળી ગયો",
-  "request_expired_title": "રિક્વેસ્ટનો સમય પૂરો",
-  "request_expired_body": "સમય પૂરો",
+  "request_taken_title": "આ કામ બીજા ડ્રાઇવરને મળી ગયું",
+  "request_taken_body": "આ વિનંતી તમારાથી થોડી ક્ષણ પહેલાં સ્વીકારાઈ ગઈ. કંઈ કરવાની જરૂર નથી — નવી વિનંતીઓ તમારા જોબ બોર્ડ પર છે.",
+  "request_expired_title": "સમય પૂરો",
+  "request_expired_body": "તમે સમયસર જવાબ ન આપ્યો, તેથી આ વિનંતી નજીકના આગલા પાર્ટનરને ગઈ.",
   "request_cancelled_title": "ગ્રાહકે રદ કર્યું",
   "request_cancelled_body": "તમને કોઈ દંડ નથી",
   "scheduled_badge": "શેડ્યૂલ કરેલું કામ",
@@ -1873,5 +1873,6 @@
   "flex15_rule_orders": "એક ટ્રિપમાં વધુમાં વધુ 2 ઓર્ડર, અને તમારી હા વગર કોઈ ઓર્ડર ઉમેરાતો નથી.",
   "flex15_rule_cancel": "ના પાડવી મફત છે. સ્વીકાર્યા પછી રદ કરવા પર પાર્ટનર રદ્દીકરણ નીતિ લાગુ પડે છે.",
   "flex15_chip_on": "ચાલુ",
-  "flex15_chip_off": "બંધ"
+  "flex15_chip_off": "બંધ",
+  "request_cancelled_detail": "તમે આ ઓર્ડર જોતા હતા ત્યારે ગ્રાહકે તેને રદ કર્યો."
 }

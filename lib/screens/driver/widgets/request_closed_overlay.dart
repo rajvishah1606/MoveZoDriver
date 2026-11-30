@@ -150,6 +150,28 @@ class _RequestClosedCard extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
+              // Figma: a 32 px close button in the top-right corner.
+              Align(
+                alignment: Alignment.topRight,
+                child: InkWell(
+                  key: const ValueKey('request-closed-close'),
+                  borderRadius: BorderRadius.circular(6),
+                  onTap: () => Navigator.of(context).maybePop(),
+                  child: Container(
+                    width: 32,
+                    height: 32,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(6),
+                      border: Border.all(color: const Color(0xFFEFEFEF)),
+                    ),
+                    child: Icon(
+                      Icons.close_rounded,
+                      size: 18,
+                      color: colorregulartext,
+                    ),
+                  ),
+                ),
+              ),
               // Figma DA-15: the 3D illustration for each reason.
               ClipRRect(
                 borderRadius: BorderRadius.circular(12),
@@ -173,7 +195,17 @@ class _RequestClosedCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 6),
-              if (kind == RequestClosedKind.customerCancelled)
+              if (kind == RequestClosedKind.customerCancelled) ...[
+                AppLocalizedText(
+                  'request_cancelled_detail'.tr(),
+                  translate: false,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: Fonts.sizeRegular + 1,
+                    color: colorRegularSubText,
+                  ),
+                ),
+                const SizedBox(height: 8),
                 // Figma: the "No penalty for you" line is a green chip.
                 Container(
                   padding: const EdgeInsets.symmetric(
@@ -192,8 +224,8 @@ class _RequestClosedCard extends StatelessWidget {
                       color: colorStatusGreen,
                     ),
                   ),
-                )
-              else
+                ),
+              ] else
                 AppLocalizedText(
                   body.tr(),
                   textAlign: TextAlign.center,
