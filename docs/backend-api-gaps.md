@@ -133,3 +133,10 @@ Full table: `MovezoApiQA/reports/legal-audit-2026-11-30.md`.
 - **Live (D-79, D-80):** three friends who only signed up with code RQYU834 — on the same phone as the referrer — gave `successfulReferrals: 3`, `pendingReferrals: 0`, `totalRewardsEarned: 750` (`rewardAmount: 250`).
 - **Needed:** a referral is `pending` at sign-up and becomes `successful` on the friend's first completed paid delivery; customer reward ₹10 credits (cap 10/month); reject or hold referrals from the referrer's own device/phone; return `pendingReferrals` accordingly. The Flex unlock should use the successful count.
 - **Flex after unlock (D-81):** still locked by zone disabled, vehicle_not_supported, parcel_size_not_supported → enable a Flex zone and two-wheeler classes ≤20 kg in admin (see G-14).
+
+## G-17 Two-wheeler dispatch: Bike / Scooter for customers, any two-wheeler partner
+
+- **Owner rule (30 Nov 2026):** the customer chooses only Bike or Scooter. Every verified two-wheeler partner (bike, scooter or EV) gets every two-wheeler order, whatever the customer picked.
+- **Today:** since about 17:30 on 30 Nov the estimate lists `two_wheeler_petrol` and `two_wheeler_scooter` but not `two_wheeler_ev` (`/v3/vehicle-types` still shows it active). Loads are offered only to partners with the exact `vehicleClass`: bookings #206 (petrol) and #207 (scooter) reached no partner, because the only verified test partner is `two_wheeler_ev` (its record says fuelType Petrol).
+- **Proposed:** treat all `two_wheeler_*` classes as one dispatch group in offer matching and the Job Board; keep the quoted class only for the fare. Fix vehicle records whose class and fuel type disagree.
+- **Frontend:** the customer app shows two-wheelers as Bike or Scooter and hides an EV quote when a petrol bike is quoted. The partner app needs no change.
