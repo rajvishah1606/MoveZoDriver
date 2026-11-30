@@ -67,3 +67,36 @@ Each gap lists the evidence from the 30 Nov device run (`MovezoApiQA/reports/dev
 - **Today (D-09, D-21):** Places, Routes and Maps calls return **403 PERMISSION_DENIED** for any build not signed with the original developer's debug key. Builds from any other machine (CI, QA, a second developer) cannot search addresses, and the customer sees the raw error text.
 - **Needed:** add each team signing certificate (and the Play App Signing certificate) to the key restrictions, or proxy Places/Routes through the backend. QA Mac debug key SHA-1: `E7:F2:56:90:15:3D:E8:6C:DF:34:BE:F7:23:13:7B:9D:3F:C0:F1:21`.
 - **Also:** move keys out of source (`google_places_service.dart`, `road_route_service.dart`, `AndroidManifest.xml`) into build config.
+
+## G-3 addendum (30 Nov evening)
+
+On arrival at the drop the server sent **no** `delivery:otp` to the customer socket (connected and receiving `trip:location`/`eta:update`). It arrived only after the partner called `POST /api/v3/trips/{id}/epod/otp/resend` (D-63). Emit `delivery:otp {tripId, otp}` to the customer when the trip reaches the drop, in addition to SMS.
+
+## G-9 Partner order queue near the drop (owner item 5)
+
+- **Rule:** within 100 m of the drop on an active trip the partner starts receiving new orders; an accepted one waits in a queue and becomes the active trip as soon as the current one completes. The partner can cancel a queued order with no suspension or penalty.
+- **Today:** one active trip only (`GET /v3/trips/active`); `POST /v3/loads/{id}/accept` → 200 or 409; `POST /v3/trips/{id}/cancel` suspends ride discovery for one hour; instant offers are paused on a job. The app already has texts `load_queued` / `trip_next_activated` but no event carries them.
+- **Proposed:**
+  - Dispatch: a partner whose active trip is `in_transit`/`arrived_drop` and within 100 m of the drop is eligible; offers carry `queueEligible: true`.
+  - `POST /api/v3/loads/{id}/accept` `{vehicleId, queue: true}` → 200 `{status:"queued", queuedBehindTripId, position:1}`; 409 `QUEUE_NOT_ELIGIBLE` / `QUEUE_FULL` (max 1).
+  - `GET /api/v3/trips/active` adds `queuedTrip: {tripId, loadId, pickup, drop, fare, status:"queued"} | null`.
+  - On complete of the current trip the server activates the queued one: socket `trip:next_activated {tripId}` to the partner, `driver:assigned` to its customer; `load:queued {loadId, tripId}` on queue accept.
+  - `POST /api/v3/trips/{id}/queue/cancel {reason?}` only while `queued`: 200 `{status:"cancelled", penalty:false}`, no suspension, no strike; the load returns to dispatch.
+- **Customer impact:** the queued customer sees "Partner assigned — finishing a delivery nearby" with ETA after the current drop.
+
+## G-10 OTP optional per booking (owner item 6)
+
+- **Rule:** while booking, the customer chooses With OTP or Without OTP; without OTP no OTP screen appears for pickup or drop.
+- **Today:** `pickupOtpRequired` / `deliveryOtpRequired` appear only in socket payloads, decided by the server; no input in estimate, CreateLoadDto, ChooseVehicleDto or admin. The partner app ignores both and always shows the OTP screens.
+- **Proposed:** add `pickupOtpRequired?: boolean`, `deliveryOtpRequired?: boolean` (default true) to the estimate, CreateLoadDto and ChooseVehicleDto; store on the load; return on `/trips/active`, `/loads/{id}/offer`, `driver:assigned`, `trip:status`; when false the server accepts `picked` without `/otp/pickup` and `/epod` without `deliveryOtp`. Optional admin defaults `GET/PATCH /api/v1/admin/settings/otp {pickupOtpDefault, deliveryOtpDefault, customerCanOptOut}`.
+- **Frontend once available:** customer toggle on Add More Details; partner skips PickupOtpScreen and ReceiverVerificationScreen when the flags are false.
+
+## G-11 Goods handling only for fragile / documents (owner item 11)
+
+- **Rule:** the ₹50 Goods Handling applies only when the customer marks fragile items (or important documents); the customer sees why; the partner earns the extra ₹50.
+- **Today:** a fixed `preservedExistingExtrasPaise 5000` is added to every booking (trucks too); `PricingRateItemDto` and goods types have no handling field; no admin screen.
+- **Proposed:** goods types get `{handlingChargeInr, isFragile}` (admin POST/PATCH `/api/v1/admin/goods-types`, returned on `GET /api/v2/goods-types`); `PricingRateItemDto.fragileHandlingFee`; the estimate adds `fragileHandlingCharge` only when `fragileItems=true` and `goodsHandlingCharge` from the goods type, each with a `reason` string; remove the fixed extra; the partner breakdown shows the same line as earning.
+
+## G-12 Missed offers on the Job Board
+
+`POST /api/v3/loads/189/accept` returned 409 "This load offer is no longer available" while the Job Board (`/loads/active-search`) still listed load 189 (D-57). Owner rule: missed orders stay available. Either keep the load acceptable from the board until it is assigned, or stop listing it.

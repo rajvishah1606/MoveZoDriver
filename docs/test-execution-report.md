@@ -69,3 +69,21 @@ Phones: Samsung S10 SM-G973W (Android 12) customer, 192.168.31.227:5555 · OnePl
 | D-52 | Android backup off | Built and installed; not re-verified with an uninstall (would sign the test accounts out) | manifest |
 | D-53 | Partner release builds print nothing | Code change only (debug builds still log); needs a release build to verify | — |
 | D-54 | Partner Flex 15 label | Changed in code (7000a54); not rebuilt on device | — |
+
+## Third round — owner list of 30 Nov (customer c9e9f47→2c863a3, partner b44c8f8→0890b93), ORD-189/190
+
+| # | Owner item | Check | Result |
+|---|---|---|---|
+| D-55 | 7 negative wallet in red | Partner Home | PASS — "-₹18.42" red |
+| D-56 | 8 popup with screen off/locked | OnePlus screen off (dozing), booking from S10 | PASS — screen woke in 3 s, same request popup over the lock screen |
+| D-57 | — missed offer on Job Board | Accept #189 after the 60 s server window | FAIL (backend) — Job Board lists it with Accept, POST /loads/189/accept → 409 "This load offer is no longer available" |
+| D-58 | — searching booking card | Restart, Home card Cancel #189 | PASS |
+| D-59 | 3 partner contact on Home | Customer Home active ORD-190 | PASS — "Partner: Harsh Prajapati · +91…" instead of own sender/receiver |
+| D-60 | 4 pickup OTP on Home | Partner arrives | PASS (after fix 2c863a3) — card refreshes every 15 s; server gives the pickup OTP only at pickup |
+| D-61 | 1, 2 pickup Verify OTP | Partner Verify Trip | PASS — pinned bottom bar; disabled at 0 and 4 digits, enabled at 5; verify 201 |
+| D-62 | — Google Location Accuracy dialog | Accuracy off on OnePlus | FAIL before fix (dialog back within 10 s, covering the trip) → PASS after 0890b93 (no dialog in 30 s) |
+| D-63 | 4 drop OTP on Home | Partner arrives at drop | Server sends no `delivery:otp` on arrival; after partner "Send Again!" (201) the Home card showed the Drop OTP within 2 s |
+| D-64 | 1, 2 drop Verify OTP | Receiver verification | PASS — pinned, disabled until 5 digits; verify 201 |
+| D-65 | 10 POD photo optional | Complete with no photo | PASS — label "Optional, up to 4 photos"; completed, Payment ₹159 |
+| D-66 | 9 no call/chat after delivery | Customer Home + completed ORD-190 details | PASS — no Active Orders, no Call/Chat |
+| D-67 | — "Send Again!" position | Screen reader places the row ~100 px above the link | Minor a11y (same as D-30) |
