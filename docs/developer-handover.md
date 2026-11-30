@@ -15,6 +15,8 @@ Base: `main` @ `64af60c` ("First"). Not merged; for review. Built with Flutter 3
 | fix(scope) | `LaunchScope.withdrawals` off: Payouts switch, Payout history, Withdrawals tab and duplicate payout row hidden; Bank details kept | all tests pass | D-48–D-50 |
 | fix(privacy) | `debugPrint` is a no-op in release builds (payloads carried customer phone/email) | — | needs a release build |
 | fix(flex15) | "Flex 15 · Flexible pickup" instead of "Wait & Save" (en/hi/gu) | — | not rebuilt |
+| feat(design) | Request-closed cards (taken / time's up / customer cancelled) use the Figma DA-15 titles, text, 3D art, green "No penalty" chip, 2 s "Back to Job Board" bar and a 32 px close button | `request_closed_overlay_test.dart` | not yet on the OnePlus |
+| feat(trip) | `pickupOtpRequired` / `deliveryOtpRequired` read from the trip, offer or shipment (missing = required). False skips the pickup OTP screen (straight to the loading checklist) and the receiver OTP (ePOD without OTP). Live never sends false yet (G-10) | `trip_otp_flags_test.dart` | needs G-10 on Live |
 
 `flutter analyze` on changed files: no issues. `flutter test test/core/services`: 8 pass.
 
