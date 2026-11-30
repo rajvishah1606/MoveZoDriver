@@ -787,6 +787,27 @@ class TripOfferData {
 
   /// DA-21: the receiver signs instead of giving the delivery OTP (large
   /// orders). Decided by the backend.
+  /// `pickupOtpRequired` / `deliveryOtpRequired` from the trip, offer or
+  /// shipment. Absent means required: only an explicit false (a booking the
+  /// customer made without OTP, backend gap G-10) skips the OTP step.
+  bool _otpFlag(String key) {
+    for (final source in [
+      raw,
+      shipment,
+      _map(raw['trip']),
+      _map(raw['load']),
+    ]) {
+      final value = source[key];
+      if (value is bool) return value;
+      if (value?.toString() == 'false') return false;
+      if (value?.toString() == 'true') return true;
+    }
+    return true;
+  }
+
+  bool get pickupOtpRequired => _otpFlag('pickupOtpRequired');
+  bool get deliveryOtpRequired => _otpFlag('deliveryOtpRequired');
+
   bool get requiresSignature {
     final method =
         (raw['deliveryVerification'] ??

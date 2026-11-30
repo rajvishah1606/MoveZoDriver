@@ -228,7 +228,9 @@ class _DeliveryVerificationScreenState
     if (!mounted) return;
     final signature = receiverSignature;
     var deliveryOtp = '';
-    if (signature == null) {
+    // Booked without OTP: the ePOD goes without one.
+    final otpRequired = TripOfferData(_currentTripData()).deliveryOtpRequired;
+    if (signature == null && otpRequired) {
       final offer = TripOfferData(_currentTripData());
       deliveryOtp = offer.deliveryOtp.isNotEmpty
           ? offer.deliveryOtp
