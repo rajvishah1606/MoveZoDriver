@@ -81,9 +81,16 @@ class AppPreferences {
   // ---------------------------------------------------------------------------
 
   /// Prints the access token in the `flutter run` terminal, for testing the
-  /// API. Debug builds only: it never appears in a release build.
+  /// API. Off unless the debug build is run with
+  /// `--dart-define=PRINT_ACCESS_TOKEN=true`: debug APKs handed to testers
+  /// otherwise leak the token to `adb logcat`. Never in a release build.
+  static const bool _printAccessToken = bool.fromEnvironment(
+    'PRINT_ACCESS_TOKEN',
+  );
+
   static void debugPrintAccessToken(String? token) {
-    if (!kDebugMode || token == null || token.isEmpty) return;
+    if (!kDebugMode || !_printAccessToken) return;
+    if (token == null || token.isEmpty) return;
     debugPrint('[Auth] Access token: $token');
   }
 
@@ -434,6 +441,17 @@ class AppPreferences {
     await setAccessToken(accessToken);
     await setRefreshToken(refreshToken);
 
+    // Trip progress kept from an expired session belongs to its account only.
+    final prefs = await SharedPreferences.getInstance();
+    final keptFor = prefs.getString(_tripStateOwnerKey);
+    if (keptFor != null) {
+      if (accountIdOf(user) == keptFor) {
+        await prefs.remove(_tripStateOwnerKey);
+      } else {
+        await _clearTripState(prefs);
+      }
+    }
+
     if (user != null) {
       await saveUser(user);
     }
@@ -546,18 +564,45 @@ class AppPreferences {
   /// providers drop what they hold in memory for that account.
   static final ValueNotifier<int> sessionEnded = ValueNotifier(0);
 
-  static Future<void> clearSession() async {
+  /// Whose trip progress survived an expired session (see [clearSession]).
+  static const String _tripStateOwnerKey = 'trip_state_owner';
+
+  /// The account id in a saved user map, or null when it has none.
+  static String? accountIdOf(Map<String, dynamic>? user) {
+    if (user == null) return null;
+    for (final key in const ['id', '_id', 'userId', 'driverId', 'phone']) {
+      final value = user[key]?.toString().trim() ?? '';
+      if (value.isNotEmpty) return '$key:$value';
+    }
+    return null;
+  }
+
+  static Future<void> _clearTripState(SharedPreferences prefs) async {
+    await prefs.remove(tripProgressKey);
+    await prefs.remove(tripDeliveryOtpKey);
+    await prefs.remove(_pendingPaymentKey);
+    await prefs.remove(_stopProgressKey);
+    await prefs.remove(_tripStateOwnerKey);
+  }
+
+  /// Ends the session. An expired session ([keepTripState]) keeps the trip
+  /// step, stop progress and pending "collect payment" screen so signing back
+  /// in to the same account resumes the job; a different account drops them
+  /// at sign-in ([saveSession]). The server trip stays the source of truth.
+  static Future<void> clearSession({bool keepTripState = false}) async {
     final prefs = await SharedPreferences.getInstance();
+    final owner = keepTripState ? accountIdOf(await getUser()) : null;
 
     await prefs.remove(accessTokenKey);
     await prefs.remove(refreshTokenKey);
     await prefs.remove(userKey);
     await prefs.remove(driverOnlineKey);
     await prefs.remove(driverSuspendedUntilKey);
-    await prefs.remove(tripProgressKey);
-    await prefs.remove(tripDeliveryOtpKey);
-    await prefs.remove(_pendingPaymentKey);
-    await prefs.remove(_stopProgressKey);
+    if (owner == null) {
+      await _clearTripState(prefs);
+    } else {
+      await prefs.setString(_tripStateOwnerKey, owner);
+    }
     // This account's choices: the next one starts with the defaults. Language,
     // onboarding and the installation id belong to the phone and stay.
     await prefs.remove(awaitingVehicleKey);
