@@ -1896,11 +1896,15 @@ class _WalletCardState extends State<_WalletCard> {
                   const SizedBox(height: 3),
                   AppLocalizedText(
                     balance == null ? '—' : signedRupees(balance),
+                    key: const ValueKey('home-wallet-balance'),
                     translate: false,
                     style: TextStyle(
                       fontSize: Fonts.sizeBold,
                       fontWeight: FontWeight.w700,
-                      color: themed(0xFF1A1C1C),
+                      // Money owed to Movezo reads as a debt: minus, in red.
+                      color: (balance ?? 0) < 0
+                          ? walletDebit
+                          : themed(0xFF1A1C1C),
                     ),
                   ),
                 ],
