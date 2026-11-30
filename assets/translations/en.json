@@ -1619,7 +1619,7 @@
   "cancel_job_penalty_both": "Cancelling this job costs {} reward points and {} cancellation fee",
   "cancel_job_penalty_points": "Cancelling this job costs {} reward points",
   "cancel_job_penalty_fee": "Cancelling this job costs a {} cancellation fee",
-  "cancel_job_penalty_generic": "A cancellation charge may apply as per the partner cancellation policy.",
+  "cancel_job_penalty_generic": "There is no fee, but new requests pause for 1 hour after you cancel.",
   "cancel_job_note": "The job goes back to the Job Board, the customer is notified, and your cancellation rate is updated.",
   "cancel_job_confirm": "Cancel job",
   "cancel_job_keep": "Keep this job",
@@ -1862,5 +1862,9 @@
   "payout_row_count": "{} added",
   "scanning_vehicle_unverified": "Waiting for vehicle verification",
   "flex15_settings_title": "Flex 15 · Flexible pickup",
-  "flex15_screen_subtitle": "Flexible pickup deliveries"
+  "flex15_screen_subtitle": "Flexible pickup deliveries",
+  "request_closed_back_in": "Back to Job Board in {} s",
+  "trip_cancelled_by_customer_title": "Customer cancelled this job",
+  "trip_cancelled_by_customer_body": "Stop driving to the pickup. No penalty for you.",
+  "trip_cancelled_back_home": "Back to Home"
 }

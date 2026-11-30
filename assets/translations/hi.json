@@ -1616,7 +1616,7 @@
   "cancel_job_penalty_both": "यह जॉब कैंसिल करने पर {} रिवॉर्ड पॉइंट और {} कैंसिलेशन फ़ीस लगेगी",
   "cancel_job_penalty_points": "यह जॉब कैंसिल करने पर {} रिवॉर्ड पॉइंट कटेंगे",
   "cancel_job_penalty_fee": "यह जॉब कैंसिल करने पर {} कैंसिलेशन फ़ीस लगेगी",
-  "cancel_job_penalty_generic": "पार्टनर रद्दीकरण नीति के अनुसार रद्द करने का शुल्क लग सकता है।",
+  "cancel_job_penalty_generic": "कोई शुल्क नहीं है, लेकिन रद्द करने के बाद 1 घंटे तक नए अनुरोध रुक जाएँगे।",
   "cancel_job_note": "जॉब वापस जॉब बोर्ड पर जाएगा, ग्राहक को सूचना मिलेगी और आपकी कैंसिलेशन दर अपडेट होगी।",
   "cancel_job_confirm": "काम रद्द करें",
   "cancel_job_keep": "यह काम रखें",
@@ -1862,5 +1862,9 @@
   "payout_row_count": "{} जोड़े गए",
   "scanning_vehicle_unverified": "वाहन सत्यापन की प्रतीक्षा है",
   "flex15_settings_title": "फ्लेक्स 15 · लचीला पिकअप",
-  "flex15_screen_subtitle": "लचीले पिकअप वाली डिलीवरी"
+  "flex15_screen_subtitle": "लचीले पिकअप वाली डिलीवरी",
+  "request_closed_back_in": "{} सेकंड में जॉब बोर्ड पर वापस",
+  "trip_cancelled_by_customer_title": "ग्राहक ने यह काम रद्द कर दिया",
+  "trip_cancelled_by_customer_body": "पिकअप की ओर जाना बंद करें। आप पर कोई जुर्माना नहीं।",
+  "trip_cancelled_back_home": "होम पर वापस"
 }

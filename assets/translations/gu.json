@@ -1616,7 +1616,7 @@
   "cancel_job_penalty_both": "આ જોબ રદ કરવાથી {} રિવોર્ડ પોઇન્ટ અને {} રદ કરવાની ફી લાગશે",
   "cancel_job_penalty_points": "આ જોબ રદ કરવાથી {} રિવોર્ડ પોઇન્ટ કપાશે",
   "cancel_job_penalty_fee": "આ જોબ રદ કરવાથી {} રદ કરવાની ફી લાગશે",
-  "cancel_job_penalty_generic": "પાર્ટનર રદ કરવાની નીતિ મુજબ રદ કરવાનો ચાર્જ લાગી શકે છે.",
+  "cancel_job_penalty_generic": "કોઈ ફી નથી, પણ રદ કર્યા પછી 1 કલાક સુધી નવી વિનંતીઓ બંધ રહેશે.",
   "cancel_job_note": "જોબ પાછો જોબ બોર્ડ પર જશે, ગ્રાહકને જાણ થશે અને તમારો રદ કરવાનો દર અપડેટ થશે.",
   "cancel_job_confirm": "કામ રદ કરો",
   "cancel_job_keep": "આ કામ રાખો",
@@ -1862,5 +1862,9 @@
   "payout_row_count": "{} ઉમેર્યાં",
   "scanning_vehicle_unverified": "વાહન ચકાસણીની રાહ જોવાઈ રહી છે",
   "flex15_settings_title": "ફ્લેક્સ 15 · લવચીક પિકઅપ",
-  "flex15_screen_subtitle": "લવચીક પિકઅપ ડિલિવરી"
+  "flex15_screen_subtitle": "લવચીક પિકઅપ ડિલિવરી",
+  "request_closed_back_in": "{} સેકન્ડમાં જોબ બોર્ડ પર પાછા",
+  "trip_cancelled_by_customer_title": "ગ્રાહકે આ કામ રદ કર્યું",
+  "trip_cancelled_by_customer_body": "પિકઅપ તરફ જવાનું બંધ કરો. તમને કોઈ દંડ નથી.",
+  "trip_cancelled_back_home": "હોમ પર પાછા"
 }

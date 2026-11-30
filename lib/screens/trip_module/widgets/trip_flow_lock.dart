@@ -102,14 +102,59 @@ class _TripFlowLockState extends State<TripFlowLock>
       barrierDismissible: false,
       builder: (dialogContext) => PopScope(
         canPop: false,
+        // Figma DA-11 (without its outdated compensation card): the
+        // customer-cancelled art, a red banner and Back to Home.
         child: AlertDialog(
           key: const ValueKey('trip-cancelled-by-customer'),
-          title: const AppLocalizedText('Trip cancelled'),
-          content: const AppLocalizedText('The customer cancelled this trip.'),
+          contentPadding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Image.asset(
+                CommonImages.customerCancelled,
+                key: const ValueKey('trip-cancelled-art'),
+                height: 110,
+                fit: BoxFit.contain,
+              ),
+              const SizedBox(height: 12),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: themed(0xFFFDECEC),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: themed(0xFFF5B5B5)),
+                ),
+                child: Column(
+                  children: [
+                    AppLocalizedText(
+                      'trip_cancelled_by_customer_title'.tr(),
+                      translate: false,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        color: themed(0xFFC62828),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    AppLocalizedText(
+                      'trip_cancelled_by_customer_body'.tr(),
+                      translate: false,
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
           actions: [
             TextButton(
+              key: const ValueKey('trip-cancelled-home'),
               onPressed: () => Navigator.pop(dialogContext),
-              child: const AppLocalizedText('OK'),
+              child: AppLocalizedText(
+                'trip_cancelled_back_home'.tr(),
+                translate: false,
+              ),
             ),
           ],
         ),

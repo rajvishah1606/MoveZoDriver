@@ -2,6 +2,10 @@ class CommonImages {
   static const assets = "assets/images";
 
   static const homeSchedule = "$assets/home_schedule.png";
+  // Figma DA-15 3D art for a request that went away (App-Movezo 95:11140-2).
+  static const jobTakenSad = "$assets/job_taken_sad.png";
+  static const timesUp = "$assets/times_up.png";
+  static const customerCancelled = "$assets/customer_cancelled.png";
   static const newScheduleRequest = "$assets/new_schedule_request.png";
   static const ss1 = "$assets/ss1.png";
   static const ss2 = "$assets/ss2.png";

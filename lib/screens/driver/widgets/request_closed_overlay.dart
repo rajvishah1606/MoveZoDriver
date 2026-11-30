@@ -1,3 +1,4 @@
+import '../../../core/constants/common_images.dart';
 import 'dart:async';
 
 import 'package:easy_localization/easy_localization.dart';
@@ -120,22 +121,19 @@ class _RequestClosedCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (icon, color, title, body) = switch (kind) {
+    final (image, title, body) = switch (kind) {
       RequestClosedKind.taken => (
-        Icons.directions_run_rounded,
-        colorsecondary,
+        CommonImages.jobTakenSad,
         'request_taken_title',
         'request_taken_body',
       ),
       RequestClosedKind.expired => (
-        Icons.timer_off_rounded,
-        colorStatusAmber,
+        CommonImages.timesUp,
         'request_expired_title',
         'request_expired_body',
       ),
       RequestClosedKind.customerCancelled => (
-        Icons.cancel_outlined,
-        themed(0xFFC62828),
+        CommonImages.customerCancelled,
         'request_cancelled_title',
         'request_cancelled_body',
       ),
@@ -145,13 +143,24 @@ class _RequestClosedCard extends StatelessWidget {
         key: ValueKey('request-closed-${kind.name}'),
         color: colorSurface,
         borderRadius: BorderRadius.circular(16),
+        clipBehavior: Clip.antiAlias,
         child: Container(
           width: 280,
-          padding: const EdgeInsets.fromLTRB(20, 22, 20, 20),
+          padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, size: 44, color: color),
+              // Figma DA-15: the 3D illustration for each reason.
+              ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: Image.asset(
+                  image,
+                  key: ValueKey('request-closed-art-${kind.name}'),
+                  width: 120,
+                  height: 120,
+                  fit: BoxFit.contain,
+                ),
+              ),
               const SizedBox(height: 12),
               AppLocalizedText(
                 title.tr(),
@@ -164,12 +173,65 @@ class _RequestClosedCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 6),
-              AppLocalizedText(
-                body.tr(),
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: Fonts.sizeRegular + 1,
-                  color: colorRegularSubText,
+              if (kind == RequestClosedKind.customerCancelled)
+                // Figma: the "No penalty for you" line is a green chip.
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: colorStatusGreen.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: AppLocalizedText(
+                    body.tr(),
+                    style: TextStyle(
+                      fontSize: Fonts.sizeRegular + 1,
+                      fontWeight: FontWeight.w600,
+                      color: colorStatusGreen,
+                    ),
+                  ),
+                )
+              else
+                AppLocalizedText(
+                  body.tr(),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: Fonts.sizeRegular + 1,
+                    color: colorRegularSubText,
+                  ),
+                ),
+              const SizedBox(height: 16),
+              // Figma: a bar that runs out with the 2 s auto-close.
+              TweenAnimationBuilder<double>(
+                tween: Tween(begin: 1, end: 0),
+                duration: RequestClosedOverlay.duration,
+                builder: (context, left, _) => Column(
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(4),
+                      child: LinearProgressIndicator(
+                        value: left,
+                        minHeight: 4,
+                        color: colorsecondary,
+                        backgroundColor: colorsecondary.withValues(alpha: 0.15),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    AppLocalizedText(
+                      'request_closed_back_in'.tr(
+                        args: [
+                          '${(left * RequestClosedOverlay.duration.inSeconds).ceil()}',
+                        ],
+                      ),
+                      translate: false,
+                      style: TextStyle(
+                        fontSize: Fonts.sizeRegular,
+                        color: colorRegularSubText,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],

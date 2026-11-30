@@ -1,3 +1,4 @@
+import '../../../core/constants/common_images.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
@@ -64,13 +65,16 @@ class MissedOrderDialog extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              // Figma DA-15 "Time's up" 3D art (on white, as exported).
               Container(
-                height: 110,
-                color: colorsecondary.withValues(alpha: 0.1),
-                child: Icon(
-                  Icons.local_shipping_rounded,
-                  size: 56,
-                  color: colorsecondary,
+                height: 120,
+                color: colorSurface,
+                alignment: Alignment.center,
+                child: Image.asset(
+                  CommonImages.timesUp,
+                  key: const ValueKey('missed-order-art'),
+                  height: 110,
+                  fit: BoxFit.contain,
                 ),
               ),
               Padding(
