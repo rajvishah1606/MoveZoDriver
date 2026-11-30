@@ -122,3 +122,6 @@ Phones: Samsung S10 SM-G973W (Android 12) customer, 192.168.31.227:5555 · OnePl
 | D-85 | Prohibited Goods Policy link | PASS — Figma Restricted Items sheet with banner art, 20 items, Okay understood, link to the full policy; banner text was cut off → fixed | c32 |
 | D-86 | Partner Settings Flex 15 row | PASS — purple timer badge and OFF chip | p26 |
 | D-87 | Home active-trip card | Compact (no progress row) — tests; not re-shot on device (no active trip) | tests |
+| D-88 | Restricted-items banner after fix (customer a8a3d6d) | PASS — full text "Your order should not contain any of these restricted items." beside the art | c33 |
+| D-89 | New assets in the APKs | PASS — 6 customer and 10 partner files bundled at 1x/2x/3x (unzip of both APKs) | apk listing |
+| D-90 | Live vehicle list (19:10) | two_wheeler_ev and three_wheeler_ev missing from quotes; EV partners receive no offers, so the new request-closed art was verified by widget test only (G-17) | logcat |
