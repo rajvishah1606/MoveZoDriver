@@ -1859,5 +1859,6 @@
   "pay_ask_no": "अभी नहीं",
   "payout_row_title": "बैंक और UPI विवरण",
   "payout_row_subtitle": "आपके भुगतान के लिए खाता",
-  "payout_row_count": "{} जोड़े गए"
+  "payout_row_count": "{} जोड़े गए",
+  "scanning_vehicle_unverified": "वाहन सत्यापन की प्रतीक्षा है"
 }

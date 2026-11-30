@@ -1859,5 +1859,6 @@
   "pay_ask_no": "Not yet",
   "payout_row_title": "Bank & UPI Details",
   "payout_row_subtitle": "The account for your payouts",
-  "payout_row_count": "{} added"
+  "payout_row_count": "{} added",
+  "scanning_vehicle_unverified": "Waiting for vehicle verification"
 }

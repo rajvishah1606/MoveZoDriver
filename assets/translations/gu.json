@@ -1859,5 +1859,6 @@
   "pay_ask_no": "હજુ નહીં",
   "payout_row_title": "બેંક અને UPI વિગતો",
   "payout_row_subtitle": "તમારી ચુકવણી માટેનું ખાતું",
-  "payout_row_count": "{} ઉમેર્યાં"
+  "payout_row_count": "{} ઉમેર્યાં",
+  "scanning_vehicle_unverified": "વાહન ચકાસણીની રાહ જોવાઈ રહી છે"
 }
