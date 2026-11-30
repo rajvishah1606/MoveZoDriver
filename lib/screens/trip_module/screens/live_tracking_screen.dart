@@ -1,0 +1,214 @@
+import 'package:easy_localization/easy_localization.dart';
+import 'package:movezodriver/core/widgets/app_localized_text.dart';
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../../../core/constants/color_constant.dart';
+import '../models/trip_offer_data.dart';
+import '../provider/trip_provider.dart';
+import '../widgets/arrival_gate.dart';
+import '../widgets/trip_components.dart';
+import '../widgets/trip_stops_card.dart';
+import '../widgets/trip_swipe_button.dart';
+import '../widgets/customer_notified_toast.dart';
+import '../../driver/provider/driver_home_provider.dart';
+import '../../driver/provider/driver_socket_provider.dart';
+import 'receiver_verification_screen.dart';
+import 'unload_checklist_screen.dart';
+
+class LiveTrackingScreen extends StatefulWidget {
+  const LiveTrackingScreen({
+    super.key,
+    required this.tripId,
+    required this.offerData,
+  });
+  final String tripId;
+  final Map<String, dynamic> offerData;
+
+  @override
+  State<LiveTrackingScreen> createState() => _LiveTrackingScreenState();
+}
+
+class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
+  /// True while a fresh GPS fix is sent before confirming arrival.
+  bool _sendingLocation = false;
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      context.read<TripProvider>().clearFlowData();
+      context.read<TripProvider>().refreshActiveTrip(widget.tripId);
+      context.read<TripProvider>().loadTripStops(widget.tripId);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final socket = context.watch<DriverSocketProvider>();
+    final tripData = socket.dataForTrip(
+      widget.tripId,
+      context.watch<TripProvider>().dataForTrip(
+        widget.tripId,
+        widget.offerData,
+      ),
+    );
+    final offer = TripOfferData(tripData);
+    final currentStep = socket.stepForTrip(widget.tripId) ?? 2;
+    // Multi-stop: each stop is delivered, in order, before the final drop.
+    final stops = context.watch<TripProvider>().stopsFor(widget.tripId, offer);
+    final nextStop = stops
+        .where((stop) => stop.id.isNotEmpty && !stop.isDone)
+        .firstOrNull;
+    return TripFlowLock(
+      tripId: widget.tripId,
+      loadId: TripOfferData(widget.offerData).loadId,
+      child: Scaffold(
+        backgroundColor: colorbackground,
+        body: SafeArea(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(25, 4, 25, 18),
+            children: [
+              TripPageHeader(
+                title: 'Live Tracking',
+                subtitle: 'Shipment in Progress',
+                showBack: false,
+              ),
+              const SizedBox(height: 8),
+              // In transit: pickup → drop by road, driver shown live.
+              TripMapPanel(
+                showDriver: true,
+                distance: offer.distance,
+                eta: offer.pickupTimeLabel,
+                source: offer.pickupPoint,
+                destination: nextStop?.point ?? offer.dropPoint,
+                routePoints: nextStop?.point == null
+                    ? offer.routePoints
+                    : const [],
+              ),
+              const SizedBox(height: 12),
+              ShipmentProgressCard(
+                offer: offer,
+                tripId: widget.tripId,
+                currentStep: currentStep,
+                showTimeAndStatus: false,
+              ),
+              const SizedBox(height: 12),
+              if (stops.any((stop) => stop.id.isNotEmpty)) ...[
+                TripStopsCard(tripId: widget.tripId, stops: stops),
+                const SizedBox(height: 12),
+              ],
+              TripReceiverDetails(offer: offer),
+              if (offer.addressChangeRequest.isNotEmpty) ...[
+                const SizedBox(height: 16),
+                TripAddressChangeCard(offer: offer),
+              ],
+              const SizedBox(height: 16),
+              // Grey until the driver is within 150 m of the drop.
+              ArrivalGate(
+                target: offer.dropPoint,
+                stop: ArrivalStop.drop,
+                builder: (context, arrived) => TripSwipeButton(
+                  label: 'Arrived At Drop Location?',
+                  loading:
+                      _sendingLocation ||
+                      context.watch<TripProvider>().isLoading,
+                  onPressed:
+                      !arrived ||
+                          nextStop != null ||
+                          _sendingLocation ||
+                          context.watch<TripProvider>().isLoading
+                      ? null
+                      : () async {
+                          final provider = context.read<TripProvider>();
+                          // The server only accepts "reached" with a recent GPS
+                          // fix, so send one first instead of waiting for the
+                          // next tracking update.
+                          final driver = context.read<DriverHomeProvider>();
+                          setState(() => _sendingLocation = true);
+                          final located = await driver.sendFreshLocation(
+                            tripId: widget.tripId,
+                          );
+                          if (!context.mounted) return;
+                          setState(() => _sendingLocation = false);
+                          if (!located) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: AppLocalizedText(
+                                  driver.errorMessage ??
+                                      'Unable to get your current location. Please try again.',
+                                ),
+                              ),
+                            );
+                            return;
+                          }
+                          final reached = await provider.advanceStatus(
+                            tripId: widget.tripId,
+                            status: 'reached',
+                          );
+                          if (!context.mounted) return;
+                          if (!reached) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: AppLocalizedText(
+                                  provider.errorMessage ??
+                                      'Unable to mark the trip as reached. Please try again.',
+                                ),
+                              ),
+                            );
+                            return;
+                          }
+                          // DA-23: "Driver at your drop location".
+                          CustomerNotifiedToast.show(
+                            context,
+                            CustomerPush.arrivedAtDrop,
+                          );
+                          // DA-21: Unload Checklist first when Loading Help
+                          // was booked, then the receiver.
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) =>
+                                  TripOfferData(tripData).hasLoadingHelp
+                                  ? UnloadChecklistScreen(
+                                      tripId: widget.tripId,
+                                      offerData: tripData,
+                                    )
+                                  : ReceiverVerificationScreen(
+                                      tripId: widget.tripId,
+                                      offerData: tripData,
+                                    ),
+                            ),
+                          );
+                        },
+                ),
+              ),
+              if (nextStop != null)
+                Padding(
+                  key: const ValueKey('trip-stops-first'),
+                  padding: const EdgeInsets.only(top: 8),
+                  child: AppLocalizedText(
+                    'trip_stops_first'.tr(),
+                    translate: false,
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+              const SizedBox(height: 16),
+              TripSupportActions(
+                tripId: widget.tripId,
+                tripData: tripData,
+                showProof: true,
+                proofTitle: 'ePOD (on delivery)',
+                onShareTap: () => TripSupportActions.shareTracking(
+                  context,
+                  tripId: widget.tripId,
+                  orderId: offer.orderId,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

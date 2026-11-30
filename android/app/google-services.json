@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "608515468399",
+    "project_id": "movezo-57100",
+    "storage_bucket": "movezo-57100.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:608515468399:android:d938666048651437eb719a",
+        "android_client_info": {
+          "package_name": "com.movezo.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAr40ZmLekbivEw4iJ2jHE0cIaxzwsGDhg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:608515468399:android:eb446ab242f052f0eb719a",
+        "android_client_info": {
+          "package_name": "com.movezo.partner"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAr40ZmLekbivEw4iJ2jHE0cIaxzwsGDhg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

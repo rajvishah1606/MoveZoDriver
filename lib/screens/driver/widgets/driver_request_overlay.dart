@@ -1,0 +1,360 @@
+import 'package:movezodriver/core/widgets/app_localized_text.dart';
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../../../core/services/head_out.dart';
+import '../../../core/routes/app_navigator.dart';
+import '../../../core/services/push_notification_payload.dart';
+import '../../../core/services/push_notification_service.dart';
+import '../../../core/services/shared_preferences.dart';
+import '../provider/driver_home_provider.dart';
+import '../provider/driver_socket_provider.dart';
+import 'load_offer_popup.dart';
+import 'missed_order_dialog.dart';
+import 'request_closed_overlay.dart';
+import '../../trip_module/models/trip_offer_data.dart';
+import '../../vehicle/provider/vehicle_provider.dart';
+import '../screens/driver_home_screen.dart';
+import '../../shifting/screens/shifting_driver_screen.dart';
+import '../../shifting/models/shifting_driver_data.dart';
+
+/// Presents driver load offers above the root navigator so they remain visible
+/// regardless of which app screen is currently open.
+class DriverRequestOverlay extends StatefulWidget {
+  const DriverRequestOverlay({
+    required this.child,
+    this.startRing,
+    this.stopRing,
+    super.key,
+  });
+
+  final Widget child;
+
+  /// A new request is being shown (or waits to be): other popups hold back.
+  static final ValueNotifier<bool> requestOnScreen = ValueNotifier(false);
+
+  /// The new-request notification; tests pass their own.
+  final Future<void> Function(Map<String, dynamic> offer)? startRing;
+  final Future<void> Function()? stopRing;
+
+  @override
+  State<DriverRequestOverlay> createState() => _DriverRequestOverlayState();
+}
+
+class _DriverRequestOverlayState extends State<DriverRequestOverlay> {
+  DriverSocketProvider? _provider;
+  StreamSubscription<Map<String, dynamic>>? _pushSubscription;
+  Map<String, dynamic>? _queuedPushOffer;
+  String? _shownLoadId;
+  bool get _requestOpen => _open;
+  set _requestOpen(bool value) {
+    _open = value;
+    DriverRequestOverlay.requestOnScreen.value = value;
+  }
+
+  bool _open = false;
+
+  /// Accept or Reject tapped on a notification, for its request's popup.
+  final _answer = ValueNotifier<BannerAnswer?>(null);
+
+  /// When each request was closed, so a late second delivery (socket and
+  /// push) doesn't pop it up again.
+  final Map<String, DateTime> _closed = {};
+  static const _duplicateWindow = Duration(seconds: 60);
+
+  void _markClosed(String? loadId) {
+    if (loadId != null) _closed[loadId] = DateTime.now();
+  }
+
+  bool _justClosed(String loadId) {
+    final at = _closed[loadId];
+    return at != null && DateTime.now().difference(at) < _duplicateWindow;
+  }
+
+  bool _accepting = false;
+  Route<void>? _requestRoute;
+  final Set<String> _shownShiftingRequests = {};
+  bool _shiftingRequestOpen = false;
+
+  /// A request notified but not on screen yet: in the background no frame
+  /// is drawn, so it waits for the driver to come back.
+  Map<String, dynamic>? _waitingOffer;
+
+  void _startRing(Map<String, dynamic> offer) => unawaited(
+    (widget.startRing ?? PushNotificationService.instance.startRequestRing)(
+      offer,
+    ),
+  );
+
+  void _stopRing() => unawaited(
+    (widget.stopRing ?? PushNotificationService.instance.stopRequestRing)(),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    _pushSubscription = PushNotificationService.instance.offerMessages.listen(
+      _handlePushOffer,
+    );
+    _queuedPushOffer = PushNotificationService.instance.takePendingOffer();
+    AppPreferences.sessionEnded.addListener(_forgetSignedOutUser);
+  }
+
+  /// The next account may be offered the same requests.
+  void _forgetSignedOutUser() {
+    _shownShiftingRequests.clear();
+    _closed.clear();
+    _answer.value = null;
+    _queuedPushOffer = null;
+    _shownLoadId = null;
+    if (_waitingOffer != null) {
+      _waitingOffer = null;
+      _requestOpen = false;
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final provider = context.read<DriverSocketProvider>();
+    if (identical(provider, _provider)) return;
+    _provider?.removeListener(_handleSocketUpdate);
+    _provider = provider..addListener(_handleSocketUpdate);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _handleSocketUpdate();
+      final queued = _queuedPushOffer;
+      _queuedPushOffer = null;
+      if (queued != null) _handlePushOffer(queued);
+    });
+  }
+
+  @override
+  void dispose() {
+    AppPreferences.sessionEnded.removeListener(_forgetSignedOutUser);
+    if (_open) DriverRequestOverlay.requestOnScreen.value = false;
+    _pushSubscription?.cancel();
+    _provider?.removeListener(_handleSocketUpdate);
+    super.dispose();
+  }
+
+  Future<void> _handlePushOffer(Map<String, dynamic> offer) async {
+    final provider = _provider;
+    if (provider == null) {
+      _queuedPushOffer = offer;
+      return;
+    }
+    final accessToken = await AppPreferences.getAccessToken();
+    if (!mounted || accessToken == null || accessToken.trim().isEmpty) return;
+    final loadId = PushNotificationPayload.extractLoadId(offer);
+    if (_justClosed(loadId)) return;
+    // No jobs while suspended for cancelling an accepted trip, or once the
+    // driver stopped new requests after the current job.
+    if (_noNewRequests) return;
+    final action = offer[requestActionKey];
+    if (action != null && loadId.isNotEmpty) {
+      _answer.value = (loadId: loadId, accept: action == acceptRequestAction);
+    }
+    provider.handlePushOffer(offer);
+  }
+
+  bool get _noNewRequests {
+    final home = context.read<DriverHomeProvider?>();
+    // No jobs until a vehicle is verified.
+    final vehicles = context.read<VehicleProvider?>();
+    // Time to head out for a scheduled job pauses new requests too.
+    return (vehicles?.awaitingVehicleVerification ?? false) ||
+        HeadOut.isPaused() ||
+        (home != null && (home.isSuspended || home.stopAfterJob));
+  }
+
+  void _handleSocketUpdate() {
+    if (!mounted) return;
+    final provider = _provider;
+    if (provider == null) return;
+
+    if (_requestOpen &&
+        !_shiftingRequestOpen &&
+        provider.dismissReason != null) {
+      // While our Accept is being sent, its own reply says what happened.
+      if (_accepting) {
+        provider.clearDismissReason();
+        return;
+      }
+      // A request still waiting to be drawn was never seen: close quietly.
+      final seen = _waitingOffer == null;
+      final route = _requestRoute;
+      if (route != null && route.isActive) {
+        AppNavigator.navigatorKey.currentState?.removeRoute(route);
+      }
+      _markClosed(_shownLoadId);
+      _requestOpen = false;
+      _shownLoadId = null;
+      _waitingOffer = null;
+      _stopRing();
+      final reason = provider.dismissReason!;
+      provider.clearDismissReason();
+      // DA-15: another driver accepting it counts as taken.
+      final kind = reason == 'accepted'
+          ? RequestClosedKind.taken
+          : RequestClosedKind.fromReasonKey(reason);
+      final navigator = AppNavigator.navigatorKey.currentState;
+      if (!seen) return;
+      if (kind == RequestClosedKind.expired && navigator != null) {
+        MissedOrderDialog.show(navigator);
+      } else if (kind != null && navigator != null) {
+        RequestClosedOverlay.show(navigator, kind);
+      } else {
+        _showMessage(reason);
+      }
+      return;
+    }
+
+    if (!_requestOpen && _noNewRequests) return;
+
+    final offer = provider.offer;
+    if (offer == null && !_requestOpen) {
+      final shifting = provider.shifting.offers.where(
+        (item) =>
+            !_shownShiftingRequests.contains('${item.key}:${item.requestId}'),
+      );
+      if (shifting.isNotEmpty) {
+        final item = shifting.first;
+        _shownShiftingRequests.add('${item.key}:${item.requestId}');
+        _requestOpen = true;
+        _shiftingRequestOpen = true;
+        WidgetsBinding.instance.addPostFrameCallback(
+          (_) => _showShiftingRequest(item),
+        );
+      }
+      return;
+    }
+    final loadId = offer?['loadId']?.toString();
+    if (offer == null ||
+        provider.isLoadingOffer ||
+        loadId == null ||
+        loadId.isEmpty ||
+        loadId == _shownLoadId ||
+        _justClosed(loadId) ||
+        // A newer request replaces one still waiting to be shown.
+        (_requestOpen && _waitingOffer == null)) {
+      return;
+    }
+
+    _shownLoadId = loadId;
+    _requestOpen = true;
+    _waitingOffer = offer;
+    // Notify now, not when the screen is drawn: in the background that is
+    // only after the driver reopens the app.
+    _startRing(offer);
+    final received = DateTime.now();
+    WidgetsBinding.instance
+      ..addPostFrameCallback((_) {
+        // Closed or replaced while waiting: nothing to show.
+        if (!identical(_waitingOffer, offer)) return;
+        _waitingOffer = null;
+        // Time spent waiting in the background comes off the countdown.
+        final waited = DateTime.now().difference(received).inSeconds;
+        if (waited < 1) {
+          _showRequest(offer);
+          return;
+        }
+        final left = TripOfferData(offer).remainingSeconds - waited;
+        if (left <= 0) {
+          // It ran out unseen: no popup and no "you missed it".
+          _markClosed(loadId);
+          _requestOpen = false;
+          _shownLoadId = null;
+          _stopRing();
+          _provider?.clearOffer();
+          return;
+        }
+        _showRequest(offerWithTimeLeft(offer, left));
+      })
+      // The callback alone doesn't ask for a frame.
+      ..ensureVisualUpdate();
+  }
+
+  Future<void> _showShiftingRequest(ShiftingDriverData item) async {
+    final navigator = AppNavigator.navigatorKey.currentState;
+    if (!mounted ||
+        navigator == null ||
+        _provider?.shifting.dataFor(item.key) == null) {
+      _requestOpen = false;
+      _shiftingRequestOpen = false;
+      return;
+    }
+    final route = MaterialPageRoute<void>(
+      builder: (_) => ShiftingDriverScreen(initial: item),
+    );
+    _requestRoute = route;
+    unawaited(PushNotificationService.instance.startRequestRing());
+    await navigator.push(route);
+    unawaited(PushNotificationService.instance.stopRequestRing());
+    if (!mounted) return;
+    _requestRoute = null;
+    _requestOpen = false;
+    _shiftingRequestOpen = false;
+    _handleSocketUpdate();
+  }
+
+  /// A new request pops up over whatever screen the driver is on.
+  Future<void> _showRequest(Map<String, dynamic> offer) async {
+    final requestContext = AppNavigator.navigatorKey.currentContext;
+    if (!mounted || requestContext == null) {
+      _requestOpen = false;
+      _shownLoadId = null;
+      _stopRing();
+      return;
+    }
+    debugPrint(
+      '[Driver Socket] presenting new request popup loadId=${offer['loadId']}',
+    );
+    final closed = Completer<void>();
+    unawaited(
+      showDriverRequestPopup(
+        requestContext,
+        offer,
+        answer: _answer,
+        onRoute: (route) {
+          _requestRoute = route;
+          // Accepted, declined, expired or closed by the server.
+          route.popped.whenComplete(() {
+            if (!closed.isCompleted) closed.complete();
+          });
+        },
+        onAcceptanceChanged: (accepting) => _accepting = accepting,
+      ),
+    );
+    await closed.future;
+    _stopRing();
+    if (!mounted) return;
+    final loadId = offer['loadId']?.toString();
+    _markClosed(loadId);
+    if (_provider?.offer?['loadId']?.toString() == loadId) {
+      _provider?.clearOffer();
+    }
+    _requestRoute = null;
+    _accepting = false;
+    _provider?.clearDismissReason();
+    _requestOpen = false;
+    _shownLoadId = null;
+  }
+
+  void _showMessage(String message) {
+    final context = AppNavigator.navigatorKey.currentContext;
+    if (context == null) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: AppLocalizedText(message),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
