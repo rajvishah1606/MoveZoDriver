@@ -182,6 +182,13 @@ class _DriverRequestOverlayState extends State<DriverRequestOverlay> {
         provider.clearDismissReason();
         return;
       }
+      // Closing news about a different load leaves this request open.
+      final closedId = provider.dismissedLoadId;
+      final shownId = _shownLoadId;
+      if (closedId != null && shownId != null && closedId != shownId) {
+        provider.clearDismissReason();
+        return;
+      }
       // A request still waiting to be drawn was never seen: close quietly.
       final seen = _waitingOffer == null;
       final route = _requestRoute;

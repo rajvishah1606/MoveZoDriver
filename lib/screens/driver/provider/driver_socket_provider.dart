@@ -51,6 +51,7 @@ class DriverSocketProvider extends ChangeNotifier {
   void _reset() {
     _offer = null;
     _dismissReason = null;
+    _dismissedLoadId = null;
     _errorMessage = null;
     _submitClosedKind = null;
     _loadingLoadId = null;
@@ -194,13 +195,14 @@ class DriverSocketProvider extends ChangeNotifier {
       onLoadOffer: _handleLoadOffer,
       onLoadAccepted: (data) {
         _handleTripStatus(data);
-        _dismissOffer('accepted');
+        _dismissOffer('accepted', loadId: _extractLoadId(data));
       },
       // DA-15: normalised to taken / expired / customer cancelled.
       onLoadUnavailable: (data) => _dismissOffer(
         RequestClosedKind.fromReason(
           data['reason']?.toString() ?? 'unavailable',
         ).reasonKey,
+        loadId: _extractLoadId(data),
       ),
       onLoadCancelled: (data) {
         // An accepted job's customer cancelling reaches the trip screens
@@ -212,6 +214,7 @@ class DriverSocketProvider extends ChangeNotifier {
             data['reason']?.toString() ?? 'cancelled',
             cancelledEvent: true,
           ).reasonKey,
+          loadId: cancelledId,
         );
       },
       onError: (data) {
@@ -382,6 +385,8 @@ class DriverSocketProvider extends ChangeNotifier {
       _isLoadingOffer = false;
       // Logged out while loading: the offer was the old account's.
       if (session != AppPreferences.sessionEnded.value) _offer = null;
+      // Taken, expired or cancelled before it could be shown.
+      if (_closedWhileLoading.remove(loadId)) _offer = null;
       notifyListeners();
     }
   }
@@ -535,13 +540,38 @@ class DriverSocketProvider extends ChangeNotifier {
 
   String get _loadId => _offer?['loadId']?.toString() ?? '';
 
-  void _dismissOffer(String reason) {
+  /// Closes the request on screen when [loadId] is that request. Events
+  /// about other loads (another driver's job, an older offer) used to close
+  /// whatever was open and show "You missed this order" (QA A1/X5/D3).
+  void _dismissOffer(String reason, {String loadId = ''}) {
+    final shownId = _offer?['loadId']?.toString() ?? '';
+    final loadingId = _loadingLoadId ?? '';
+    if (loadId.isNotEmpty) {
+      final aboutShown = loadId == shownId;
+      final aboutLoading = loadId == loadingId;
+      if (!aboutShown && !aboutLoading) return;
+      if (aboutLoading && !aboutShown) {
+        // Taken before it was drawn: never show it.
+        _closedWhileLoading.add(loadId);
+      }
+    }
     _offer = null;
     _dismissReason = reason;
+    _dismissedLoadId = loadId.isEmpty ? null : loadId;
     notifyListeners();
   }
 
-  void clearDismissReason() => _dismissReason = null;
+  /// Loads closed while their details were still loading.
+  final Set<String> _closedWhileLoading = {};
+
+  /// The load [dismissReason] is about, or null when the event named none.
+  String? get dismissedLoadId => _dismissedLoadId;
+  String? _dismissedLoadId;
+
+  void clearDismissReason() {
+    _dismissReason = null;
+    _dismissedLoadId = null;
+  }
 
   void clearOffer() {
     _offer = null;
