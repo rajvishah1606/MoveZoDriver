@@ -113,9 +113,9 @@ class TripSupportActions extends StatelessWidget {
     String orderId = '',
   }) async {
     try {
-      final position = await Geolocator.getCurrentPosition().timeout(
-        const Duration(seconds: 10),
-      );
+      final position = await Geolocator.getCurrentPosition(
+        locationSettings: partnerLocationSettings(),
+      ).timeout(const Duration(seconds: 10));
       final link =
           'https://www.google.com/maps/search/?api=1&query='
           '${position.latitude},${position.longitude}';

@@ -1,3 +1,4 @@
+import '../../../core/services/one_shot_location.dart';
 import 'dart:async';
 
 import 'package:easy_localization/easy_localization.dart';
@@ -92,9 +93,8 @@ class _ArrivalGateState extends State<ArrivalGate> {
         _subscription != null) {
       try {
         final position = await Geolocator.getCurrentPosition(
-          locationSettings: const LocationSettings(
-            accuracy: LocationAccuracy.high,
-            timeLimit: Duration(seconds: 8),
+          locationSettings: oneShotLocationSettings(
+            timeLimit: const Duration(seconds: 8),
           ),
         );
         if (!mounted) return;
@@ -143,7 +143,7 @@ class _ArrivalGateState extends State<ArrivalGate> {
         return;
       }
       stream = Geolocator.getPositionStream(
-        locationSettings: const LocationSettings(
+        locationSettings: partnerLocationSettings(
           accuracy: LocationAccuracy.best,
           distanceFilter: 5,
         ),

@@ -1,3 +1,4 @@
+import '../../../core/services/one_shot_location.dart';
 import 'package:movezodriver/core/widgets/app_localized_text.dart';
 import 'dart:async';
 import 'dart:io';
@@ -178,9 +179,8 @@ class _DeliveryVerificationScreenState
     }
     try {
       return await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(
-          accuracy: LocationAccuracy.high,
-          timeLimit: Duration(seconds: 15),
+        locationSettings: oneShotLocationSettings(
+          timeLimit: const Duration(seconds: 15),
         ),
       );
     } on TimeoutException {

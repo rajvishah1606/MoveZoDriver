@@ -1,3 +1,4 @@
+import '../../../core/services/one_shot_location.dart';
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -96,8 +97,9 @@ class ActiveSearchProvider extends ChangeNotifier {
       }
       return await Geolocator.getLastKnownPosition() ??
           await Geolocator.getCurrentPosition(
-            locationSettings: const LocationSettings(
-              timeLimit: Duration(seconds: 8),
+            locationSettings: partnerLocationSettings(
+              accuracy: LocationAccuracy.best,
+              timeLimit: const Duration(seconds: 8),
             ),
           );
     } catch (_) {

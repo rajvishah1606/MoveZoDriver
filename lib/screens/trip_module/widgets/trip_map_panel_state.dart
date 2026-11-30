@@ -176,11 +176,8 @@ class _TripMapPanelState extends State<TripMapPanel>
         return _onLocationFailed();
       }
       stream = Geolocator.getPositionStream(
-        locationSettings: const LocationSettings(
-          accuracy: LocationAccuracy.high,
-          // Small steps keep the marker's movement smooth.
-          distanceFilter: 3,
-        ),
+        // Small steps keep the marker's movement smooth.
+        locationSettings: partnerLocationSettings(distanceFilter: 3),
       );
     }
     if (!mounted) return;
