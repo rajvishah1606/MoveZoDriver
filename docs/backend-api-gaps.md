@@ -125,3 +125,10 @@ Full table: `MovezoApiQA/reports/legal-audit-2026-11-30.md`.
 - **Admin panel bug:** App Terms / Privacy / Help pages ignore audience; activating one record deactivates the other app's (editing the customer Terms switches off the Partner Agreement): `MovezoSuperAdmin/src/pages/legal/LegalContentPage.tsx:186-199`, `src/api/privacyPolicy.ts:81-93`; payloads have no audience (`legalContent.ts:25-29`, `privacyPolicy.ts:28-33`).
 - **Consent not recorded:** neither app records sign-up or booking consent (`termsAccepted: true` is hard-coded in the estimate). Use `POST /api/v3/users/me/legal-acceptances` (and a v2 equivalent for customers) with slug + version.
 - **Referral reward:** `GET /api/v2/referrals/me` returns `rewardAmount: 250` for customers; the customer offer is ₹10 in Movezo Credits per referred friend.
+
+## G-16 Customer referrals counted too early and paid at the partner rate
+
+- **Owner rules:** a customer referral counts (and earns ₹10 Movezo Credits, max 10 a month) only when the friend's first paid delivery is completed; 3 successful referrals unlock Flex 15 (confirmed 30 Nov); no self-referral.
+- **Live (D-79, D-80):** three friends who only signed up with code RQYU834 — on the same phone as the referrer — gave `successfulReferrals: 3`, `pendingReferrals: 0`, `totalRewardsEarned: 750` (`rewardAmount: 250`).
+- **Needed:** a referral is `pending` at sign-up and becomes `successful` on the friend's first completed paid delivery; customer reward ₹10 credits (cap 10/month); reject or hold referrals from the referrer's own device/phone; return `pendingReferrals` accordingly. The Flex unlock should use the successful count.
+- **Flex after unlock (D-81):** still locked by zone disabled, vehicle_not_supported, parcel_size_not_supported → enable a Flex zone and two-wheeler classes ≤20 kg in admin (see G-14).

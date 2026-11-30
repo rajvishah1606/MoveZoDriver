@@ -101,3 +101,24 @@ Phones: Samsung S10 SM-G973W (Android 12) customer, 192.168.31.227:5555 · OnePl
 | D-74 | Scheduled quote | FAIL (server) — request `scheduledAt 2026-12-01T04:30Z`, reply `fareMode:"instant"`, total ₹168 (same as instant); the reply's `modes.scheduled` has pickupCharge ₹25 / transportFare ₹84 (half base, ₹25 less) but it is not used | logcat |
 | D-75 | Scheduled booking after Find Driver | FAIL — load 200 created `searching_driver` with the 3-minute instant search; partner Job Board Scheduled (0). `choose-vehicle` has no `scheduledAt`, and the server does not carry it from the estimate. Customer app also shows the instant search screen, not a scheduled confirmation (sheet New CA-14). Cancelled from the Home card | c24 |
 | D-76 | Vehicle list | 2 Wheeler · EV missing from Live quotes since ~17:30 (only Petrol/Scooter); dispatch matches the exact class, so a Petrol booking never reaches an EV partner (owner rule: any 2W serves 2W) | ui dumps |
+
+## Referral → Flex 15 unlock — 30 Nov 18:35–18:45 (customer branch with Refer & Earn, ab1ed53+)
+
+| # | Check | Result | Evidence |
+|---|---|---|---|
+| D-77 | Refer & Earn screen (new) | PASS — code RQYU834 from GET /v2/referrals/me, 0 of 3 before | c25 |
+| D-78 | Sign-up with referral code (new field) | PASS — friend 1 `/auth/register` body had `referralCode: "RQYU834"`, 201; friends 2 and 3 signed up the same way (owner typed OTPs) | logcat, c26/c28/c29 |
+| D-79 | Referral counts after 3 sign-ups | Server: totalReferrals 3, **successfulReferrals 3**, pending 0, **totalRewardsEarned 750** (₹250 each); app shows "Flex 15 is unlocked" | c30 |
+| D-80 | Server rule vs owner rule | FAIL (backend) — counted as successful at sign-up with no delivery (rule: after the friend's first paid delivery); ₹250 per referral (rule: ₹10 Movezo Credits); 3 referrals from the same phone accepted (no device check) | logcat |
+| D-81 | Flex eligibility after the referrals | Referral and activation locks gone. Still locked by: flex zone disabled, vehicle_not_supported (2 Wheeler · Scooter), parcel_size_not_supported, customer_flex_terms_required | logcat, c31 |
+| D-82 | New customer cannot enter a drop on builds signed by this Mac | Places 403 (G-8) and the drop screen has no map pick when there are no saved addresses → dead end for new accounts on non-developer builds | c27 |
+
+## Figma round 2 on device — 30 Nov 19:00 (customer acce7e4, partner 403c0f5)
+
+| # | Check | Result | Evidence |
+|---|---|---|---|
+| D-83 | Launch Offer strip on Home for a customer with >3 completed bookings | PASS — hidden, no gap | ui dump |
+| D-84 | Launch Offer strip / sheet / vehicle saving for a new customer | Not seen on device: new accounts cannot enter a drop on this build (D-82); strip logic: shown while fewer than 3 completed bookings | code |
+| D-85 | Prohibited Goods Policy link | PASS — Figma Restricted Items sheet with banner art, 20 items, Okay understood, link to the full policy; banner text was cut off → fixed | c32 |
+| D-86 | Partner Settings Flex 15 row | PASS — purple timer badge and OFF chip | p26 |
+| D-87 | Home active-trip card | Compact (no progress row) — tests; not re-shot on device (no active trip) | tests |
