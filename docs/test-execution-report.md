@@ -1,0 +1,56 @@
+# Device results — 30 Nov 2026 (branch builds)
+
+Builds: customer `feature/movezo-complete-engineering-audit` @ 9c4877d, partner `feature/movezo-partner-complete-engineering-audit` @ 951b956, Flutter 3.44.9 debug, signed with this Mac's debug key.
+Phones: Samsung S10 SM-G973W (Android 12) customer, 192.168.31.227:5555 · OnePlus 7T HD1901 (Android 12) partner, 192.168.31.157:5555.
+
+| # | Test | Result | Evidence |
+|---|---|---|---|
+| D-01 | Installed apps' signing key vs this Mac | Installed apps signed with the developer's own debug key (SHA-256 85db7d85…); this Mac 8f540d0e… → no in-place update possible; reinstalled with owner approval | apksigner output |
+| D-02 | Customer reinstall: data restored by Android backup | Opened signed in after uninstall + install: `allowBackup` not set, so tokens come back from the cloud backup | c01-after-install.small.png |
+| D-03 | Customer cold start: token in logcat | PASS — no access token in logcat (old build printed it on every start) | logcat grep = 0 |
+| D-04 | Customer expired access token → refresh | PASS — 401 on /config/devices → POST /api/v2/auth/refresh HTTP 201 → request resent 201 → Home loads (7 calls 200), no Session expired dialog, new token saved | logcat, c02-after-token-refresh.small.png |
+| D-05 | Customer cold start time | Not measured reliably (log markers not precise enough); code waits 1.2 s minimum instead of 5 s | — |
+| D-06 | Partner expired access token → refresh | PASS — two concurrent 401s (/trips/active, /users/me/device) shared ONE POST /api/v3/auth/refresh (HTTP 201); both resent OK; no logout | logcat |
+| D-07 | Partner offer to unverified vehicle (Rajat, two_wheeler_scooter, rcVerified=false / pending) | Server SENDS the offer (socket load:offer + FCM + GET /loads/183/offer 200); app correctly hides it. Partner Home still says "Scanning for nearby requests" — misleading | p01, p02, p03, logcat |
+| D-08 | Customer Find Driver tapped 3× in ~0.3 s | PASS — one POST /loads/choose-vehicle, one booking (Trip #183) | logcat, c04 |
+| D-09 | Places search on a build not signed with the developer key | FAIL (config) — places.googleapis.com 403 PERMISSION_DENIED; key restricted to developer's SHA-1. Customer message wrongly blames internet | logcat |
+| D-10 | Search window expiry (3 min) | Shows "Taking a little longer" with Cancel Trip / Search again; the line "No driver has accepted yet" is printed twice | c05 |
+| D-11 | Searching booking after app restart (old behaviour, branch @9c4877d) | FAIL — #183 absent from Home and My Orders; could not be cancelled (QA M7/X9) | c06, c07 |
+| D-12 | In-place update customer 9c4877d → a299864 | PASS — `adb install -r`, session kept, no sign-in | dumpsys lastUpdateTime |
+| D-13 | Searching booking after restart (fix a299864) | PASS — Home card "Still looking for a driver · Order #183"; Cancel → confirm → POST /loads/183/cancel 201 → card gone | c08, c09 |
+
+## Full delivery ORD-184 (trip 40) — S10 customer (branch a299864) ↔ OnePlus partner Harsh (branch 9e95318), Two Wheeler Ev, 9.79 km, ₹159
+
+| # | Step | Result | Evidence |
+|---|---|---|---|
+| D-14 | Partner in-place update (Harsh signed in) | PASS — session kept | ui dump |
+| D-15 | Offer popup | Shown 15:03:45, auto-closed 15:03:55 (10 s client cap) although server window was 60 s (expiresAt) | logcat |
+| D-16 | Missed order on Job Board → Accept | PASS — Available Now (1), Accept 200 | p05 |
+| D-17 | Customer sees assignment | PASS — "Driver assigned" | c10 |
+| D-18 | Update in place after accept | PASS — reopens Direction to Pick-up | p06 |
+| D-19 | Arrive at pickup | PASS — status 201 (button, not swipe) | p07 |
+| D-20 | Customer cancel after arrival | PASS — no Cancel offered | c11 |
+| D-21 | Customer tracking shows raw "Google Routes 403: PERMISSION_DENIED…" | FAIL — raw developer error shown to customer | c11 |
+| D-22 | Update in place after arrival | PASS — Verify Trip, waiting timer continues | ui dump |
+| D-23 | Pickup OTP entry | PASS (201); typing fast into the auto-advancing boxes dropped a digit | logcat |
+| D-24 | Update in place after pickup OTP | PASS — Loading Checklist | p08 |
+| D-25 | Start trip; update in place + force-stop + Back in transit | PASS — trip restored each time; Back does not leave | ui dumps |
+| D-26 | Customer Home after restart during trip | PASS — Active Orders ORD-184 In Transit, Call + Chat | c12 |
+| D-27 | Arrive at drop (mock GPS) | PASS — after the app received the mock fused location; 150 m guard shown correctly when 9.8 km away | ui dumps |
+| D-28 | Update in place at drop | PASS | ui dump |
+| D-29 | Customer drop OTP after reopening tracking | FAIL — shows "-----": OTP only arrives via one-time socket `delivery:otp`; no customer REST endpoint. Partner "Send Again!" (POST /v3/trips/40/epod/otp/resend 201, sentToCustomer) made it appear | c-screens |
+| D-30 | "Send Again!" link not exposed to accessibility (uiautomator) | Minor a11y | p10 crop |
+| D-31 | Drop OTP verify | PASS — 201 | logcat |
+| D-32 | Update in place after drop OTP | PASS — Delivery Verification | ui dump |
+| D-33 | Update in place before Complete | PARTIAL — step restored, but chosen photo and unload checklist ticks lost | p12, p13 |
+| D-34 | ePOD photo may be picked from Gallery | Risk — old photos can be used as proof | ui dump |
+| D-35 | After update the app re-sent the stored drop OTP by itself (epod/otp 201) | Risk — delivery OTP kept on device | logcat |
+| D-36 | Complete delivery | PASS — epod 201, complete 201, Payment ₹159 | p14 |
+| D-37 | Payment screen after update + force-stop | PASS | ui dump |
+| D-38 | Session expiry on Payment screen (both tokens broken) | PASS (fix) — refresh 401 → Session expired → tokens cleared, pending payment + trip progress KEPT with owner; after Harsh signed in again the Payment screen reopened and the owner tag was removed | p15, prefs key names |
+| D-39 | Payment received | PASS — POST /trips/40/payment/received 200; customer sees Delivery Completed + ePOD & Invoice | c14 |
+| D-40 | Contact visibility after completion | PASS — partner finished order shows receiver name only; customer screens show no partner phone | p16 |
+| D-41 | Final fare record vs collected | FAIL (backend) — after completion server returns totalAmount 163 (distance_fare 5858 paise = ₹58.58, platform 7.32, GST 1.31) while quote, Payment screen and customer show ₹159 | p16, logcat |
+| D-42 | Partner finished order says "Fuel type Petrol" for a two-wheeler EV | Data mismatch | p16 |
+| D-43 | Customer quote distance 9.79 km vs partner route 16.09 km | Mismatch to check (route source) | c10, ui dump |
+| D-44 | Customer Payment screen says "Cancellation charges may apply" | Conflicts with no-cancellation-charge decision — confirm wording | c13 |

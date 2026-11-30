@@ -1,0 +1,33 @@
+# Developer handover — partner app branch `feature/movezo-partner-complete-engineering-audit`
+
+Base: `main` @ `64af60c` ("First"). Not merged; for review. Built with Flutter 3.44.9 (see `local-setup-macos.md`). `pubspec.lock` is not in the repo; it was generated locally and left uncommitted.
+
+## Changes (one commit each)
+
+| Commit | Change | Tests | Device check (30 Nov, OnePlus 7T, Live) |
+|---|---|---|---|
+| docs | `architecture-overview.md`, `partner-app-audit.md` (defects with file:line + 29 Nov QA mapping), `api-inventory.md` (99 paths, 9 not in Swagger) | — | — |
+| fix(offers) | load:accepted / unavailable / cancelled close only the request with that load id; an offer closed while loading is never shown (QA A1/X5/D3 false "You missed this order") | — | Offer 184 shown and closed by its own timer only |
+| fix(session) | An expired session keeps trip step, stop progress and pending payment for the same account (dropped if another account signs in); access-token print is opt-in (`--dart-define=PRINT_ACCESS_TOKEN=true`) | `session_trip_state_test.dart` | D-38: tokens broken on Payment screen → Session expired → sign in → Payment ₹159 reopened |
+| feat(api) | All JSON calls: 30 s timeout, readable offline/timeout errors, 401 → one shared `POST /v3/auth/refresh` → resend once. Timeouts never retried | `api_service_refresh_test.dart`, timeout test | D-06: two 401s → one refresh 201 → both resent |
+| fix(home) | Active Job Search says "Waiting for vehicle verification" (en/hi/gu) instead of "Scanning…" when no vehicle is verified | — | Rajat (unverified) — text change built after that test |
+
+`flutter analyze` on changed files: no issues. `flutter test test/core/services`: 8 pass.
+
+## Active-trip persistence (ORD-184, in-place APK updates with `adb install -r`)
+
+After accept, after arrival, after pickup OTP, in transit (+ force-stop + Back), at drop, after drop OTP: **trip restored every time**. Before Complete: step restored but the selected photo and unload ticks were lost (D-33). Payment screen survives update and force-stop (D-37).
+
+## Open issues for the team (not fixed here)
+
+1. Release build signed with the debug keystore.
+2. Offer popup capped at 10 s although the server allows 60 s (`TripOfferData.newRequestResponseSeconds`) — owner to confirm; see backend G-6.
+3. Server sends offers to unverified vehicles (G-5).
+4. Delivery photo can come from the Gallery; delivery OTP stored on the phone and re-sent automatically after restart (D-34, D-35).
+5. Photo and unload checklist not kept across restart before Complete (D-33).
+6. Finished order shows server total ₹163 vs ₹159 collected (G-4); "Fuel type Petrol" for an EV (D-42).
+7. Payout/withdrawal screens still reachable (Phase 1: no withdrawals); Saved Addresses uses sample data; Flex 15 still says "Wait & Save".
+8. Release logs still print full offer/trip/FCM payloads with customer phone and email (`debugPrint`).
+9. Maps tiles blank on builds not signed with the original developer key (G-8).
+
+Backend contracts needed: `backend-api-gaps.md`.
