@@ -87,3 +87,17 @@ Phones: Samsung S10 SM-G973W (Android 12) customer, 192.168.31.227:5555 · OnePl
 | D-65 | 10 POD photo optional | Complete with no photo | PASS — label "Optional, up to 4 photos"; completed, Payment ₹159 |
 | D-66 | 9 no call/chat after delivery | Customer Home + completed ORD-190 details | PASS — no Active Orders, no Call/Chat |
 | D-67 | — "Send Again!" position | Screen reader places the row ~100 px above the link | Minor a11y (same as D-30) |
+
+## Flex 15 and scheduled delivery — 30 Nov 17:40–17:55 (customer dcace4c, partner 7a6c8c1)
+
+| # | Check | Result | Evidence |
+|---|---|---|---|
+| D-68 | Partner Flex 15 screen text | FAIL before fix: "customers… save on their fare", "Movezo pays the customer's saving" → fixed 7a6c8c1 (normal fare, full fare per order, ₹15 wait pay rules); subtitle "Flexible pickup deliveries" shown | p25 |
+| D-69 | Partner opt-in | BLOCKED (server) — `GET /api/v3/driver/flex/terms` → `{available:false, partnerRulesVersion:null}`; "Accept & Opt in" disabled, "Flex 15 is not available for you right now" | logcat |
+| D-70 | Customer "How soon" sheet | PASS — "Flex 15 · Flexible pickup … Normal fare" | ui dump |
+| D-71 | Customer Flex eligibility | BLOCKED (server) — `GET /api/v2/flex/eligibility` → eligible:false, locked: three_successful_referrals_required, flex15_expired_or_not_activated, outside flex zone / zone disabled, vehicle_not_supported, parcel_size_not_supported, customer_flex_terms_required. The app shows the reasons in a toast (PASS) | c22 |
+| D-72 | Live still prices Flex with a saving | FAIL (server) — quote `modes.flex15` transportFare ₹76 vs instant ₹108.74 (savingVsInstant 33, 30%) | logcat |
+| D-73 | Schedule pickup screen | PASS — 2-hour slots 8 AM–8 PM; today at 17:50 "No slots left on this day" (60-min lead); days Today…Mon 7 Dec (7 ahead) | c23 |
+| D-74 | Scheduled quote | FAIL (server) — request `scheduledAt 2026-12-01T04:30Z`, reply `fareMode:"instant"`, total ₹168 (same as instant); the reply's `modes.scheduled` has pickupCharge ₹25 / transportFare ₹84 (half base, ₹25 less) but it is not used | logcat |
+| D-75 | Scheduled booking after Find Driver | FAIL — load 200 created `searching_driver` with the 3-minute instant search; partner Job Board Scheduled (0). `choose-vehicle` has no `scheduledAt`, and the server does not carry it from the estimate. Customer app also shows the instant search screen, not a scheduled confirmation (sheet New CA-14). Cancelled from the Home card | c24 |
+| D-76 | Vehicle list | 2 Wheeler · EV missing from Live quotes since ~17:30 (only Petrol/Scooter); dispatch matches the exact class, so a Petrol booking never reaches an EV partner (owner rule: any 2W serves 2W) | ui dumps |

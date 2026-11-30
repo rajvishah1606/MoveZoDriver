@@ -100,3 +100,16 @@ On arrival at the drop the server sent **no** `delivery:otp` to the customer soc
 ## G-12 Missed offers on the Job Board
 
 `POST /api/v3/loads/189/accept` returned 409 "This load offer is no longer available" while the Job Board (`/loads/active-search`) still listed load 189 (D-57). Owner rule: missed orders stay available. Either keep the load acceptable from the board until it is assigned, or stop listing it.
+
+## G-13 Scheduled bookings are priced and dispatched as instant
+
+- **Rule (C-06 v1.3, spec v1.3):** scheduled pickup in 2-hour slots 8 AM–8 PM, ≥60 min ahead, ≤7 days; pickup charge is half the base fare; the job goes to partners as a scheduled job (Job Board → Scheduled) and is assigned before the slot.
+- **Today (D-74, D-75):** the estimate with `scheduledAt` returns `fareMode:"instant"` and the instant total, although `modes.scheduled` is calculated (₹25 less for a 2-wheeler). `POST /api/v2/loads/choose-vehicle` (`{estimateId, vehicleClass, paymentMethod, searchRadiusKm}`) has no schedule field, and the created load is `searching_driver` with the 3-minute instant search, so a partner could be sent now for tomorrow's slot.
+- **Proposed:** when the estimate has `scheduledAt`, return `fareMode:"scheduled"` and `total` from that mode; `choose-vehicle` keeps the estimate's `scheduledAt` (or accepts `scheduledAt`) and creates the load with `status:"scheduled"`, listed by `GET /api/v3/loads/active-search` as `isFutureJob:true`; return `scheduledAt` and `slotEnd` on `GET /api/v2/loads/{id}`; no instant search for scheduled loads.
+- **Frontend after the fix:** a "Booked for Tue 1 Dec, 10 AM–12 PM" confirmation instead of the search screen, and a scheduled card on Home (Figma CA-128).
+
+## G-14 Flex 15 on the server still follows the old rules
+
+- **Owner rules (28 Nov):** normal fare, no saving, no referral unlock, no monthly limit; partners opt in to the partner rules; ₹15 wait pay.
+- **Today (D-69, D-71, D-72):** customer eligibility still requires `three_successful_referrals_required`, is locked by `flex15_expired_or_not_activated`, a disabled zone, `vehicle_not_supported` and `parcel_size_not_supported`; quotes still price `modes.flex15` at a 30% saving; `GET /api/v3/driver/flex/terms` returns `available:false, partnerRulesVersion:null` (partner rules not published).
+- **Needed:** drop the referral and activation locks; enable a Flex zone for Gandhinagar/Ahmedabad (admin `/api/v1/admin/flex15/zones`); allow all two-wheeler classes and parcel sizes up to 20 kg; price `modes.flex15` equal to instant; publish the partner Flex rules document so partners can opt in. These are Live configuration changes for the owner/backend team.
