@@ -1,3 +1,4 @@
+import 'package:movezodriver/core/constants/launch_scope.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -200,34 +201,37 @@ class _MyWalletScreenState extends State<MyWalletScreen> {
                       ),
                     ),
                   ],
-                  const SizedBox(height: 10),
-                  WalletCard(
-                    padding: EdgeInsets.zero,
-                    child: Material(
-                      type: MaterialType.transparency,
-                      child: ListTile(
-                        key: const ValueKey('wallet-payout-history'),
-                        dense: true,
-                        leading: AppIcon(
-                          CommonImages.bank_Details,
-                          color: colorsecondary,
-                        ),
-                        title: AppLocalizedText(
-                          'wallet_payout_history'.tr(),
-                          style: TextStyle(
-                            fontSize: Fonts.sizeBold,
-                            fontWeight: FontWeight.w600,
-                            color: colorregulartext,
+                  // Payout history: no withdrawals in Phase 1 (LaunchScope).
+                  if (LaunchScope.withdrawals) ...[
+                    const SizedBox(height: 10),
+                    WalletCard(
+                      padding: EdgeInsets.zero,
+                      child: Material(
+                        type: MaterialType.transparency,
+                        child: ListTile(
+                          key: const ValueKey('wallet-payout-history'),
+                          dense: true,
+                          leading: AppIcon(
+                            CommonImages.bank_Details,
+                            color: colorsecondary,
                           ),
+                          title: AppLocalizedText(
+                            'wallet_payout_history'.tr(),
+                            style: TextStyle(
+                              fontSize: Fonts.sizeBold,
+                              fontWeight: FontWeight.w600,
+                              color: colorregulartext,
+                            ),
+                          ),
+                          trailing: AppIcon(
+                            CommonImages.Arrow_right,
+                            color: colorsecondary,
+                          ),
+                          onTap: () => _open(const SettlementsScreen()),
                         ),
-                        trailing: AppIcon(
-                          CommonImages.Arrow_right,
-                          color: colorsecondary,
-                        ),
-                        onTap: () => _open(const SettlementsScreen()),
                       ),
                     ),
-                  ),
+                  ],
                   const SizedBox(height: 18),
                   WalletSectionTitle(
                     'wallet_recent_transactions',

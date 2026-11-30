@@ -1,3 +1,4 @@
+import 'package:movezodriver/core/constants/launch_scope.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -253,13 +254,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 value: s.jobUpdates,
                 onChanged: (v) => _update(s.copyWith(jobUpdates: v)),
               ),
-              _SwitchRow(
-                keyName: 'payouts',
-                title: 'settings_payouts',
-                subtitle: 'settings_payouts_sub',
-                value: s.payouts,
-                onChanged: (v) => _update(s.copyWith(payouts: v)),
-              ),
+              // No withdrawals in Phase 1 (LaunchScope).
+              if (LaunchScope.withdrawals)
+                _SwitchRow(
+                  keyName: 'payouts',
+                  title: 'settings_payouts',
+                  subtitle: 'settings_payouts_sub',
+                  value: s.payouts,
+                  onChanged: (v) => _update(s.copyWith(payouts: v)),
+                ),
               _SwitchRow(
                 keyName: 'promotions',
                 title: 'settings_promotions',
