@@ -35,7 +35,7 @@ class TripFromToCard extends StatelessWidget {
               key: ValueKey('from-to-you'),
               icon: Icons.my_location_rounded,
               label: 'You',
-              address: 'Your location',
+              address: 'Live Location',
             ),
             _LegDivider(
               key: const ValueKey('leg-to-pickup'),

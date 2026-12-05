@@ -90,9 +90,7 @@ class HeadOut {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setInt(_fromKey, from.millisecondsSinceEpoch);
       await prefs.setInt(_untilKey, until.millisecondsSinceEpoch);
-    } catch (error) {
-      debugPrint('[Head out] not saved: $error');
-    }
+    } catch (error) {}
   }
 
   /// No scheduled job ahead: nothing to pause for.
@@ -103,9 +101,7 @@ class HeadOut {
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove(_fromKey);
       await prefs.remove(_untilKey);
-    } catch (error) {
-      debugPrint('[Head out] not cleared: $error');
-    }
+    } catch (error) {}
   }
 
   /// [isPaused] from storage, for the background notification isolate.

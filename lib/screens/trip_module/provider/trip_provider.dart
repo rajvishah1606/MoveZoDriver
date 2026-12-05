@@ -197,11 +197,36 @@ class TripProvider extends ChangeNotifier {
       await _apiService.post(ApiEndpoints.tripStatus(id), {
         'status': 'arriving',
       }, requiresAuth: true);
-    } catch (error) {
-      debugPrint('[Next trip] start not sent: $error');
-    }
+    } catch (error) {}
     await saveResumeStage(id, TripResumeStage.pickupDirection);
     unawaited(loadOrders());
+    return data;
+  }
+
+  /// `trip:next_activated`: the server made the queued trip active. Its
+  /// details are read again, then it is the live trip. Returns its data for
+  /// the Direction to Pick-up screen, or null when it can't be found.
+  Future<Map<String, dynamic>?> activateQueuedTrip(String? tripId) async {
+    await _loadNextTripId();
+    final id = (tripId != null && tripId.isNotEmpty) ? tripId : _nextTripId;
+    if (id == null) return null;
+    final known = _nextTripData;
+    if (_nextTripId == id) {
+      _nextTripId = null;
+      _nextTripData = null;
+      await AppPreferences.setNextTripId(null);
+    }
+    await loadOrders();
+    Map<String, dynamic>? data;
+    for (final candidate in [?_activeTrip, ..._activeOrders]) {
+      if (_idOf(candidate) == id) data = candidate;
+    }
+    data ??= known == null ? null : {...known, 'tripId': id};
+    if (data == null) return null;
+    _activeTrip = data;
+    _startedPickups.add(id);
+    await saveResumeStage(id, TripResumeStage.pickupDirection);
+    notifyListeners();
     return data;
   }
 
@@ -459,7 +484,6 @@ class TripProvider extends ChangeNotifier {
             _finishedOrders = [..._finishedOrders, ...items];
         }
       } catch (error) {
-        debugPrint('Unable to load more $status orders: $error');
         _loadMoreFailed = true;
       }
     }
@@ -507,10 +531,9 @@ class TripProvider extends ChangeNotifier {
       } else {
         activeError = error.message;
       }
-    } catch (error, stackTrace) {
+    } catch (error) {
       _activeTrip = null;
       activeError = _activeTripErrorMessage(error);
-      debugPrint('Unable to load active trip: $error\n$stackTrace');
     }
     await _loadStartedPickups();
     // Upcoming, active and finished jobs and open bids load together; one
@@ -604,7 +627,6 @@ class TripProvider extends ChangeNotifier {
       }
     } catch (error) {
       answered = false;
-      debugPrint('Unable to load the active trip at start: $error');
     }
     await _loadStartedPickups();
     await _checkSchedule();
@@ -613,7 +635,6 @@ class TripProvider extends ChangeNotifier {
         _activeOrders = (await _loadHistory('active')).items;
       } catch (error) {
         answered = false;
-        debugPrint('Unable to load active jobs at start: $error');
       }
     }
     if (session != AppPreferences.sessionEnded.value) {
@@ -628,9 +649,7 @@ class TripProvider extends ChangeNotifier {
   Future<void> _loadStartedPickups() async {
     try {
       _startedPickups.addAll(await ScheduledJobReminders.startedTrips());
-    } catch (error) {
-      debugPrint('[Scheduled] started jobs not read: $error');
-    }
+    } catch (error) {}
   }
 
   /// The active trip's reply may not say it was scheduled: its record in
@@ -652,9 +671,7 @@ class TripProvider extends ChangeNotifier {
     if (trip == null || TripOfferData(trip).scheduledAt != null) return;
     try {
       _takeScheduleFrom((await _loadHistory('upcoming')).items);
-    } catch (error) {
-      debugPrint('[Scheduled] upcoming not checked at start: $error');
-    }
+    } catch (error) {}
   }
 
   /// One page of loads/history for [status] (upcoming, active, history).
@@ -869,9 +886,7 @@ class TripProvider extends ChangeNotifier {
       await _apiService.post(ApiEndpoints.tripStatus(tripId), {
         'status': 'arriving',
       }, requiresAuth: true);
-    } catch (error) {
-      debugPrint('[Scheduled] start for pickup not sent: $error');
-    }
+    } catch (error) {}
   }
 
   Future<bool> advanceStatus({
@@ -922,9 +937,7 @@ class TripProvider extends ChangeNotifier {
         final stops = TripOfferData(data).deliveryStops;
         if (stops.isNotEmpty) _tripStops[tripId] = stops;
       }
-    } catch (error) {
-      debugPrint('[Stops] not loaded: $error');
-    }
+    } catch (error) {}
     notifyListeners();
   }
 
@@ -1354,6 +1367,11 @@ class TripProvider extends ChangeNotifier {
   /// What the last accept reply said the booking is: true for scheduled,
   /// false for instant/ftl, null when the reply names no type.
   bool? _acceptedScheduled;
+
+  /// The last accept answered `queued: true` / `status: "queued"`: the trip
+  /// waits behind the current one and must not start.
+  bool _acceptedQueued = false;
+  bool get acceptedQueued => _acceptedQueued;
   bool? get acceptedScheduled => _acceptedScheduled;
 
   /// Whether another scheduled job may be accepted: a completed or
@@ -1368,6 +1386,7 @@ class TripProvider extends ChangeNotifier {
   }) async {
     _acceptClosedKind = null;
     _acceptedScheduled = null;
+    _acceptedQueued = false;
     if (scheduled && !canAcceptScheduled) {
       _errorMessage = ScheduledJobLimit.message();
       notifyListeners();
@@ -1408,8 +1427,11 @@ class TripProvider extends ChangeNotifier {
       if (type != null && type.isNotEmpty && type != 'standalone') {
         _acceptedScheduled = reply.isScheduled;
       }
-      // A scheduled job waits in Upcoming: nothing to resume into.
-      if (_acceptedScheduled != true) {
+      _acceptedQueued =
+          data['queued'] == true ||
+          data['status']?.toString().toLowerCase() == 'queued';
+      // A scheduled or queued job waits: nothing to resume into.
+      if (_acceptedScheduled != true && !_acceptedQueued) {
         await saveResumeStage(_tripId!, TripResumeStage.pickupDirection);
       }
     });

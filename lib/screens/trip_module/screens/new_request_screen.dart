@@ -239,6 +239,22 @@ class _NewRequestScreenState extends State<NewRequestScreen> {
       );
       return;
     }
+    if (provider.acceptedQueued) {
+      // Queued behind the current trip: it stays the live one.
+      final messenger = ScaffoldMessenger.of(context);
+      await provider.reserveNextTrip(provider.tripId!, widget.offerData);
+      unawaited(provider.loadOrders());
+      widget.onNavigatingToTrip?.call();
+      if (!mounted) return;
+      Navigator.pop(context);
+      messenger.showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          content: AppLocalizedText('next_trip_reserved_message'.tr()),
+        ),
+      );
+      return;
+    }
     widget.onNavigatingToTrip?.call();
     Navigator.pushReplacement(
       context,

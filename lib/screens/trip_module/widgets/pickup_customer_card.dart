@@ -213,7 +213,7 @@ class PickupCustomerCard extends StatelessWidget {
                       ),
                       const SizedBox(height: 2),
                       AppLocalizedText(
-                        offer.pickupTimeLabel,
+                        offer.pickupTimeShown,
                         style: bold.copyWith(color: colorsecondary),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,

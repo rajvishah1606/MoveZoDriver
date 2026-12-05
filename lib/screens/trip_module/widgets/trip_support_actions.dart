@@ -64,7 +64,6 @@ class TripSupportActions extends StatelessWidget {
       }, requiresAuth: true);
       if (context.mounted) _snack(context, 'sos_sent'.tr());
     } catch (error) {
-      debugPrint('[SOS] not sent: $error');
       if (context.mounted) _snack(context, 'sos_failed'.tr());
     }
   }
@@ -92,7 +91,6 @@ class TripSupportActions extends StatelessWidget {
         ShareParams(text: shareText(link, orderId: orderId)),
       );
     } catch (error) {
-      debugPrint('[Tracking Share] not shared: $error');
       if (context.mounted) _snack(context, 'Unable to share tracking');
     } finally {
       _sharingTracking = false;
@@ -119,7 +117,7 @@ class TripSupportActions extends StatelessWidget {
         ShareParams(text: shareText(link, orderId: orderId)),
       );
     } catch (_) {
-      if (context.mounted) _snack(context, 'Unable to get your location');
+      if (context.mounted) _snack(context, 'Live Location');
     }
   }
 

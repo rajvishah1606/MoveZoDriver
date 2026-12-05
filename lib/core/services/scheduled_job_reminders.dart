@@ -127,7 +127,6 @@ class ScheduledJobReminders {
       );
       return true;
     } catch (error) {
-      debugPrint('[Scheduled job reminders] custom not scheduled: $error');
       return false;
     }
   }
@@ -206,7 +205,6 @@ class ScheduledJobReminders {
       }
     } catch (error) {
       // A convenience; the Home card still counts down.
-      debugPrint('[Scheduled job reminders] not scheduled: $error');
     }
   }
 
@@ -222,8 +220,6 @@ class ScheduledJobReminders {
       final plugin = FlutterLocalNotificationsPlugin();
       await plugin.cancel(id: idFor(tripId, lastCallMinutes));
       await plugin.cancel(id: idFor(tripId, 0));
-    } catch (error) {
-      debugPrint('[Scheduled job reminders] not cancelled: $error');
-    }
+    } catch (error) {}
   }
 }

@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import '../../../core/constants/color_constant.dart';
 import '../../../core/constants/common_font.dart';
 import '../../../core/routes/app_navigator.dart';
+import '../../../core/services/notification_router.dart';
 import '../../../core/services/push_notice.dart';
 import '../../../core/services/push_notification_service.dart';
 import '../../../core/services/shared_preferences.dart';
@@ -128,6 +129,7 @@ class NotificationPopup extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final target = NotificationRouter.targetFor(notice.data);
     final icon = switch (notice.category) {
       'payout' => Icons.account_balance_wallet_rounded,
       'promotion' => Icons.local_offer_rounded,
@@ -187,6 +189,16 @@ class NotificationPopup extends StatelessWidget {
                 height: 44,
                 onPressed: () => Navigator.pop(context),
               ),
+              // Opens the screen the notification is about.
+              if (target != null && target != NotificationTarget.home)
+                TextButton(
+                  key: const ValueKey('notification-popup-view'),
+                  onPressed: () {
+                    Navigator.pop(context);
+                    NotificationRouter.open(notice.data);
+                  },
+                  child: AppLocalizedText('view_notification'.tr()),
+                ),
             ],
           ),
         ),

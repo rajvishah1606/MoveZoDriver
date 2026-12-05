@@ -1,5 +1,3 @@
-import 'package:flutter/foundation.dart';
-
 import '../constants/api_endpoints.dart';
 import 'api_service.dart';
 
@@ -25,7 +23,6 @@ class TrackingShareService {
           .timeout(const Duration(seconds: 10));
       return linkFrom(response);
     } catch (error) {
-      debugPrint('[Tracking Share] no link for trip $tripId: $error');
       return null;
     }
   }

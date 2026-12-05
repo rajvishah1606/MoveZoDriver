@@ -7,7 +7,6 @@ import 'package:http_parser/http_parser.dart';
 
 import 'shared_preferences.dart';
 import 'auth_session_manager.dart';
-import 'api_response_logger.dart';
 
 class ApiService {
   /// Private document bytes are never sent to the response logger or persisted.
@@ -84,7 +83,6 @@ class ApiService {
     required Uri uri,
     bool handleUnauthorized = false,
   }) async {
-    ApiResponseLogger.log(response, method: method, uri: uri);
     Map<String, dynamic> body = <String, dynamic>{};
     if (response.body.isNotEmpty) {
       try {
@@ -198,7 +196,6 @@ class ApiService {
   Future<dynamic> getOptional(String url) async {
     final uri = Uri.parse(url);
     final headers = await _getHeaders(requiresAuth: true);
-    _logRequest('GET', uri);
 
     final response = await http.get(uri, headers: headers);
     return _processResponse(response, method: 'GET', uri: uri);
@@ -208,7 +205,6 @@ class ApiService {
   Future<dynamic> postOptional(String url, Map<String, dynamic> body) async {
     final uri = Uri.parse(url);
     final headers = await _getHeaders(requiresAuth: true);
-    _logRequest('POST', uri);
 
     final response = await http.post(
       uri,
@@ -222,7 +218,6 @@ class ApiService {
   Future<dynamic> get(String url, {bool requiresAuth = false}) async {
     final uri = Uri.parse(url);
     final headers = await _getHeaders(requiresAuth: requiresAuth);
-    _logRequest('GET', uri);
 
     final response = await http.get(uri, headers: headers);
     return _processResponse(
@@ -251,8 +246,6 @@ class ApiService {
       headers['Authorization'] = 'Bearer $token';
     }
 
-    _logRequest('POST', uri);
-
     try {
       final response = await http.post(
         uri,
@@ -266,7 +259,6 @@ class ApiService {
         handleUnauthorized: requiresAuth || token?.isNotEmpty == true,
       );
     } catch (e) {
-      debugPrint('❌ HTTP POST Error: $e');
       rethrow;
     }
   }
@@ -294,7 +286,6 @@ class ApiService {
     for (final (field, path) in files) {
       request.files.add(await _imageMultipartFile(field, path));
     }
-    _logRequest('POST', uri, fields: fields, files: request.files);
     final streamedResponse = await request.send();
     final response = await http.Response.fromStream(streamedResponse);
     return _processResponse(
@@ -333,7 +324,6 @@ class ApiService {
     }
 
     try {
-      _logRequest('POST', uri, fields: fields, files: request.files);
       final streamedResponse = await request.send();
       final response = await http.Response.fromStream(streamedResponse);
       return _processResponse(
@@ -343,7 +333,6 @@ class ApiService {
         handleUnauthorized: requiresAuth || suppliedToken.isNotEmpty,
       );
     } catch (error) {
-      debugPrint('HTTP multipart POST failed: $error');
       rethrow;
     }
   }
@@ -374,7 +363,6 @@ class ApiService {
       request.files.add(await _imageMultipartFile(file.key, file.value));
     }
     try {
-      _logRequest('PATCH', uri, fields: fields, files: request.files);
       final streamedResponse = await request.send();
       final response = await http.Response.fromStream(streamedResponse);
       return _processResponse(
@@ -384,7 +372,6 @@ class ApiService {
         handleUnauthorized: requiresAuth || suppliedToken.isNotEmpty,
       );
     } catch (error) {
-      debugPrint('HTTP multipart PATCH failed: $error');
       rethrow;
     }
   }
@@ -413,7 +400,6 @@ class ApiService {
       }
     }
     try {
-      _logRequest('PUT', uri, fields: fields, files: request.files);
       final streamedResponse = await request.send();
       final response = await http.Response.fromStream(streamedResponse);
       return _processResponse(
@@ -423,7 +409,6 @@ class ApiService {
         handleUnauthorized: requiresAuth,
       );
     } catch (error) {
-      debugPrint('HTTP multipart PUT failed: $error');
       rethrow;
     }
   }
@@ -460,7 +445,6 @@ class ApiService {
     final uri = Uri.parse(url);
     final encodedBody = jsonEncode(body);
     final headers = await _getHeaders(requiresAuth: requiresAuth);
-    _logRequest('PATCH', uri);
 
     try {
       final response = await http.patch(
@@ -475,7 +459,6 @@ class ApiService {
         handleUnauthorized: requiresAuth,
       );
     } catch (e) {
-      debugPrint('❌ HTTP PATCH Error: $e');
       rethrow;
     }
   }
@@ -488,7 +471,6 @@ class ApiService {
     final uri = Uri.parse(url);
     final encodedBody = jsonEncode(body);
     final headers = await _getHeaders(requiresAuth: requiresAuth);
-    _logRequest('PUT', uri);
 
     try {
       final response = await http.put(uri, headers: headers, body: encodedBody);
@@ -499,7 +481,6 @@ class ApiService {
         handleUnauthorized: requiresAuth,
       );
     } catch (e) {
-      debugPrint('❌ HTTP PUT Error: $e');
       rethrow;
     }
   }
@@ -508,7 +489,6 @@ class ApiService {
   Future<dynamic> delete(String url, {bool requiresAuth = false}) async {
     final uri = Uri.parse(url);
     final headers = await _getHeaders(requiresAuth: requiresAuth);
-    _logRequest('DELETE', uri);
 
     try {
       final response = await http.delete(uri, headers: headers);
@@ -519,33 +499,8 @@ class ApiService {
         handleUnauthorized: requiresAuth,
       );
     } catch (e) {
-      debugPrint('❌ HTTP DELETE Error: $e');
       rethrow;
     }
-  }
-
-  void _logRequest(
-    String method,
-    Uri uri, {
-    Map<String, String>? fields,
-    List<http.MultipartFile>? files,
-  }) {
-    if (!kDebugMode) return;
-    debugPrint('\n================ [API REQUEST] ================');
-    debugPrint('Method : $method');
-    debugPrint('Full URL: ${ApiResponseLogger.safeUrl(uri)}');
-    // Multipart: field names (sensitive values redacted) and file parts, to
-    // check what a form submission actually carried.
-    if (fields != null) {
-      debugPrint('Fields : ${ApiResponseLogger.safeBody(jsonEncode(fields))}');
-    }
-    if (files != null) {
-      final parts = files
-          .map((file) => '${file.field}=${file.filename} (${file.length} B)')
-          .join(', ');
-      debugPrint('Files  : ${parts.isEmpty ? 'none' : parts}');
-    }
-    debugPrint('================================================');
   }
 }
 

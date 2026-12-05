@@ -83,54 +83,6 @@ class _DeliveryVerificationScreenState
         ),
       );
 
-  Future<ImageSource?> _selectImageSource() =>
-      showModalBottomSheet<ImageSource>(
-        context: context,
-        backgroundColor: colorSurface,
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-        ),
-        builder: (sheetContext) => SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(18, 14, 18, 20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const AppLocalizedText(
-                  'Add proof of delivery',
-                  style: TextStyle(
-                    fontSize: Fonts.sizeBold,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                AppLocalizedText(
-                  'delivery_photos_hint'.tr(),
-                  style: TextStyle(
-                    fontSize: Fonts.sizeRegular,
-                    color: themed(0xFF9E9E9E),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.camera_alt_outlined),
-                  title: const AppLocalizedText('Camera'),
-                  onTap: () => Navigator.pop(sheetContext, ImageSource.camera),
-                ),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.photo_library_outlined),
-                  title: const AppLocalizedText('Gallery'),
-                  onTap: () => Navigator.pop(sheetContext, ImageSource.gallery),
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
-
   /// The receiver signs in a popup; the saved signature shows on this screen.
   Future<void> _openSignature() async {
     final saved = await showDialog<String>(
@@ -144,11 +96,10 @@ class _DeliveryVerificationScreenState
   /// uploaded together when the delivery is completed.
   Future<void> _addPhoto() async {
     if (_photos.length >= maxPhotos) return;
-    final source = await _selectImageSource();
-    if (source == null || !mounted) return;
+    // Live camera only: no gallery or file manager.
     final image = await pickPhoto(
       context,
-      source,
+      ImageSource.camera,
       picker: _imagePicker,
       imageQuality: 75,
       maxWidth: 1600,

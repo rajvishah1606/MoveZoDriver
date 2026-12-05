@@ -82,15 +82,7 @@ class AppPreferences {
   // Access Token
   // ---------------------------------------------------------------------------
 
-  /// Prints the access token in the `flutter run` terminal, for testing the
-  /// API. Debug builds only: it never appears in a release build.
-  static void debugPrintAccessToken(String? token) {
-    if (!kDebugMode || token == null || token.isEmpty) return;
-    debugPrint('[Auth] Access token: $token');
-  }
-
   static Future<void> setAccessToken(String token) async {
-    debugPrintAccessToken(token);
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(accessTokenKey, token);
   }
@@ -610,6 +602,30 @@ class AppPreferences {
   /// Changes each time the session is cleared (logout, expired session), so
   /// providers drop what they hold in memory for that account.
   static final ValueNotifier<int> sessionEnded = ValueNotifier(0);
+
+  static Future<bool> getFlag(String key) async =>
+      (await SharedPreferences.getInstance()).getBool(key) ?? false;
+
+  static Future<void> setFlag(String key, bool value) async =>
+      (await SharedPreferences.getInstance()).setBool(key, value);
+
+  /// A request answered in the popup over other apps (Accept or View
+  /// Detail), left for the app to carry out once it is up.
+  static const pendingOverlayActionKey = 'pendingOverlayAction';
+
+  static Future<void> setPendingOverlayAction(String json) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(pendingOverlayActionKey, json);
+  }
+
+  /// The left answer, once: read from the disk (another engine wrote it).
+  static Future<String?> takePendingOverlayAction() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.reload();
+    final value = prefs.getString(pendingOverlayActionKey);
+    if (value != null) await prefs.remove(pendingOverlayActionKey);
+    return value;
+  }
 
   static Future<void> clearSession() async {
     final prefs = await SharedPreferences.getInstance();

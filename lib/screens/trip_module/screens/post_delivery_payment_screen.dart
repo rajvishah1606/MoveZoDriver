@@ -133,7 +133,6 @@ class _PostDeliveryPaymentScreenState extends State<PostDeliveryPaymentScreen> {
       );
     } catch (error) {
       // The total still shows; only the breakdown stays unavailable.
-      debugPrint('[Payment] fare details unavailable: $error');
     }
   }
 
@@ -479,9 +478,7 @@ class _PostDeliveryPaymentScreenState extends State<PostDeliveryPaymentScreen> {
     try {
       await AppPreferences.addReceivedPayment(widget.tripId);
       await AppPreferences.removePendingPayment(widget.tripId);
-    } catch (error) {
-      debugPrint('[Payment] could not save the received payment: $error');
-    }
+    } catch (error) {}
   }
 
   // HIDDEN(upi): UPI QR collection, to be finished later.

@@ -208,7 +208,7 @@ class TripCustomerCard extends StatelessWidget {
             Flexible(
               child: _RequestMetric(
                 label: 'Pick-Up Time',
-                value: offer.pickupTimeLabel,
+                value: offer.pickupTimeShown,
                 alignEnd: false,
               ),
             ),

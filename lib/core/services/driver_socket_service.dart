@@ -1,6 +1,5 @@
 import 'package:flutter/foundation.dart';
 import 'dart:async';
-import 'dart:convert';
 import 'package:socket_io_client/socket_io_client.dart' as io;
 
 import '../constants/api_endpoints.dart';
@@ -47,7 +46,6 @@ class DriverSocketService {
       event,
       payload,
       ack: (response) {
-        _logResponse('$event acknowledgement', response);
         ack(response);
       },
     );
@@ -86,32 +84,24 @@ class DriverSocketService {
           .setReconnectionDelayMax(5000)
           .build(),
     );
-    if (kDebugMode) {
-      debugPrint('Connecting to socket: ${ApiEndpoints.socketBaseUrl}/driver');
-    }
     _socket = socket;
     socket.onAny((event, data) {
-      _logResponse(event, data);
       _appEvents.add((event: event, data: _eventData(data)));
     });
     socket.onConnect((_) {
-      _logResponse('connect', {'socketId': socket.id});
       onConnected();
       _shiftingEvents.add({'event': 'connect', 'data': <String, dynamic>{}});
       _chatEvents.add({'event': 'connect', 'data': <String, dynamic>{}});
       socket.emit('ping', <String, dynamic>{});
     });
     socket.onDisconnect((reason) {
-      _logResponse('disconnect', reason);
       onDisconnected();
       _chatEvents.add({'event': 'disconnect', 'data': <String, dynamic>{}});
     });
     socket.onConnectError((error) {
-      _logResponse('connect_error', error);
       onError(_asPayload(error));
     });
     socket.onError((error) {
-      _logResponse('error', error);
       onError(_asPayload(error));
     });
     socket.on('pong', (value) => onPong(_eventData(value)));
@@ -192,55 +182,6 @@ class DriverSocketService {
     socket.disconnect();
     socket.dispose();
     _socket = null;
-  }
-
-  void _logResponse(String event, dynamic response) {
-    if (!kDebugMode) return;
-    final sanitized = _redactCredentials(response);
-    String body;
-    try {
-      body = const JsonEncoder.withIndent('  ').convert(sanitized);
-    } catch (_) {
-      body = sanitized.toString();
-    }
-    debugPrint('[Driver Socket] $event\n$body');
-  }
-
-  dynamic _redactCredentials(dynamic value) {
-    if (value is Map) {
-      return value.map((key, item) {
-        final name = key.toString().toLowerCase().replaceAll(
-          RegExp(r'[_-]'),
-          '',
-        );
-        final sensitive =
-            name.contains('token') ||
-            name.contains('password') ||
-            name.contains('secret') ||
-            name == 'authorization' ||
-            name == 'apikey';
-        return MapEntry(
-          key.toString(),
-          sensitive ? '[REDACTED]' : _redactCredentials(item),
-        );
-      });
-    }
-    if (value is List) return value.map(_redactCredentials).toList();
-    if (value is String) {
-      try {
-        final decoded = jsonDecode(value);
-        if (decoded is Map || decoded is List) {
-          return _redactCredentials(decoded);
-        }
-      } catch (_) {
-        // Ordinary socket error strings are not JSON.
-      }
-      return value.replaceAll(
-        RegExp(r'Bearer\s+\S+', caseSensitive: false),
-        'Bearer [REDACTED]',
-      );
-    }
-    return value;
   }
 
   Map<String, dynamic> _eventData(dynamic value) {

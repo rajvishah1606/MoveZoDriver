@@ -151,11 +151,9 @@ class DailyPerformanceProvider extends ChangeNotifier {
         throw ApiException(statusCode: 400, message: 'daily_performance');
       }
       _performance = DailyPerformance.fromData(Map<String, dynamic>.from(data));
-    } on ApiException catch (error) {
-      debugPrint('[Daily Performance] ${error.statusCode}: ${error.message}');
+    } on ApiException {
       _error = 'daily_performance_failed';
     } catch (error) {
-      debugPrint('[Daily Performance] $error');
       _error = 'daily_performance_failed';
     } finally {
       _isLoading = false;

@@ -9,6 +9,8 @@ import 'package:movezodriver/core/widgets/app_localized_text.dart';
 import 'package:movezodriver/core/widgets/responsive_body.dart';
 
 import '../../active_search/screens/active_job_search_screen.dart';
+import '../../driver/screens/driver_shell_screen.dart';
+import 'package:movezodriver/core/services/notification_router.dart';
 import '../data/notification_repository.dart';
 import '../models/app_notification.dart';
 import '../widgets/notification_card.dart';
@@ -79,7 +81,6 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         _loadMoreFailed = false;
       });
     } catch (error) {
-      debugPrint('Unable to load notifications: $error');
       if (!mounted || generation != _generation) return;
       setState(() {
         _error = error is ApiException && error.message.isNotEmpty
@@ -136,7 +137,6 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         _loadingMore = false;
       });
     } catch (error) {
-      debugPrint('Unable to load more notifications: $error');
       if (!mounted || generation != _generation) return;
       setState(() {
         _loadingMore = false;
@@ -150,7 +150,20 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     _read(notification);
     if (notification.isBid) {
       Navigator.push<void>(context, ActiveJobSearchScreen.myBidsRoute());
+      return;
     }
+    // Any other: the screen it is about (Jobs, Wallet or Home).
+    final tab = switch (NotificationRouter.targetFor(notification.data)) {
+      NotificationTarget.home => 0,
+      NotificationTarget.jobs => 1,
+      NotificationTarget.wallet => 2,
+      _ => null,
+    };
+    if (tab == null) return;
+    Navigator.pop(context);
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => DriverShellScreen.showTab(tab),
+    );
   }
 
   Future<void> _read(AppNotification notification) async {
@@ -159,7 +172,6 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     try {
       await _repository.markRead(notification.id);
     } catch (error) {
-      debugPrint('Unable to mark a notification read: $error');
       if (mounted) _setRead(notification.id, false);
     }
   }

@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:developer' as developer;
 
 import 'package:flutter/foundation.dart';
 
@@ -34,7 +33,16 @@ class DriverSocketProvider extends ChangeNotifier {
   final ValueNotifier<int> acceptedTick = ValueNotifier(0);
 
   /// Notifies the driver of a server event, in the app or as a banner.
+  /// The queued trip the server just made active (`trip:next_activated`).
+  final ValueNotifier<String?> nextActivated = ValueNotifier(null);
+
   void _announce(({String event, Map<String, dynamic> data}) message) {
+    if (message.event == 'trip:next_activated') {
+      final trip = message.data['trip'];
+      nextActivated.value =
+          (message.data['tripId'] ?? (trip is Map ? trip['id'] : null) ?? '')
+              .toString();
+    }
     // About the request on screen: its popup or "Job taken" card says it.
     final loadId = _extractLoadId(message.data);
     final onScreen =
@@ -183,7 +191,6 @@ class DriverSocketProvider extends ChangeNotifier {
       onConnected: () {
         _isConnected = true;
         _errorMessage = null;
-        debugPrint('Socket connected');
         notifyListeners();
       },
 
@@ -229,7 +236,6 @@ class DriverSocketProvider extends ChangeNotifier {
   }
 
   void _handleBookingStatus(Map<String, dynamic> event) {
-    debugPrint('[Driver Socket] booking:status received=$event');
     // booking:status belongs to the customer namespace according to the
     // Socket.IO contract. Keep this compatibility path for older backends,
     // but only use it to fetch the authoritative driver offer.
@@ -241,7 +247,6 @@ class DriverSocketProvider extends ChangeNotifier {
 
   void _handleLoadOffer(Map<String, dynamic> event) {
     final normalized = _normalizeOfferPayload(event);
-    debugPrint('[Driver Socket] normalized offer=$normalized');
     _loadCompleteOffer(
       normalized,
       allowEventFallback: _hasDisplayDetails(normalized),
@@ -254,13 +259,11 @@ class DriverSocketProvider extends ChangeNotifier {
     final normalized = _normalizeOfferPayload(event);
     final loadId = _extractLoadId(normalized);
     if (loadId.isEmpty) {
-      debugPrint('[FCM] ignored load offer without loadId: $event');
       return;
     }
     if (_loadingLoadId == loadId || _offer?['loadId']?.toString() == loadId) {
       return;
     }
-    debugPrint('[FCM] loading New Request offer for loadId=$loadId');
     _loadCompleteOffer(
       normalized,
       allowEventFallback: _hasDisplayDetails(normalized),
@@ -288,7 +291,6 @@ class DriverSocketProvider extends ChangeNotifier {
       ]),
     );
     if (tripId.isEmpty) {
-      debugPrint('[Driver Socket] ignored incomplete trip:status=$event');
       return;
     }
     _tripData[tripId] = TripOfferData.mergeData(
@@ -307,7 +309,6 @@ class DriverSocketProvider extends ChangeNotifier {
       normalized['uiStatus'],
       uiStatusForLifecycle(status),
     ]);
-    debugPrint('[Driver Socket] trip=$tripId status=$status');
     notifyListeners();
   }
 
@@ -329,12 +330,8 @@ class DriverSocketProvider extends ChangeNotifier {
     final normalizedEvent = _normalizeOfferPayload(event);
     final loadId = _extractLoadId(event);
     if (loadId.isEmpty) {
-      debugPrint(
-        '[Driver Socket] ignored offer event because loadId is missing: $event',
-      );
       return;
     }
-    debugPrint('[Driver Socket] loading complete offer for loadId=$loadId');
     if (_loadingLoadId == loadId) {
       _allowFallbackForLoading = _allowFallbackForLoading || allowEventFallback;
       if (allowEventFallback) {
@@ -365,22 +362,11 @@ class DriverSocketProvider extends ChangeNotifier {
         Map<String, dynamic>.from(response['data'] as Map),
       );
       _offer = {...normalizedEvent, ...completeOffer, 'loadId': loadId};
-      //debugPrint('[Driver Socket] complete New Request offer=$_offer');
-      // print('[Driver Socket] complete New Request offer=$_offer');
-      developer.log('$_offer', name: 'Driver Socket');
     } on ApiException catch (error) {
       _errorMessage = error.message;
-      debugPrint(
-        '[Driver Socket] GET offer failed for loadId=$loadId: '
-        '${error.statusCode} ${error.message}',
-      );
       if (!_allowFallbackForLoading) _offer = null;
-    } catch (error, stackTrace) {
+    } catch (_) {
       _errorMessage = 'Unable to load the request details';
-      debugPrint(
-        '[Driver Socket] unable to map offer for loadId=$loadId: '
-        '$error\n$stackTrace',
-      );
       if (!_allowFallbackForLoading) _offer = null;
     } finally {
       _loadingLoadId = null;

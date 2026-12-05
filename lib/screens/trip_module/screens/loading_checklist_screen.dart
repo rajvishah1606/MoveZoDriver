@@ -8,6 +8,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/constants/color_constant.dart';
+import '../../../core/widgets/in_app_camera.dart';
 import '../provider/trip_provider.dart';
 import '../widgets/trip_components.dart';
 import '../widgets/trip_swipe_button.dart';
@@ -31,7 +32,6 @@ class LoadingChecklistScreen extends StatefulWidget {
 }
 
 class _LoadingChecklistScreenState extends State<LoadingChecklistScreen> {
-  late final _picker = widget.imagePicker ?? ImagePicker();
   bool _picking = false;
   bool itemsLoaded = false;
   bool fragileItemsSecured = false;
@@ -45,19 +45,9 @@ class _LoadingChecklistScreenState extends State<LoadingChecklistScreen> {
     if (remaining <= 0) return;
     setState(() => _picking = true);
     try {
-      final List<XFile> images;
-      if (remaining == 1) {
-        final image = await _picker.pickImage(
-          source: ImageSource.gallery,
-          imageQuality: 55,
-        );
-        images = image == null ? [] : [image];
-      } else {
-        images = await _picker.pickMultiImage(
-          imageQuality: 55,
-          limit: remaining,
-        );
-      }
+      // Live camera only: no gallery or file manager. One photo a tap.
+      final image = await pickPhoto(context, ImageSource.camera);
+      final images = image == null ? <XFile>[] : [image];
       if (!mounted) return;
       String? validationError;
       for (final image in images) {

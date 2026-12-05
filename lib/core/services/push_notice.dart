@@ -150,7 +150,11 @@ class PushNotice {
     required this.message,
     required this.category,
     this.event = '',
+    this.data = const {},
   });
+
+  /// What the notification carried, to open the screen it is about.
+  final Map<String, dynamic> data;
 
   /// The listed server event this is (e.g. `load_cancelled`), when it is one.
   final String event;
@@ -198,6 +202,7 @@ class PushNotice {
       message: message,
       category: PushNotificationPayload.category(values),
       event: known?.name ?? '',
+      data: data,
     );
   }
 }

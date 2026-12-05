@@ -50,6 +50,7 @@ class AppNotification {
     this.promoCode = '',
     this.labelOverride,
     this.isBid = false,
+    this.data = const {},
   });
 
   /// The steps of the progress track, in order (translation keys).
@@ -79,6 +80,7 @@ class AppNotification {
       id: text([json['id'], json['notificationId'], json['_id']]),
       type: type,
       isBid: PushNotificationPayload.isBid({...data, 'type': serverType}),
+      data: {...data, if (serverType.isNotEmpty) 'type': serverType},
       title: text([json['title'], data['title']]),
       message: text([json['message'], json['body'], data['message']]),
       createdAt: DateTime.tryParse(
@@ -134,6 +136,10 @@ class AppNotification {
   /// About one of the driver's bids: tapping it opens My Bids.
   final bool isBid;
 
+  /// What the server sent with it (and its type): decides the screen a tap
+  /// opens.
+  final Map<String, dynamic> data;
+
   /// Translation key of the small label on the card.
   String get labelKey => labelOverride ?? type.labelKey;
 
@@ -148,5 +154,6 @@ class AppNotification {
     promoCode: promoCode,
     labelOverride: labelOverride,
     isBid: isBid,
+    data: data,
   );
 }

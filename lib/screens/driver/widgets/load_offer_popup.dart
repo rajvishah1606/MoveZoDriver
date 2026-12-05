@@ -453,6 +453,10 @@ class _Summary extends StatelessWidget {
     final facts = [
       if (offer.vehicleClass != '—') offer.vehicleType,
       if (known(offer.weight)) offer.weight,
+      if (offer.willQueue)
+        offer.queuedBehindTripId.isEmpty
+            ? 'next_trip_after_current'.tr()
+            : 'next_trip_after_current_id'.tr(args: [offer.queuedBehindTripId]),
       if (offer.isScheduled) 'request_type_scheduled'.tr(),
       if (offer.isOfficeShifting) 'request_type_office'.tr(),
       if (loaders > 0)

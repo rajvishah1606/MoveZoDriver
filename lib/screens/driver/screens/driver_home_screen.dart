@@ -71,6 +71,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
       final provider = context.read<DriverSocketProvider>();
       _socketProvider = provider;
       provider.acceptedTick.addListener(_onAccepted);
+      provider.nextActivated.addListener(_onNextActivated);
       _home = context.read<DriverHomeProvider>()..addListener(_onHomeChanged);
       _loadDriverProfile();
       unawaited(_resumeLiveTrip());
@@ -85,6 +86,24 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
         vehicles.loadVehicleClasses();
       }
     });
+  }
+
+  /// The current trip finished and the server started the queued one: its
+  /// details are read again, then the driver is taken to it.
+  Future<void> _onNextActivated() async {
+    final id = _socketProvider?.nextActivated.value;
+    if (id == null || !mounted) return;
+    _socketProvider?.nextActivated.value = null;
+    final data = await context.read<TripProvider>().activateQueuedTrip(id);
+    if (data == null || !mounted) return;
+    final tripId = (data['tripId'] ?? data['id'])?.toString() ?? id;
+    if (tripId.isEmpty) return;
+    await Navigator.push<void>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => PickupDirectionScreen(tripId: tripId, offerData: data),
+      ),
+    );
   }
 
   /// An accepted load or bid: Upcoming and Home's next-job card refresh.
@@ -197,6 +216,8 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
       profile.user,
       vehicleAdded: (profile.vehicleCount ?? 0) > 0,
       bankAdded: (profile.paymentMethodCount ?? 0) > 0,
+      // The KYC status endpoint says "approved" before the profile flag.
+      kycApproved: profile.isKycVerified,
     );
     if (wasAllowed && !home.canGoOnline) {
       _stopLocationHeartbeat();
@@ -207,10 +228,14 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
   /// Online tapped while locked: reload the profile first (a step may have
   /// been finished since), then go online or say what is missing.
   Future<void> _onLockedOnlineTap() async {
-    await context.read<ProfileProvider>().load();
-    if (!mounted) return;
-    _syncEligibility();
     final home = context.read<DriverHomeProvider>();
+    // What the phone already knows first: no waiting for a full reload.
+    _syncEligibility();
+    if (!home.canGoOnline) {
+      await context.read<ProfileProvider>().load();
+      if (!mounted) return;
+      _syncEligibility();
+    }
     if (home.canGoOnline) {
       await _updateOnline(true);
       return;
@@ -392,6 +417,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
     _profile?.removeListener(_syncEligibility);
     _home?.removeListener(_onHomeChanged);
     _socketProvider?.acceptedTick.removeListener(_onAccepted);
+    _socketProvider?.nextActivated.removeListener(_onNextActivated);
     // Leaving this screen must not stop location: the driver is still
     // online, so DriverHomeProvider keeps tracking.
     _isLive = false;
@@ -609,7 +635,7 @@ Future<void> showDriverRequestPopup(
     onNavigatingToTrip?.call();
     return;
   }
-  if (onTrip) {
+  if (onTrip || context.read<TripProvider>().acceptedQueued) {
     // The next trip: reserved behind the current one, which carries on.
     final trips = context.read<TripProvider>();
     await trips.reserveNextTrip(tripId, offerData);

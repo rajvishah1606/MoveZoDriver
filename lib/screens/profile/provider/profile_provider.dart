@@ -223,6 +223,7 @@ class ProfileProvider extends ChangeNotifier {
   bool get isKycVerified =>
       _isTrue(_findValue(_kyc, 'kycStatus')) ||
       _isTrue(_findValue(_user, 'kycStatus')) ||
+      _isTrue(_documentStatus['kycStatus']) ||
       _isTrue(_findValue(_user, 'isVerified'));
 
   /// Aadhaar, PAN and driving licence are all Verified (none Pending with
@@ -320,8 +321,13 @@ class ProfileProvider extends ChangeNotifier {
         // Logged out while loading: keep nothing of the old account.
         if (session != AppPreferences.sessionEnded.value) return _reset();
         _setUser(data);
+        // The Online switch depends on these flags: tell the Home screen
+        // now, not after the KYC, business and count requests below.
+        notifyListeners();
         await AppPreferences.saveUser(_user);
         await _loadKyc();
+        // KYC "approved" arrives here: the Home screen re-checks Online.
+        notifyListeners();
         await loadBusiness();
         await loadMenuCounts();
         if (session != AppPreferences.sessionEnded.value) return _reset();

@@ -470,7 +470,7 @@ class TripOfferData {
         '',
   )?.toLocal();
 
-  /// When the driver reached the drop, as "HH:mm" in IST (the server sends
+  /// When the driver reached the drop, as "h:mm AM/PM" in IST (the server sends
   /// `arrivalTime` / `destinationArrivedAt` in UTC).
   String get arrivalTimeLabel {
     final value =
@@ -488,11 +488,19 @@ class TripOfferData {
     return istClock(date);
   }
 
-  /// "HH:mm" in India Standard Time (UTC+5:30), whatever the phone's zone.
+  /// The time a "Pick-Up Time" shows: the server's `arrivalTime` (IST,
+  /// with AM / PM) once there is one, else the scheduled pickup time.
+  String get pickupTimeShown {
+    final arrival = arrivalTimeLabel;
+    return arrival.isEmpty || arrival == '—' ? pickupTimeLabel : arrival;
+  }
+
+  /// "9:05 AM" in India Standard Time (UTC+5:30), whatever the phone's zone.
   static String istClock(DateTime at) {
     final ist = at.toUtc().add(const Duration(hours: 5, minutes: 30));
-    return '${ist.hour.toString().padLeft(2, '0')}:'
-        '${ist.minute.toString().padLeft(2, '0')}';
+    final hour = ist.hour % 12 == 0 ? 12 : ist.hour % 12;
+    final minute = ist.minute.toString().padLeft(2, '0');
+    return '$hour:$minute ${ist.hour >= 12 ? 'PM' : 'AM'}';
   }
 
   /// L-7: "Collect Rs X from the sender at pickup" / "from the receiver at
@@ -576,6 +584,14 @@ class TripOfferData {
   }
 
   bool get isScheduled => flowType == TripFlowType.scheduled;
+
+  /// The server offers this as the one trip queued behind the driver's
+  /// current trip (`willQueue`); it filters the 1 km rule, not the app.
+  bool get willQueue =>
+      raw['willQueue'] == true || raw['willQueue']?.toString() == 'true';
+
+  /// The trip this one waits behind (`queuedBehindTripId`).
+  String get queuedBehindTripId => _text(raw['queuedBehindTripId'], '');
 
   /// DA-19: response window for a scheduled request.
   static const scheduledResponseSeconds = 120;

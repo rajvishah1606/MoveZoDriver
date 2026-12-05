@@ -57,9 +57,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
       details = await (widget.loadTripDetails ?? fetchTripDetails)(
         order.tripId,
       );
-    } catch (error) {
-      debugPrint('[Order Details] trip details unavailable: $error');
-    }
+    } catch (error) {}
     if (!mounted) return;
     setState(() {
       _loading = false;

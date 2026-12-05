@@ -96,7 +96,6 @@ class VehicleExpiryReminders {
       }
     } catch (error) {
       // Reminders are a convenience; the vehicle list still shows expiry.
-      debugPrint('[Vehicle reminders] not scheduled: $error');
     }
   }
 }

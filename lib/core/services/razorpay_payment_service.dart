@@ -238,9 +238,6 @@ class PaymentRealtimeSocket {
     });
     socket.on('payment.collected', (_) => onPaymentEvent());
     socket.on('payment:status', (_) => onPaymentEvent());
-    socket.onConnectError((error) {
-      if (kDebugMode) debugPrint('[Payment Socket] connect_error: $error');
-    });
     socket.connect();
   }
 

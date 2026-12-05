@@ -215,8 +215,10 @@ class DriverHomeProvider extends ChangeNotifier {
     Map<String, dynamic> user, {
     bool vehicleAdded = false,
     bool bankAdded = false,
+    bool kycApproved = false,
   }) {
-    _isKycVerified = _asBool(user['isKycverified'] ?? user['isKycVerified']);
+    _isKycVerified =
+        kycApproved || _asBool(user['isKycverified'] ?? user['isKycVerified']);
     _isVehicleAdded =
         vehicleAdded ||
         _asBool(user['isVechicleAdded'] ?? user['isVehicleAdded']);
@@ -360,7 +362,6 @@ class DriverHomeProvider extends ChangeNotifier {
     try {
       position = await _currentPosition();
     } catch (error) {
-      debugPrint('[Trip Tracking] no GPS fix for trip $id: $error');
       return;
     }
     _lastPosition = position;
@@ -391,7 +392,6 @@ class DriverHomeProvider extends ChangeNotifier {
       }, requiresAuth: true);
       return true;
     } on ApiException catch (error) {
-      debugPrint('[Trip Tracking] update failed for $tripId: ${error.message}');
       if (reportErrors) {
         _errorMessage = error.message;
         notifyListeners();
@@ -399,7 +399,6 @@ class DriverHomeProvider extends ChangeNotifier {
       if (error.statusCode == 401) await goOfflineLocally();
       return false;
     } catch (error) {
-      debugPrint('[Trip Tracking] update failed for $tripId: $error');
       return false;
     } finally {
       _isPostingTripLocation = false;
@@ -441,10 +440,6 @@ class DriverHomeProvider extends ChangeNotifier {
       final position = await _currentPosition();
       _lastPosition = position;
       final heading = normalizeHeading(position.heading);
-      debugPrint(
-        'Updating driver location: lat=${position.latitude}, '
-        'lng=${position.longitude}, heading=$heading, isOnline=$value',
-      );
       final response = await _apiService.post(ApiEndpoints.driverLocation, {
         'lat': position.latitude,
         'lng': position.longitude,
@@ -531,7 +526,6 @@ class DriverHomeProvider extends ChangeNotifier {
       onError: (Object error) {
         // e.g. permission revoked or location switched off: the heartbeat
         // keeps retrying and reports the problem through errorMessage.
-        debugPrint('[Driver Location] tracking error: $error');
       },
     );
     _trackingHeartbeat?.cancel();
@@ -618,11 +612,9 @@ class DriverHomeProvider extends ChangeNotifier {
         notifyListeners();
       }
     } on ApiException catch (error) {
-      debugPrint('[Driver Location] tracked update failed: ${error.message}');
       // Logged out or session expired: stop instead of retrying forever.
       if (error.statusCode == 401) await goOfflineLocally();
     } catch (error) {
-      debugPrint('[Driver Location] tracked update failed: $error');
     } finally {
       _isPostingTrackedLocation = false;
     }

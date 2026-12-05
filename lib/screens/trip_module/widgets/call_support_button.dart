@@ -55,9 +55,7 @@ class _CallSupportButtonState extends State<CallSupportButton> {
       if (phone.isNotEmpty) {
         dialled = await launchUrl(Uri(scheme: 'tel', path: phone));
       }
-    } catch (error) {
-      debugPrint('[Support] number unavailable: $error');
-    }
+    } catch (error) {}
     if (!mounted) return;
     setState(() => _busy = false);
     if (!dialled) {

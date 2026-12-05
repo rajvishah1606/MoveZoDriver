@@ -305,9 +305,6 @@ class _DriverRequestOverlayState extends State<DriverRequestOverlay> {
       _stopRing();
       return;
     }
-    debugPrint(
-      '[Driver Socket] presenting new request popup loadId=${offer['loadId']}',
-    );
     final closed = Completer<void>();
     unawaited(
       showDriverRequestPopup(

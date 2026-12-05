@@ -6,15 +6,17 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart'
-    show AppLifecycleState, Color, WidgetsBinding;
+    show AppLifecycleListener, AppLifecycleState, Color, WidgetsBinding;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 import 'device_registration_service.dart';
 import 'driver_settings.dart';
+import 'notification_router.dart';
 import 'push_notice.dart';
 import 'push_notification_payload.dart';
 import 'request_notification.dart';
+import 'request_overlay.dart';
 import 'scheduled_job_reminders.dart';
 import 'shared_preferences.dart';
 
@@ -223,6 +225,10 @@ NotificationDetails? notificationDetailsFor(
                 showsUserInterface: true,
               ),
             ],
+      // A new request opens the app's own request popup (over the lock
+      // screen and other apps) instead of only a banner; with the phone in
+      // use, Android shows the banner and its buttons as usual.
+      fullScreenIntent: category == 'new_request' && !appOpen,
       // A new request keeps ringing until it is handled or times out.
       additionalFlags: ringing ? Int32List.fromList([_flagInsistent]) : null,
       // A new request stays up like a call, readable on the lock screen
@@ -274,9 +280,6 @@ int _eventNotificationId(String key) =>
 @pragma('vm:entry-point')
 Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   await Firebase.initializeApp();
-  debugPrint(
-    '[FCM] background message id=${message.messageId} data=${message.data}',
-  );
 
   // Android/iOS display a notification payload themselves. For Android
   // data-only messages, create the visible notification in this isolate. A
@@ -342,9 +345,7 @@ Future<void> _removeSystemCopy(
         }
       }
     }
-  } catch (error) {
-    debugPrint('[FCM] plain request notification not removed: $error');
-  }
+  } catch (error) {}
 }
 
 Future<void> _showBackgroundDataNotification(RemoteMessage message) async {
@@ -387,6 +388,20 @@ Future<void> _showBackgroundDataNotification(RemoteMessage message) async {
     if (system != null) await _removeSystemCopy(plugin, system.title);
     return;
   }
+  // A new request in the background: the app's own popup over other apps
+  // (when allowed) instead of a banner; the notification then only rings.
+  var notificationDetails = details;
+  if (category == 'new_request' &&
+      await RequestOverlay.show(request, message.data)) {
+    notificationDetails =
+        notificationDetailsFor(
+          'new_request',
+          await DriverSettings.load(),
+          request: request,
+          appOpen: true,
+        ) ??
+        details;
+  }
   await plugin.show(
     id: rings ? _requestNotificationId : _notificationId(category, message),
     title:
@@ -401,7 +416,7 @@ Future<void> _showBackgroundDataNotification(RemoteMessage message) async {
         message.data['body']?.toString() ??
         event?.message ??
         'A new delivery request is available.',
-    notificationDetails: details,
+    notificationDetails: notificationDetails,
     payload: jsonEncode(message.data),
   );
   if (system != null) await _removeSystemCopy(plugin, system.title);
@@ -422,6 +437,7 @@ class PushNotificationService {
   final StreamController<Map<String, dynamic>> _offerController =
       StreamController<Map<String, dynamic>>.broadcast();
 
+  AppLifecycleListener? _resumeListener;
   StreamSubscription<String>? _tokenSubscription;
   StreamSubscription<RemoteMessage>? _foregroundSubscription;
   StreamSubscription<RemoteMessage>? _openedSubscription;
@@ -478,8 +494,7 @@ class PushNotificationService {
     );
     _tokenSubscription = _messaging.onTokenRefresh.listen(
       (token) => _registerToken(token),
-      onError: (Object error) =>
-          debugPrint('[FCM] token refresh failed: $error'),
+      onError: (Object error) {},
     );
 
     final localLaunch = await _localNotifications
@@ -493,6 +508,47 @@ class PushNotificationService {
     if (initialMessage != null) {
       _handleNotificationOpen(initialMessage.data);
     }
+
+    // The popup over other apps leaves its answer here, and goes away once
+    // the driver is back in the app.
+    _resumeListener?.dispose();
+    _resumeListener = AppLifecycleListener(
+      onResume: () => unawaited(_takeOverlayAnswer()),
+    );
+    unawaited(_takeOverlayAnswer());
+  }
+
+  /// Carries out Accept / View Detail tapped in the popup over other apps,
+  /// as if tapped on the request's notification.
+  Future<void> _takeOverlayAnswer() async {
+    if (kIsWeb || !Platform.isAndroid) return;
+    try {
+      await RequestOverlay.hide();
+      final stored = await AppPreferences.takePendingOverlayAction();
+      if (stored == null) return;
+      final decoded = jsonDecode(stored);
+      if (decoded is! Map) return;
+      final at = DateTime.fromMillisecondsSinceEpoch(
+        int.tryParse('${decoded['at']}') ?? 0,
+      );
+      // An answer from long ago is not carried out.
+      if (DateTime.now().difference(at) > const Duration(minutes: 2)) return;
+      final push = decoded['push'] is Map
+          ? Map<String, dynamic>.from(decoded['push'] as Map)
+          : <String, dynamic>{};
+      final loadId = '${decoded['loadId'] ?? ''}';
+      if (loadId.isNotEmpty) push.putIfAbsent('loadId', () => loadId);
+      final accept = decoded['action'] == 'accept';
+      handleNotificationResponse(
+        NotificationResponse(
+          notificationResponseType: accept
+              ? NotificationResponseType.selectedNotificationAction
+              : NotificationResponseType.selectedNotification,
+          actionId: accept ? acceptRequestAction : null,
+          payload: jsonEncode(push),
+        ),
+      );
+    } catch (error) {}
   }
 
   /// Requests permission and upserts the current FCM token for a signed-in
@@ -517,7 +573,6 @@ class PushNotificationService {
     if (settings.authorizationStatus == AuthorizationStatus.denied) {
       // Still registered: popups in the open app need no permission, and
       // banners start once the driver allows them in the phone's settings.
-      debugPrint('[FCM] notification permission denied');
     }
 
     if (!kIsWeb && Platform.isAndroid) {
@@ -526,19 +581,26 @@ class PushNotificationService {
             AndroidFlutterLocalNotificationsPlugin
           >()
           ?.requestNotificationsPermission();
+      // Android 14+: opening the popup over the lock screen needs this.
+      await _localNotifications
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >()
+          ?.requestFullScreenIntentPermission();
+      // Once: the page where "Display over other apps" is allowed, so the
+      // request popup can show over any app.
+      await RequestOverlay.askOnce();
     }
 
     if (!kIsWeb && Platform.isIOS) {
       final hasApnsToken = await _waitForApnsToken();
       if (!hasApnsToken) {
-        debugPrint('[FCM] APNs token is not available yet');
         return;
       }
     }
 
     final token = await _messaging.getToken();
     if (token == null || token.trim().isEmpty) {
-      debugPrint('[FCM] token is unavailable');
       return;
     }
     await _registerToken(token);
@@ -555,9 +617,7 @@ class PushNotificationService {
   Future<void> _cancelAllNotifications() async {
     try {
       await _localNotifications.cancelAll();
-    } catch (error) {
-      debugPrint('[FCM] notifications not cleared: $error');
-    }
+    } catch (error) {}
   }
 
   Map<String, dynamic>? takePendingOffer() {
@@ -611,9 +671,7 @@ class PushNotificationService {
           await Future<void>.delayed(Duration(seconds: 3 * attempt));
         }
       }
-      debugPrint('[FCM] device token registered');
-    } catch (error, stackTrace) {
-      debugPrint('[FCM] device registration failed: $error\n$stackTrace');
+    } catch (_) {
     } finally {
       _isRegistering = false;
     }
@@ -626,9 +684,6 @@ class PushNotificationService {
   /// with no system notification as well.
   @visibleForTesting
   Future<void> handleForegroundMessage(RemoteMessage message) async {
-    debugPrint(
-      '[FCM] foreground message id=${message.messageId} data=${message.data}',
-    );
     final data = PushNotificationPayload.normalize(message.data);
     if (PushNotificationPayload.isFlex(data)) _flexController.add(data);
     if (PushNotificationPayload.isLoadOffer(data) &&
@@ -694,6 +749,7 @@ class PushNotificationService {
             message: event.message,
             category: category,
             event: event.name,
+            data: {...data, 'event': name},
           ),
         );
         return;
@@ -711,9 +767,7 @@ class PushNotificationService {
         notificationDetails: details,
         payload: jsonEncode({...data, 'event': name}),
       );
-    } catch (error) {
-      debugPrint('[Notifications] $name not shown: $error');
-    }
+    } catch (error) {}
   }
 
   /// Notifies of a new request from the socket, which brings no
@@ -743,18 +797,33 @@ class PushNotificationService {
       // In the background the push may have put up this banner already.
       final fresh = await AppPreferences.claimRequestAlert(loadId);
       if (!appOpen && !fresh) return;
+      var shownDetails = details;
+      if (!appOpen &&
+          await RequestOverlay.show(request, {
+            'event': 'load:offer',
+            'loadId': loadId,
+          })) {
+        shownDetails =
+            notificationDetailsFor(
+              'new_request',
+              await DriverSettings.load(),
+              request: request,
+              appOpen: true,
+            ) ??
+            details;
+      }
       await _localNotifications.show(
         id: _requestNotificationId,
         title: request?.title ?? 'New trip request',
         body: request?.summary ?? 'A new delivery request is available.',
-        notificationDetails: details,
-        payload: loadId.isEmpty
-            ? null
-            : jsonEncode({'event': 'load:offer', 'loadId': loadId}),
+        notificationDetails: shownDetails,
+        // Always a payload: without one a tap on the banner does nothing.
+        payload: jsonEncode({
+          'event': 'load:offer',
+          if (loadId.isNotEmpty) 'loadId': loadId,
+        }),
       );
-    } catch (error) {
-      debugPrint('[FCM] request ring failed: $error');
-    }
+    } catch (error) {}
   }
 
   /// Stops the ringing and clears the notification once the request is
@@ -762,10 +831,9 @@ class PushNotificationService {
   Future<void> stopRequestRing() async {
     if (kIsWeb || !(Platform.isAndroid || Platform.isIOS)) return;
     try {
+      unawaited(RequestOverlay.hide());
       await _localNotifications.cancel(id: _requestNotificationId);
-    } catch (error) {
-      debugPrint('[FCM] request ring stop failed: $error');
-    }
+    } catch (error) {}
   }
 
   /// The driver tapped one of the app's notifications, or one of its
@@ -785,16 +853,15 @@ class PushNotificationService {
         if (action == acceptRequestAction || action == rejectRequestAction)
           requestActionKey: action,
       });
-    } on FormatException {
-      debugPrint('[FCM] ignored malformed notification payload');
-    }
+    } on FormatException {}
   }
 
   void _handleNotificationOpen(Map<String, dynamic> source) {
     final data = PushNotificationPayload.normalize(source);
-    debugPrint('[FCM] notification opened data=$data');
     if (PushNotificationPayload.isLoadOffer(data)) _publishOffer(data);
     if (PushNotificationPayload.isFlex(data)) _flexController.add(data);
+    // Any other notification opens the screen it is about.
+    NotificationRouter.open(data);
   }
 
   void _publishOffer(Map<String, dynamic> data) {

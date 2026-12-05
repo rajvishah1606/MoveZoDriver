@@ -18,7 +18,12 @@ class RequestNotificationContent {
     required this.details,
     this.expiresAt,
     this.isBid = false,
+    this.overlay = const {},
   });
+
+  /// What the popup over other apps shows (plain values, so it can be sent
+  /// to the overlay): no customer details.
+  final Map<String, Object?> overlay;
 
   /// A bid request: the driver enters an amount rather than accepting.
   final bool isBid;
@@ -103,6 +108,25 @@ class RequestNotificationContent {
         distance,
       ]),
       isBid: offer.isBidRequest,
+      overlay: {
+        'loadId': offer.loadId,
+        'orderId': known(offer.orderId) ? offer.orderId : '',
+        'fare': known(fare) ? fare : '',
+        'pickup': known(pickup) ? pickup : '',
+        'drop': known(drop) ? drop : '',
+        'distance': known(distance) ? distance : '',
+        'vehicle': offer.vehicleClass != '—' ? offer.vehicleType : '',
+        'capacity': known(offer.vehicleCapacity) ? offer.vehicleCapacity : '',
+        'type': type,
+        'payment': known(offer.paymentMethod) ? offer.paymentMethod : '',
+        'loaders': loaders,
+        'pickupTime': known(pickupTime) ? pickupTime : '',
+        'isBid': offer.isBidRequest,
+        'expiresAt': _answerBy(
+          offer,
+          now ?? DateTime.now(),
+        )?.millisecondsSinceEpoch,
+      },
       details: lines.where((line) => line.isNotEmpty).join('\n'),
       expiresAt: _answerBy(offer, now ?? DateTime.now()),
     );
@@ -143,13 +167,23 @@ Future<({RequestNotificationContent? content})?> prepareRequestNotification(
   // The app may have changed these since this isolate read them.
   await AppPreferences.reload();
   final token = await AppPreferences.getAccessToken();
-  if (token == null || token.isEmpty) return null;
+  if (token == null || token.isEmpty) {
+    return null;
+  }
   final current = now ?? DateTime.now();
   final suspended = await AppPreferences.getDriverSuspendedUntil();
-  if (suspended != null && suspended.isAfter(current)) return null;
-  if (await AppPreferences.getStopAfterJob()) return null;
-  if (await AppPreferences.getAwaitingVehicle()) return null;
-  if (await HeadOut.isPausedInStorage(current)) return null;
+  if (suspended != null && suspended.isAfter(current)) {
+    return null;
+  }
+  if (await AppPreferences.getStopAfterJob()) {
+    return null;
+  }
+  if (await AppPreferences.getAwaitingVehicle()) {
+    return null;
+  }
+  if (await HeadOut.isPausedInStorage(current)) {
+    return null;
+  }
 
   var data = PushNotificationPayload.normalize(push);
   final loadId = PushNotificationPayload.extractLoadId(data);

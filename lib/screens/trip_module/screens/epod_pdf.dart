@@ -123,7 +123,6 @@ class _EpodPdfSheetState extends State<_EpodPdfSheet> {
       final bytes = await widget.download(widget.tripId);
       if (mounted) Navigator.pop(context, (view: view, bytes: bytes));
     } catch (error) {
-      debugPrint('[ePOD] PDF download failed: $error');
       if (!mounted) return;
       setState(() {
         _busy = null;

@@ -36,7 +36,6 @@ class _StartingScreenState extends State<StartingScreen> {
   }
 
   Future<void> _checkLoginStatus() async {
-    AppPreferences.debugPrintAccessToken(await AppPreferences.getAccessToken());
     var logoShown = false;
     final logo = Future<void>.delayed(
       StartingScreen.logoDuration,
@@ -86,7 +85,6 @@ class _StartingScreenState extends State<StartingScreen> {
         context.read<TripProvider>(),
       ).timeout(StartingScreen.resumeTimeout);
     } catch (error) {
-      debugPrint('[Startup] Unable to resume a job: $error');
       return null;
     }
   }

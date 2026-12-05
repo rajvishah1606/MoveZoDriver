@@ -36,7 +36,7 @@ class TripRouteCard extends StatelessWidget {
               color: _you,
               icon: Icons.my_location_rounded,
               label: 'You',
-              value: 'Your location',
+              value: 'Live Location',
               line: _LineStyle.dashed,
               lineColor: _you,
             ),

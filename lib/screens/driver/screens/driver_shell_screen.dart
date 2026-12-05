@@ -1,6 +1,7 @@
 import 'package:movezodriver/core/widgets/app_localized_text.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import '../../../core/services/notification_router.dart';
 import 'package:provider/provider.dart';
 import 'package:movezodriver/core/constants/common_images.dart';
 import '../../../core/constants/color_constant.dart';
@@ -32,6 +33,21 @@ class DriverShellScreen extends StatefulWidget {
         (ModalRoute.of(state.context)?.isCurrent ?? false);
   }
 
+  /// The shell is built (signed in and past the splash).
+  static bool get isShown => _shown?.mounted ?? false;
+
+  /// Switches to [index] when the shell itself is the screen on top; false
+  /// when another screen is open over it (a trip in progress is never
+  /// closed by a notification).
+  static bool showTab(int index) {
+    final state = _shown;
+    if (state == null || !state.mounted) return false;
+    if (!(ModalRoute.of(state.context)?.isCurrent ?? false)) return false;
+    if (state._blocked) return false;
+    state._select(index);
+    return true;
+  }
+
   @override
   State<DriverShellScreen> createState() => _DriverShellScreenState();
 }
@@ -40,10 +56,16 @@ class _DriverShellScreenState extends State<DriverShellScreen> {
   late int _index = widget.initialIndex;
   bool _blocked = false;
 
+  void _select(int index) => setState(() => _index = index);
+
   @override
   void initState() {
     super.initState();
     DriverShellScreen._shown = this;
+    // A notification tapped while the app was starting is opened now.
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => NotificationRouter.flush(),
+    );
   }
 
   @override

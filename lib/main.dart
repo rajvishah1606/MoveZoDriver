@@ -29,12 +29,20 @@ import 'screens/driver/provider/daily_performance_provider.dart';
 import 'screens/trip_module/provider/trip_provider.dart';
 import 'screens/vehicle/provider/vehicle_provider.dart';
 import 'screens/driver/widgets/driver_request_overlay.dart';
+import 'screens/driver/widgets/request_overlay_card.dart';
 import 'screens/notifications/widgets/notification_popup_host.dart';
 import 'screens/wallet/provider/wallet_provider.dart';
 import 'screens/saved_addresses/provider/saved_addresses_provider.dart';
 import 'screens/team/provider/team_provider.dart';
 
 final ValueNotifier<ThemeMode> themeNotifier = ValueNotifier(ThemeMode.system);
+
+/// The popup drawn over other apps for a new request (flutter_overlay_window).
+@pragma('vm:entry-point')
+void overlayMain() {
+  WidgetsFlutterBinding.ensureInitialized();
+  runApp(const RequestOverlayApp());
+}
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -126,10 +134,7 @@ Future<void> _initializeNotifications() async {
       const Duration(seconds: 15),
     );
     await PushNotificationService.instance.activateForSignedInUser();
-  } catch (error, stackTrace) {
-    debugPrint('[Startup] Notification initialization failed: $error');
-    debugPrintStack(stackTrace: stackTrace);
-  }
+  } catch (_) {}
 }
 
 class MyApp extends StatelessWidget {
