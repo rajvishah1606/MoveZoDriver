@@ -59,13 +59,17 @@ class MovezoPrimaryButton extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
               ],
-              AppLocalizedText(
-                label,
-                style: const TextStyle(
-                  fontSize: Fonts.sizeBold,
-                  fontWeight: FontWeight.w700,
-                  fontFamily: Fonts.satoshiBold,
-                  height: 1,
+              Flexible(
+                child: AppLocalizedText(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: Fonts.sizeBold,
+                    fontWeight: FontWeight.w700,
+                    fontFamily: Fonts.satoshiBold,
+                    height: 1,
+                  ),
                 ),
               ),
               if (icon != null && !loading) ...[

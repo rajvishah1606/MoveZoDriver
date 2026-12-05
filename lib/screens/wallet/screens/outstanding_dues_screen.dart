@@ -9,6 +9,8 @@ import '../../../core/constants/common_font.dart';
 import '../../../core/widgets/app_localized_text.dart';
 import '../../../core/widgets/movezo_primary_button.dart';
 import '../../../core/widgets/movezo_result_sheet.dart';
+import '../../../core/utils/phone_number_utils.dart';
+import '../../profile/provider/profile_provider.dart';
 import '../models/wallet_models.dart';
 import '../provider/wallet_provider.dart';
 import '../widgets/wallet_components.dart';
@@ -284,6 +286,11 @@ class _DuesBreakdownScreenState extends State<DuesBreakdownScreen>
                             ],
                           ),
                         ),
+                        if (due.party.from.isNotEmpty ||
+                            due.party.to.isNotEmpty) ...[
+                          Divider(height: 18, color: themed(0xFFEFEFEF)),
+                          WalletRoute(party: due.party),
+                        ],
                         Divider(height: 18, color: themed(0xFFEFEFEF)),
                         Row(
                           children: [
@@ -388,7 +395,16 @@ class _PayOutstandingScreenState extends State<PayOutstandingScreen>
     // }
     // final amount = num.parse(_amount.text.trim());
     final provider = context.read<WalletProvider>();
-    final result = await provider.payDues(summary.outstanding, _method);
+    // The driver's own number and email go into Checkout, so it never asks
+    // for one.
+    final profile = context.read<ProfileProvider?>();
+    final phone = PhoneNumberUtils.localDigits(profile?.phone ?? '');
+    final result = await provider.payDues(
+      summary.outstanding,
+      _method,
+      contact: phone.length == 10 ? '+91$phone' : null,
+      email: (profile?.email ?? '').isEmpty ? null : profile!.email,
+    );
     // Always re-read the ledger after Checkout returns (success, cancel,
     // failure, or pending). The wallet API is authoritative for the next UI.
     await provider.loadSummary();

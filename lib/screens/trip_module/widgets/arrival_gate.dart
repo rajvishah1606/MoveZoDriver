@@ -201,9 +201,9 @@ class _ArrivalGateState extends State<ArrivalGate> {
         ? 'arrival_location_off'.tr()
         : distance == null
         ? 'arrival_locating'.tr()
-        : 'arrival_too_far_${widget.stop.name}'.tr(
-            args: ['${radius.round()}', ArrivalGate.distanceLabel(distance)],
-          );
+        // Too far: the button just stays grey, with no "get within 150 m"
+        // line.
+        : null;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,

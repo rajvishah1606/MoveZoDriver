@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -12,6 +14,7 @@ import '../../profile/widgets/profile_components.dart';
 import '../../vehicle/provider/vehicle_provider.dart';
 import '../data/settings_api.dart';
 import '../../driver/job_lock.dart';
+import '../../driver/provider/driver_home_provider.dart';
 import '../../flex15/flex15_screen.dart';
 import 'delete_account_screen.dart';
 import 'legal_document_screen.dart';
@@ -44,7 +47,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   void initState() {
     super.initState();
-    DriverSettings.load().then((value) {
+    DriverSettings.loadSaved().then((value) {
       if (mounted) setState(() => _settings = value);
     });
     appVersionLabel()
@@ -61,8 +64,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   void _update(DriverSettings value) {
+    // Job and Offer Alerts cannot be turned off while online.
+    final online = context.read<DriverHomeProvider?>()?.isOnline ?? false;
+    value = value.enforced(online: online);
     setState(() => _settings = value);
     value.save();
+    // Best effort: the server enforces the same rule on its side.
+    unawaited(_api.syncNotificationPreferences(value, online: online));
   }
 
   void _open(Widget screen) =>
@@ -220,6 +228,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   Widget build(BuildContext context) {
     final s = _settings;
+    final online = context.watch<DriverHomeProvider?>()?.isOnline ?? false;
     final vehicleCount = s.alertVehicleTypes.length;
     return Scaffold(
       backgroundColor: colorbackground,
@@ -247,11 +256,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 onChanged: (v) => _update(s.copyWith(newRequestVibration: v)),
               ),
               _SwitchRow(
-                keyName: 'job-updates',
+                keyName: 'job-alerts',
                 title: 'settings_job_updates',
-                subtitle: 'settings_job_updates_sub',
-                value: s.jobUpdates,
-                onChanged: (v) => _update(s.copyWith(jobUpdates: v)),
+                subtitle: online
+                    ? 'settings_alerts_locked_online'
+                    : 'settings_job_updates_sub',
+                value: online || s.jobUpdates,
+                onChanged: online
+                    ? null
+                    : (v) => _update(s.copyWith(jobUpdates: v)),
+              ),
+              _SwitchRow(
+                keyName: 'offer-alerts',
+                title: 'settings_offer_alerts',
+                subtitle: online
+                    ? 'settings_alerts_locked_online'
+                    : 'settings_offer_alerts_sub',
+                value: online || s.offerAlerts,
+                onChanged: online
+                    ? null
+                    : (v) => _update(s.copyWith(offerAlerts: v)),
               ),
               _SwitchRow(
                 keyName: 'payouts',
@@ -259,13 +283,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 subtitle: 'settings_payouts_sub',
                 value: s.payouts,
                 onChanged: (v) => _update(s.copyWith(payouts: v)),
-              ),
-              _SwitchRow(
-                keyName: 'promotions',
-                title: 'settings_promotions',
-                subtitle: 'settings_promotions_sub',
-                value: s.promotions,
-                onChanged: (v) => _update(s.copyWith(promotions: v)),
                 showDivider: false,
               ),
             ],
@@ -360,8 +377,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 title: 'delete_account',
                 destructive: true,
                 showDivider: false,
-                onTap: () {
-                  if (JobLock.blocks(context)) return;
+                onTap: () async {
+                  if (await JobLock.blocksAfterCheck(context) || !mounted) {
+                    return;
+                  }
                   _open(DeleteAccountScreen(api: _api));
                 },
               ),
@@ -386,7 +405,7 @@ class _SwitchRow extends StatelessWidget {
   final String title;
   final String? subtitle;
   final bool value;
-  final ValueChanged<bool> onChanged;
+  final ValueChanged<bool>? onChanged;
   final bool showDivider;
 
   @override

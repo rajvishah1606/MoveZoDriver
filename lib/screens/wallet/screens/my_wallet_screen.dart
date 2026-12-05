@@ -70,6 +70,64 @@ class _MyWalletScreenState extends State<MyWalletScreen> {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(25, 16, 25, 16),
                 children: [
+                  // Dues reached the limit: no going online until paid.
+                  if (summary.isFrozen) ...[
+                    WalletCard(
+                      color: themed(0xFFFDF1F1),
+                      borderColor: themed(0xFFF6C8C8),
+                      padding: const EdgeInsets.all(12),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(
+                            Icons.lock_rounded,
+                            color: walletDebit,
+                            size: 20,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                AppLocalizedText(
+                                  'account_frozen_title'.tr(),
+                                  translate: false,
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                    color: walletDebit,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                AppLocalizedText(
+                                  'account_frozen_pay_first'.tr(),
+                                  translate: false,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: colorregulartext,
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                GestureDetector(
+                                  onTap: () =>
+                                      _open(const OutstandingDuesScreen()),
+                                  child: AppLocalizedText(
+                                    'wallet_pay_now'.tr(),
+                                    translate: false,
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                      color: walletDebit,
+                                      decoration: TextDecoration.underline,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                  ],
                   WalletBalanceCard(
                     balance: summary.netBalance,
                     actions: Row(

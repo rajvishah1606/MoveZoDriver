@@ -7,12 +7,17 @@ import '../../../core/constants/common_font.dart';
 import '../../../core/widgets/app_localized_text.dart';
 import '../../settings/data/help_support_api.dart';
 import '../../settings/screens/help_support_screen.dart';
+import '../screens/trip_chat_screen.dart';
 
 /// "Call Movezo support" once the trip is under way, when it can no longer be
-/// cancelled: dials the support number from Help & Support, else opens that
-/// screen.
+/// cancelled: opens the app's chat screen for the trip. Without a trip it
+/// dials the support number from Help & Support, else opens that screen.
 class CallSupportButton extends StatefulWidget {
-  const CallSupportButton({super.key, this.api});
+  const CallSupportButton({super.key, this.api, this.tripId, this.orderId});
+
+  /// The trip whose chat opens.
+  final String? tripId;
+  final String? orderId;
 
   /// Tests pass their own.
   final HelpSupportApi? api;
@@ -26,6 +31,20 @@ class _CallSupportButtonState extends State<CallSupportButton> {
 
   Future<void> _call() async {
     if (_busy) return;
+    final trip = widget.tripId;
+    if (trip != null && trip.isNotEmpty) {
+      await Navigator.push(
+        context,
+        MaterialPageRoute<void>(
+          builder: (_) => TripChatScreen(
+            tripId: trip,
+            orderId: widget.orderId,
+            title: 'Movezo Support',
+          ),
+        ),
+      );
+      return;
+    }
     setState(() => _busy = true);
     var dialled = false;
     try {

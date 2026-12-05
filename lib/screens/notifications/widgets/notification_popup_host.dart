@@ -13,6 +13,7 @@ import '../../../core/services/shared_preferences.dart';
 import '../../../core/widgets/app_localized_text.dart';
 import '../../../core/widgets/movezo_primary_button.dart';
 import '../../driver/widgets/driver_request_overlay.dart';
+import '../../driver/widgets/request_closed_overlay.dart';
 
 /// Shows each notification received while the app is open as a popup over
 /// whatever screen the driver is on, one at a time, without leaving it. A
@@ -85,11 +86,27 @@ class _NotificationPopupHostState extends State<NotificationPopupHost> {
     final navigator = AppNavigator.navigatorKey.currentState;
     if (navigator == null) return;
     final notice = _waiting.removeFirst();
-    final route = DialogRoute<void>(
-      context: navigator.context,
-      builder: (_) => NotificationPopup(notice: notice),
-    );
+    // A request that closed gets its DA-15 popup, which closes by itself:
+    // taken by another driver, or cancelled by the customer. Every other
+    // notice is the plain popup with OK.
+    final closed = switch (notice.event) {
+      'load_unavailable' || 'shifting_unavailable' => RequestClosedKind.taken,
+      'load_cancelled' ||
+      'shifting_cancelled' => RequestClosedKind.customerCancelled,
+      _ => null,
+    };
+    final route = closed != null
+        ? RequestClosedOverlay.route(navigator, closed)
+        : DialogRoute<void>(
+            context: navigator.context,
+            builder: (_) => NotificationPopup(notice: notice),
+          );
     _shown = route;
+    if (closed != null) {
+      Timer(RequestClosedOverlay.duration, () {
+        if (route.isActive) navigator.removeRoute(route);
+      });
+    }
     // Closed by the driver, or removed with the screens under it.
     route.completed.whenComplete(() {
       if (!identical(_shown, route)) return;

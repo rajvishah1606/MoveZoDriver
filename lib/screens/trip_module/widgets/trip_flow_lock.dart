@@ -97,23 +97,10 @@ class _TripFlowLockState extends State<TripFlowLock>
     if (!mounted) return;
     // Refresh the lists so the cancelled job leaves Active orders.
     if (trips != null) unawaited(trips.loadOrders());
-    await showDialog<void>(
-      context: context,
-      barrierDismissible: false,
-      builder: (dialogContext) => PopScope(
-        canPop: false,
-        child: AlertDialog(
-          key: const ValueKey('trip-cancelled-by-customer'),
-          title: const AppLocalizedText('Trip cancelled'),
-          content: const AppLocalizedText('The customer cancelled this trip.'),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: const AppLocalizedText('OK'),
-            ),
-          ],
-        ),
-      ),
+    // DA-15: the same "Customer cancelled" popup as for a request.
+    await RequestClosedOverlay.show(
+      Navigator.of(context),
+      RequestClosedKind.customerCancelled,
     );
     if (!mounted) return;
     Navigator.pushNamedAndRemoveUntil(context, Routes.driverHome, (_) => false);

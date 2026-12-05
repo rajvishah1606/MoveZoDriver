@@ -27,12 +27,16 @@ import '../models/trip_detention.dart';
 import '../models/trip_offer_data.dart';
 import '../provider/trip_provider.dart';
 import '../../driver/provider/driver_socket_provider.dart';
+import '../../driver/widgets/request_closed_overlay.dart';
 import '../../../core/routes/app_pages.dart';
 import '../../../core/services/shared_preferences.dart';
 import '../../../core/utils/phone_number_utils.dart';
 import '../screens/trip_chat_screen.dart';
 import 'crew_details_sheet.dart';
-import 'call_support_button.dart';
+// import 'call_support_button.dart'; // support button hidden for now
+import 'sos_alert_sheet.dart';
+import '../../../core/services/api_service.dart';
+import '../../../core/constants/api_endpoints.dart';
 import 'customer_dialer.dart';
 import 'trip_extra_stops.dart';
 import 'trip_status_track.dart';

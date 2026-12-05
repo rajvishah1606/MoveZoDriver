@@ -1,14 +1,11 @@
-import 'package:movezodriver/core/widgets/app_localized_text.dart';
 import 'dart:async';
 
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/material.dart';
-import 'package:movezodriver/core/constants/color_constant.dart';
 
 import 'shared_preferences.dart';
 import '../routes/app_navigator.dart';
 import '../routes/app_pages.dart';
-import 'package:movezodriver/core/constants/common_font.dart';
+import '../widgets/movezo_dialog.dart';
 
 class AuthSessionManager {
   const AuthSessionManager._();
@@ -24,25 +21,14 @@ class AuthSessionManager {
       final context = AppNavigator.navigatorKey.currentContext;
       if (context == null || !context.mounted) return;
 
-      await showDialog<void>(
-        context: context,
-        barrierDismissible: false,
-        builder: (dialogContext) => AlertDialog(
-          title: AppLocalizedText('session_expired_title'.tr()),
-          content: AppLocalizedText(
-            'please_login_again'.tr(),
-            style: TextStyle(
-              fontSize: Fonts.sizeRegular,
-              color: colorregulartext,
-            ),
-          ),
-          actions: [
-            FilledButton(
-              onPressed: () => AppNavigator.pop(dialogContext),
-              child: AppLocalizedText('ok'.tr()),
-            ),
-          ],
-        ),
+      await showMovezoDialog<void>(
+        context,
+        title: 'session_expired_title'.tr(),
+        message: 'please_login_again'.tr(),
+        dismissible: false,
+        actions: [
+          MovezoDialogAction(label: 'ok'.tr(), value: null, primary: true),
+        ],
       );
 
       final navigationContext = AppNavigator.navigatorKey.currentContext;

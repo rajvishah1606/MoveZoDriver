@@ -21,7 +21,6 @@ import '../../../core/services/push_notification_service.dart';
 import '../../driver/widgets/load_offer_popup.dart' show BannerAnswer;
 import '../../settings/screens/help_support_screen.dart';
 import 'pickup_direction_screen.dart';
-import 'scheduled_trip_ready_screen.dart';
 import 'package:movezodriver/core/constants/common_font.dart';
 import 'package:movezodriver/core/widgets/app_icon.dart';
 import 'package:movezodriver/core/widgets/decline_icon_button.dart';
@@ -210,6 +209,7 @@ class _NewRequestScreenState extends State<NewRequestScreen> {
       success = await provider.acceptLoad(
         loadId: offer.loadId,
         vehicleId: offer.vehicleId,
+        scheduled: offer.isScheduled,
       );
     } finally {
       _accepting = false;
@@ -224,22 +224,13 @@ class _NewRequestScreenState extends State<NewRequestScreen> {
     }
     _timer?.cancel();
     context.read<DriverSocketProvider>().clearOffer();
-    if (offer.isScheduled) {
-      // DA-19: a scheduled job also waits in Upcoming (and the Home "next
-      // scheduled job" card), but the driver stays on this trip's screen
-      // instead of being sent back to Home.
+    if (provider.acceptedScheduled ?? offer.isScheduled) {
+      // DA-20: no trip screen now; back to where the driver was, and the job
+      // waits on Home until 30 minutes before its pickup.
       final messenger = ScaffoldMessenger.of(context);
       unawaited(provider.loadOrders());
       widget.onNavigatingToTrip?.call();
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(
-          builder: (_) => ScheduledTripReadyScreen(
-            tripId: provider.tripId!,
-            offerData: widget.offerData,
-          ),
-        ),
-      );
+      Navigator.pop(context);
       messenger.showSnackBar(
         SnackBar(
           behavior: SnackBarBehavior.floating,
@@ -530,10 +521,10 @@ class _NewRequestScreenState extends State<NewRequestScreen> {
             const SizedBox(height: 10),
             // DA-08 / DA-09: big fare; gold frame + badge on Flex 15.
             TripOfferFare(offer: offer),
-            if (offer.escrowSecured)
+            if (offer.collectLine.isNotEmpty)
               Center(
                 child: AppLocalizedText(
-                  'Escrow Secured',
+                  offer.collectLine,
                   style: TextStyle(
                     fontSize: Fonts.sizeRegular,
                     color: colorregulartext,

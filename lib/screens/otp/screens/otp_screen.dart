@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 import '../../../core/constants/app_text_styles.dart';
 import '../../../core/constants/color_constant.dart';
 import '../../../core/constants/common_font.dart';
+import '../../../core/constants/design_metrics.dart';
 import '../../../core/constants/otp_origin.dart';
 import '../../../core/routes/app_navigator.dart';
 import '../../../core/routes/app_pages.dart';
@@ -59,156 +60,196 @@ class _OtpScreenState extends State<OtpScreen> {
     super.dispose();
   }
 
+  /// The OTP screen replaced the screen it came from, so going back opens
+  /// that one again: Login, or the sign-up form.
+  void _goBack() {
+    AppNavigator.pushReplacement(
+      context,
+      _origin == OtpOrigin.registration ? Routes.signupDetails : Routes.login,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<OtpProvider>();
-    return Scaffold(
-      backgroundColor: colorbackground,
-      body: SafeArea(
-        child: SingleChildScrollView(
-          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          padding: const EdgeInsets.fromLTRB(25, 0, 25, 28),
-          child: AutofillGroup(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                MovezoAuthHeader(
-                  title: 'enter_otp'.tr(),
-                  // Only the last 4 digits are shown.
-                  subtitle: 'otp_sent_to'.tr(
-                    namedArgs: {'phone': PhoneNumberUtils.masked(_phone)},
-                  ),
-                  subtitleMaxLines: 2,
-                ),
-                const SizedBox(height: 16),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: List.generate(5, (index) {
-                    final focusNode = provider.otpFocusNodes[index];
-                    return AnimatedBuilder(
-                      animation: focusNode,
-                      builder: (context, child) {
-                        final hasFocus = focusNode.hasFocus;
-                        return AnimatedContainer(
-                          key: ValueKey('otp-box-$index'),
-                          duration: const Duration(milliseconds: 150),
-                          curve: Curves.easeOut,
-                          width: 50.8,
-                          height: 48,
-                          padding: const EdgeInsets.all(1),
-                          decoration: BoxDecoration(
-                            color: hasFocus ? null : colorborder,
-                            gradient: hasFocus ? primaryGradient : null,
-                            borderRadius: BorderRadius.circular(8),
-                            boxShadow: hasFocus
-                                ? [
-                                    BoxShadow(
-                                      color: colorborder,
-                                      blurRadius: 0,
-                                      spreadRadius: 2,
-                                    ),
-                                  ]
-                                : const [],
-                          ),
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              color: colorSurface,
-                              borderRadius: BorderRadius.circular(7),
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _goBack();
+      },
+      child: Scaffold(
+        backgroundColor: colorbackground,
+        body: SafeArea(
+          child: SingleChildScrollView(
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            padding: const EdgeInsets.fromLTRB(25, 0, 25, 28),
+            child: AutofillGroup(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: IconButton(
+                        onPressed: _goBack,
+                        icon: const Icon(Icons.chevron_left_rounded),
+                        constraints: const BoxConstraints.tightFor(
+                          width: 32,
+                          height: 32,
+                        ),
+                        padding: EdgeInsets.zero,
+                        style: IconButton.styleFrom(
+                          backgroundColor: colorSurface,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(
+                              DesignMetrics.fieldRadius,
                             ),
-                            child: child,
-                          ),
-                        );
-                      },
-                      child: Center(
-                        // Backspace on an empty box moves back and clears
-                        // the previous digit (no text change fires then).
-                        child: Focus(
-                          canRequestFocus: false,
-                          skipTraversal: true,
-                          onKeyEvent: (_, event) {
-                            if (event is KeyDownEvent &&
-                                event.logicalKey ==
-                                    LogicalKeyboardKey.backspace &&
-                                index > 0 &&
-                                provider.otpControllers[index].text.isEmpty) {
-                              provider.otpControllers[index - 1].clear();
-                              provider.otpFocusNodes[index - 1].requestFocus();
-                              return KeyEventResult.handled;
-                            }
-                            return KeyEventResult.ignored;
-                          },
-                          child: MovezoTextField(
-                            controller: provider.otpControllers[index],
-                            focusNode: focusNode,
-                            keyboardType: TextInputType.number,
-                            textInputAction: index == 4
-                                ? TextInputAction.done
-                                : TextInputAction.next,
-                            autofillHints: index == 0
-                                ? const [AutofillHints.oneTimeCode]
-                                : null,
-                            textAlign: TextAlign.center,
-                            textAlignVertical: TextAlignVertical.center,
-                            // Medium-size, regular-weight OTP digits.
-                            style: AppTextStyles.regular.copyWith(
-                              fontSize: 18,
-                              height: 1.2,
-                              color: colorregulartext,
-                            ),
-                            decoration: const InputDecoration(
-                              isCollapsed: true,
-                              border: InputBorder.none,
-                              enabledBorder: InputBorder.none,
-                              focusedBorder: InputBorder.none,
-                              disabledBorder: InputBorder.none,
-                              errorBorder: InputBorder.none,
-                              focusedErrorBorder: InputBorder.none,
-                              contentPadding: EdgeInsets.zero,
-                            ),
-                            inputFormatters: [
-                              LengthLimitingTextInputFormatter(1),
-                              FilteringTextInputFormatter.digitsOnly,
-                            ],
-                            onChanged: (value) {
-                              if (value.isNotEmpty && index < 4) {
-                                FocusScope.of(context).requestFocus(
-                                  provider.otpFocusNodes[index + 1],
-                                );
-                              } else if (value.isEmpty && index > 0) {
-                                FocusScope.of(context).requestFocus(
-                                  provider.otpFocusNodes[index - 1],
-                                );
-                              }
-                              if (_showError) {
-                                setState(() => _showError = false);
-                              }
-                            },
+                            side: BorderSide(color: colorborder),
                           ),
                         ),
                       ),
-                    );
-                  }),
-                ),
-                const SizedBox(height: 16),
-                MovezoPrimaryButton(
-                  label: provider.isLoading
-                      ? 'please_wait'.tr()
-                      : 'verify_otp'.tr(),
-                  onPressed: provider.isLoading ? null : _verifyOtp,
-                  height: 45,
-                ),
-                const SizedBox(height: 16),
-                Center(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    // 30 seconds of "Resend OTP in 00:30", then the prompt
-                    // with "Send Again!".
-                    child: provider.resendSecondsLeft > 0
-                        ? _resendCountdown(provider)
-                        : _sendAgain(provider),
+                    ),
                   ),
-                ),
-              ],
+                  MovezoAuthHeader(
+                    title: 'enter_otp'.tr(),
+                    // Only the last 4 digits are shown.
+                    subtitle: 'otp_sent_to'.tr(
+                      namedArgs: {'phone': PhoneNumberUtils.masked(_phone)},
+                    ),
+                    subtitleMaxLines: 2,
+                  ),
+                  const SizedBox(height: 16),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: List.generate(5, (index) {
+                      final focusNode = provider.otpFocusNodes[index];
+                      return AnimatedBuilder(
+                        animation: focusNode,
+                        builder: (context, child) {
+                          final hasFocus = focusNode.hasFocus;
+                          return AnimatedContainer(
+                            key: ValueKey('otp-box-$index'),
+                            duration: const Duration(milliseconds: 150),
+                            curve: Curves.easeOut,
+                            width: 50.8,
+                            height: 48,
+                            padding: const EdgeInsets.all(1),
+                            decoration: BoxDecoration(
+                              color: hasFocus ? null : colorborder,
+                              gradient: hasFocus ? primaryGradient : null,
+                              borderRadius: BorderRadius.circular(8),
+                              boxShadow: hasFocus
+                                  ? [
+                                      BoxShadow(
+                                        color: colorborder,
+                                        blurRadius: 0,
+                                        spreadRadius: 2,
+                                      ),
+                                    ]
+                                  : const [],
+                            ),
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                color: colorSurface,
+                                borderRadius: BorderRadius.circular(7),
+                              ),
+                              child: child,
+                            ),
+                          );
+                        },
+                        child: Center(
+                          // Backspace on an empty box moves back and clears
+                          // the previous digit (no text change fires then).
+                          child: Focus(
+                            canRequestFocus: false,
+                            skipTraversal: true,
+                            onKeyEvent: (_, event) {
+                              if (event is KeyDownEvent &&
+                                  event.logicalKey ==
+                                      LogicalKeyboardKey.backspace &&
+                                  index > 0 &&
+                                  provider.otpControllers[index].text.isEmpty) {
+                                provider.otpControllers[index - 1].clear();
+                                provider.otpFocusNodes[index - 1]
+                                    .requestFocus();
+                                return KeyEventResult.handled;
+                              }
+                              return KeyEventResult.ignored;
+                            },
+                            child: MovezoTextField(
+                              controller: provider.otpControllers[index],
+                              focusNode: focusNode,
+                              keyboardType: TextInputType.number,
+                              textInputAction: index == 4
+                                  ? TextInputAction.done
+                                  : TextInputAction.next,
+                              autofillHints: index == 0
+                                  ? const [AutofillHints.oneTimeCode]
+                                  : null,
+                              textAlign: TextAlign.center,
+                              textAlignVertical: TextAlignVertical.center,
+                              // Medium-size, regular-weight OTP digits.
+                              style: AppTextStyles.regular.copyWith(
+                                fontSize: 18,
+                                height: 1.2,
+                                color: colorregulartext,
+                              ),
+                              decoration: const InputDecoration(
+                                isCollapsed: true,
+                                border: InputBorder.none,
+                                enabledBorder: InputBorder.none,
+                                focusedBorder: InputBorder.none,
+                                disabledBorder: InputBorder.none,
+                                errorBorder: InputBorder.none,
+                                focusedErrorBorder: InputBorder.none,
+                                contentPadding: EdgeInsets.zero,
+                              ),
+                              inputFormatters: [
+                                LengthLimitingTextInputFormatter(1),
+                                FilteringTextInputFormatter.digitsOnly,
+                              ],
+                              onChanged: (value) {
+                                if (value.isNotEmpty && index < 4) {
+                                  FocusScope.of(context).requestFocus(
+                                    provider.otpFocusNodes[index + 1],
+                                  );
+                                } else if (value.isEmpty && index > 0) {
+                                  FocusScope.of(context).requestFocus(
+                                    provider.otpFocusNodes[index - 1],
+                                  );
+                                }
+                                if (_showError) {
+                                  setState(() => _showError = false);
+                                }
+                              },
+                            ),
+                          ),
+                        ),
+                      );
+                    }),
+                  ),
+                  const SizedBox(height: 16),
+                  MovezoPrimaryButton(
+                    label: provider.isLoading
+                        ? 'please_wait'.tr()
+                        : 'verify_otp'.tr(),
+                    onPressed: provider.isLoading ? null : _verifyOtp,
+                    height: 45,
+                  ),
+                  const SizedBox(height: 16),
+                  Center(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      // 30 seconds of "Resend OTP in 00:30", then the prompt
+                      // with "Send Again!".
+                      child: provider.resendSecondsLeft > 0
+                          ? _resendCountdown(provider)
+                          : _sendAgain(provider),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

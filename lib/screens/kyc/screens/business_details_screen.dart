@@ -70,7 +70,6 @@ class _BusinessDetailsScreenState extends State<BusinessDetailsScreen> {
         icon: Icons.hourglass_top_rounded,
         iconColor: colorsecondary,
         title: 'kyc_review_wait_title',
-        message: 'kyc_review_wait_body',
         buttonLabel: 'kyc_review_wait_button',
       );
       if (!context.mounted) return;

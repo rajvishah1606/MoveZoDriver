@@ -55,6 +55,13 @@ class CommonImages {
 
   /// Vehicle list photos: 2 wheelers, and 3 wheelers / trucks.
   static const scooter = "$assets/scooter.png";
+  static const bike = "$assets/bike.png";
+
+  /// DA-15: the partner on the "request closed" popups.
+  static const partnerJobTaken = "$assets/Partner_Job_taken_sad.png";
+  static const partnerTimesUp = "$assets/Partner_Time’s_up.png";
+  static const partnerCustomerCancelled =
+      "$assets/Partner_Customer_cancelled.png";
   static const truck = "$assets/truck.png";
   static const User_Hands = "$assets/User_Hands.png";
   static const Weigher = "$assets/Weigher.png";

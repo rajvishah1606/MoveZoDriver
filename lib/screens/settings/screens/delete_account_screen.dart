@@ -7,6 +7,7 @@ import '../../../core/constants/common_font.dart';
 import '../../../core/services/api_service.dart';
 import '../../../core/widgets/app_localized_text.dart';
 import '../data/settings_api.dart';
+import '../../../core/widgets/movezo_dialog.dart';
 
 /// DP-24: request account deletion (app-store and DPDP requirement). The
 /// request goes to the team for review; an open one is shown instead of the
@@ -65,24 +66,19 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
       setState(() => _error = 'delete_account_confirm_required');
       return;
     }
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: AppLocalizedText('delete_account_confirm_title'.tr()),
-        content: AppLocalizedText('delete_account_confirm_body'.tr()),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: AppLocalizedText('cancel'.tr()),
-          ),
-          TextButton(
-            key: const ValueKey('delete-account-confirm'),
-            onPressed: () => Navigator.pop(dialogContext, true),
-            style: TextButton.styleFrom(foregroundColor: Colors.red.shade700),
-            child: AppLocalizedText('delete_account_submit'.tr()),
-          ),
-        ],
-      ),
+    final confirmed = await showMovezoDialog<bool>(
+      context,
+      title: 'delete_account_confirm_title'.tr(),
+      message: 'delete_account_confirm_body'.tr(),
+      actions: [
+        MovezoDialogAction(label: 'cancel'.tr(), value: false),
+        MovezoDialogAction(
+          key: const ValueKey('delete-account-confirm'),
+          label: 'delete_account_submit'.tr(),
+          value: true,
+          primary: true,
+        ),
+      ],
     );
     if (confirmed != true || !mounted) return;
     setState(() {

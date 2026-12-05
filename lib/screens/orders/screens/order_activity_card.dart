@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:easy_localization/easy_localization.dart';
 import 'package:movezodriver/core/widgets/app_localized_text.dart';
 import 'package:flutter/material.dart';
@@ -36,7 +38,15 @@ class OrderActivityCard extends StatelessWidget {
     this.earnings,
     this.cancelled = false,
     this.addressLines = 2,
+    this.countdownTo,
+    this.onCountdownEnd,
   });
+
+  /// Upcoming jobs: the scheduled start to count down to.
+  final DateTime? countdownTo;
+
+  /// Called once when the countdown reaches zero.
+  final VoidCallback? onCountdownEnd;
 
   /// Lines for each of the pickup and drop addresses.
   final int addressLines;
@@ -93,6 +103,10 @@ class OrderActivityCard extends StatelessWidget {
               status: status,
               cancelled: cancelled,
             ),
+            if (countdownTo != null) ...[
+              const OrderCardDivider(),
+              OrderCountdown(target: countdownTo!, onEnd: onCountdownEnd),
+            ],
             const OrderCardDivider(),
             Row(
               children: [
@@ -353,6 +367,104 @@ class OrderCardHeader extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    ],
+  );
+}
+
+/// "Starts in 02:14:05", counting down to [target]. It is computed from the
+/// wall clock on every tick (and on resume), so it stays accurate after the
+/// app is closed and reopened.
+class OrderCountdown extends StatefulWidget {
+  const OrderCountdown({super.key, required this.target, this.onEnd});
+
+  final DateTime target;
+  final VoidCallback? onEnd;
+
+  @override
+  State<OrderCountdown> createState() => _OrderCountdownState();
+}
+
+class _OrderCountdownState extends State<OrderCountdown>
+    with WidgetsBindingObserver {
+  Timer? _timer;
+  bool _ended = false;
+
+  Duration get _left {
+    final left = widget.target.difference(DateTime.now());
+    return left.isNegative ? Duration.zero : left;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
+    WidgetsBinding.instance.addPostFrameCallback((_) => _tick(rebuild: false));
+  }
+
+  void _tick({bool rebuild = true}) {
+    if (!mounted) return;
+    if (_left == Duration.zero && !_ended) {
+      _ended = true;
+      _timer?.cancel();
+      widget.onEnd?.call();
+    }
+    if (rebuild) setState(() {});
+  }
+
+  @override
+  void didUpdateWidget(OrderCountdown old) {
+    super.didUpdateWidget(old);
+    if (old.target != widget.target) {
+      _ended = false;
+      _timer?.cancel();
+      _timer = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _tick();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  String _format(Duration d) {
+    String two(int n) => n.toString().padLeft(2, '0');
+    final days = d.inDays;
+    final clock =
+        '${two(d.inHours % 24)}:${two(d.inMinutes % 60)}:${two(d.inSeconds % 60)}';
+    return days > 0 ? '${days}d $clock' : clock;
+  }
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      Icon(Icons.timer_outlined, size: 15, color: orderBlue),
+      const SizedBox(width: 6),
+      Expanded(
+        child: AppLocalizedText(
+          'orders_starts_in'.tr(),
+          style: TextStyle(
+            fontSize: Fonts.sizeRegular,
+            color: colorRegularSubText,
+          ),
+        ),
+      ),
+      AppLocalizedText(
+        _format(_left),
+        translate: false,
+        style: TextStyle(
+          fontSize: Fonts.sizeBold,
+          fontWeight: FontWeight.w700,
+          color: orderBlue,
+        ),
       ),
     ],
   );

@@ -10,6 +10,9 @@ import '../../trip_module/screens/delivery_verification_screen.dart';
 import '../../trip_module/screens/pickup_direction_screen.dart';
 import '../../trip_module/screens/pickup_otp_screen.dart';
 import '../../trip_module/screens/receiver_verification_screen.dart';
+import '../../trip_module/models/scheduled_start.dart';
+import '../../trip_module/models/trip_offer_data.dart';
+import '../../trip_module/screens/scheduled_trip_ready_screen.dart';
 import '../models/driver_order.dart';
 
 /// The Payment screen of a delivered trip still waiting for "Received".
@@ -57,6 +60,12 @@ Future<Widget?> tripScreenFor(TripProvider trips, DriverOrder order) async {
   final status = order.rawStatus;
   final offerData = order.data;
   final tripId = order.tripId;
+  // A scheduled job not yet started opens only from 30 minutes before its
+  // pickup: until then it shows its details, not directions.
+  if (ScheduledStart.isWaiting(offerData) &&
+      !ScheduledStart.isOpen(TripOfferData(offerData).scheduledAt)) {
+    return ScheduledTripReadyScreen(tripId: tripId, offerData: offerData);
+  }
   final pickupOtp = DriverOrder.mapValue(offerData['pickupOtp']);
   final pickupOtpVerified =
       offerData['pickupOtpVerified'] == true || pickupOtp['verified'] == true;
@@ -95,8 +104,12 @@ Future<Widget?> tripScreenFor(TripProvider trips, DriverOrder order) async {
       status == 'at_stop' ||
       status == 'started' ||
       status == 'on_trip';
+  // A scheduled job still waiting to start has no progress to resume: an old
+  // saved stage must not open Live Tracking for it.
+  final waiting = ScheduledStart.isWaiting(offerData);
   final stage =
       !stillInTransit &&
+          !waiting &&
           savedStage != null &&
           savedStage.index > backendStage.index
       ? savedStage

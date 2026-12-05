@@ -693,6 +693,7 @@ class PushNotificationService {
             title: event.title,
             message: event.message,
             category: category,
+            event: event.name,
           ),
         );
         return;

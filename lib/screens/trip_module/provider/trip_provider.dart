@@ -1,3 +1,4 @@
+import '../../../core/services/scheduled_job_limit.dart';
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:image_picker/image_picker.dart';
@@ -10,6 +11,7 @@ import '../data/bid_repository.dart';
 import '../models/trip_detention.dart';
 import '../models/trip_offer_data.dart';
 import '../../../core/services/scheduled_job_reminders.dart';
+import '../models/scheduled_start.dart';
 import '../../driver/widgets/request_closed_overlay.dart';
 
 enum TripResumeStage {
@@ -38,6 +40,7 @@ class TripProvider extends ChangeNotifier {
     _loadingProofs.clear();
     _isLoading = false;
     _isLoadingOrders = false;
+    _ordersLoad = null;
     _isLoadingMoreOrders = false;
     _loadMoreFailed = false;
     _errorMessage = null;
@@ -50,7 +53,10 @@ class TripProvider extends ChangeNotifier {
     _deliveryOtpResendResult = {};
     _tripHistory = [];
     _upcomingOrders = [];
+    _startedPickups.clear();
     _activeOrders = [];
+    _nextTripId = null;
+    _nextTripData = null;
     _finishedOrders = [];
     _myBids = [];
     _historyPage.clear();
@@ -67,6 +73,7 @@ class TripProvider extends ChangeNotifier {
     _acceptClosedKind = null;
     _pickupArrivedAt.clear();
     _pickupOtpAttemptsLeft.clear();
+    _deliveryOtpAttemptsLeft.clear();
     _pickupOtpWrong = false;
     notifyListeners();
   }
@@ -101,13 +108,123 @@ class TripProvider extends ChangeNotifier {
   List<Map<String, dynamic>> _finishedOrders = [];
   List<DriverBid> _myBids = [];
 
-  /// Accepted scheduled jobs (loads/history?status=upcoming).
-  List<Map<String, dynamic>> get upcomingOrders =>
-      List.unmodifiable(_upcomingOrders);
+  /// Scheduled jobs the driver has started on this phone.
+  final Set<String> _startedPickups = {};
+
+  bool _isWaiting(Map<String, dynamic> data) =>
+      ScheduledStart.isWaiting(data, started: _startedPickups);
+
+  /// [_activeTrip], unless it is a scheduled job still waiting to start or
+  /// the next trip reserved behind the one in progress.
+  Map<String, dynamic>? get _liveTrip {
+    final trip = _activeTrip;
+    return trip == null || _isWaiting(trip) || isNextTrip(trip) ? null : trip;
+  }
+
+  // --- Next trip: accepted while another trip is in progress ------------
+
+  /// The trip reserved to start once the current one is delivered and its
+  /// payment received, and what was known of it when it was accepted.
+  String? _nextTripId;
+  Map<String, dynamic>? _nextTripData;
+
+  /// Whether [data] is the reserved next trip.
+  bool isNextTrip(Map<String, dynamic> data) =>
+      _nextTripId != null && _idOf(data) == _nextTripId;
+
+  /// The reserved next trip, from the freshest list that has it.
+  Map<String, dynamic>? get nextTrip {
+    final id = _nextTripId;
+    if (id == null) return null;
+    for (final data in [..._upcomingOrders, ..._activeOrders]) {
+      if (_idOf(data) == id) {
+        return TripOfferData.mergeData(_nextTripData ?? const {}, data);
+      }
+    }
+    return _nextTripData;
+  }
+
+  /// Reserves [tripId], just accepted while another trip is in progress. It
+  /// shows as the Next Upcoming Trip and does not start by itself until the
+  /// current trip is done.
+  Future<void> reserveNextTrip(
+    String tripId,
+    Map<String, dynamic> offerData,
+  ) async {
+    if (tripId.isEmpty) return;
+    _nextTripId = tripId;
+    _nextTripData = {...offerData, 'tripId': tripId};
+    await AppPreferences.setNextTripId(tripId);
+    notifyListeners();
+  }
+
+  Future<void> _loadNextTripId() async {
+    _nextTripId ??= await AppPreferences.getNextTripId();
+  }
+
+  /// The reserved trip left the lists as delivered or cancelled: it is no
+  /// longer next, and the server searches for a new one.
+  void _dropNextTripIfGone() {
+    final id = _nextTripId;
+    if (id == null) return;
+    final gone = _finishedOrders.any((data) => _idOf(data) == id);
+    if (!gone) return;
+    _nextTripId = null;
+    _nextTripData = null;
+    unawaited(AppPreferences.setNextTripId(null));
+  }
+
+  /// Starts the reserved trip: it is the live trip from here, and the
+  /// customer is told the driver is on the way. Returns its data for the
+  /// Direction to Pick-up screen, or null when there is none to start (or a
+  /// scheduled one not yet in its start window).
+  Future<Map<String, dynamic>?> startNextTrip() async {
+    await _loadNextTripId();
+    final data = nextTrip;
+    final id = _nextTripId;
+    if (data == null || id == null) return null;
+    if (ScheduledStart.isWaiting(data) &&
+        !ScheduledStart.isOpen(TripOfferData(data).scheduledAt)) {
+      return null;
+    }
+    _nextTripId = null;
+    _nextTripData = null;
+    _activeTrip = data;
+    _startedPickups.add(id);
+    await AppPreferences.setNextTripId(null);
+    notifyListeners();
+    try {
+      await _apiService.post(ApiEndpoints.tripStatus(id), {
+        'status': 'arriving',
+      }, requiresAuth: true);
+    } catch (error) {
+      debugPrint('[Next trip] start not sent: $error');
+    }
+    await saveResumeStage(id, TripResumeStage.pickupDirection);
+    unawaited(loadOrders());
+    return data;
+  }
+
+  static String? _idOf(Map<String, dynamic> data) =>
+      (data['tripId'] ?? data['id'])?.toString();
+
+  /// Accepted scheduled jobs: loads/history?status=upcoming, and any the
+  /// server already lists as active that are still waiting to start.
+  List<Map<String, dynamic>> get upcomingOrders {
+    final ids = _upcomingOrders.map(_idOf).toSet();
+    return List.unmodifiable([
+      ..._upcomingOrders,
+      for (final data in [?_activeTrip, ..._activeOrders])
+        if (_isWaiting(data) && ids.add(_idOf(data))) data,
+      // The trip reserved behind the one in progress.
+      if (_nextTripId != null && ids.add(_nextTripId)) ?nextTrip,
+    ]);
+  }
 
   /// Live jobs (loads/history?status=active), besides [activeTrip].
-  List<Map<String, dynamic>> get activeOrders =>
-      List.unmodifiable(_activeOrders);
+  List<Map<String, dynamic>> get activeOrders => List.unmodifiable(
+    _activeOrders.where((data) => !_isWaiting(data) && !isNextTrip(data)),
+  );
 
   /// Delivered or cancelled jobs (loads/history?status=history).
   List<Map<String, dynamic>> get finishedOrders =>
@@ -125,7 +242,7 @@ class TripProvider extends ChangeNotifier {
   /// The active trip's id while it is still in progress (not completed or
   /// cancelled): the trip whose GPS the driver app keeps posting.
   String? get trackableTripId {
-    final trip = _activeTrip;
+    final trip = _liveTrip;
     if (trip == null) return null;
     final id = (trip['tripId'] ?? trip['id'])?.toString();
     final status = (trip['status'] ?? trip['tripStatus'] ?? '')
@@ -146,7 +263,7 @@ class TripProvider extends ChangeNotifier {
   /// The stop the driver is heading to now: the pickup until the goods are
   /// picked up, then the drop. Used for the tracking feed's `etaMinutes`.
   TripGeoPoint? get trackableDestination {
-    final trip = _activeTrip;
+    final trip = _liveTrip;
     if (trip == null || trackableTripId == null) return null;
     final offer = TripOfferData(trip);
     final status = (trip['status'] ?? trip['tripStatus'] ?? '')
@@ -168,9 +285,11 @@ class TripProvider extends ChangeNotifier {
     return beforePickup.contains(status) ? offer.pickupPoint : offer.dropPoint;
   }
 
-  Map<String, dynamic>? get activeTrip => _activeTrip == null
-      ? null
-      : Map<String, dynamic>.unmodifiable(_activeTrip!);
+  Map<String, dynamic>? get activeTrip {
+    final trip = _liveTrip;
+    return trip == null ? null : Map<String, dynamic>.unmodifiable(trip);
+  }
+
   Map<String, dynamic> get epodResult =>
       Map<String, dynamic>.unmodifiable(_epodResult);
   Map<String, dynamic> get completionResult =>
@@ -321,7 +440,7 @@ class TripProvider extends ChangeNotifier {
     _loadMoreFailed = false;
     notifyListeners();
     final generation = _ordersGeneration;
-    final activeId = (_activeTrip?['tripId'] ?? _activeTrip?['id'])?.toString();
+    final activeId = _liveTrip == null ? null : _idOf(_liveTrip!);
     for (final status in waiting) {
       try {
         final next = (_historyPage[status] ?? 1) + 1;
@@ -354,8 +473,23 @@ class TripProvider extends ChangeNotifier {
     hasMore ? _historyHasMore.add(status) : _historyHasMore.remove(status);
   }
 
-  Future<void> loadOrders() async {
-    if (_isLoadingOrders) return;
+  /// The full reload under way, if any.
+  Future<void>? _ordersLoad;
+
+  /// Reloads the orders. A call made while a reload is running waits for it,
+  /// so its caller never reads the lists before they have arrived.
+  Future<void> loadOrders() {
+    final running = _ordersLoad;
+    if (running != null) return running;
+    final load = _reloadOrders();
+    _ordersLoad = load;
+    return load.whenComplete(() {
+      if (identical(_ordersLoad, load)) _ordersLoad = null;
+    });
+  }
+
+  Future<void> _reloadOrders() async {
+    await _loadNextTripId();
     _isLoadingOrders = true;
     _ordersErrorMessage = null;
     _loadMoreFailed = false;
@@ -368,10 +502,7 @@ class TripProvider extends ChangeNotifier {
       final response = await _activeTripResponse();
       _activeTrip = _activeTripFrom(response);
     } on ApiException catch (error) {
-      final message = error.message.toLowerCase();
-      if (error.statusCode == 404 ||
-          message.contains('no active trip') ||
-          message.contains('no current trip')) {
+      if (_isNoActiveTrip(error)) {
         _activeTrip = null;
       } else {
         activeError = error.message;
@@ -381,19 +512,14 @@ class TripProvider extends ChangeNotifier {
       activeError = _activeTripErrorMessage(error);
       debugPrint('Unable to load active trip: $error\n$stackTrace');
     }
+    await _loadStartedPickups();
     // Upcoming, active and finished jobs and open bids load together; one
     // failing leaves the others.
-    final activeId = (_activeTrip?['tripId'] ?? _activeTrip?['id'])?.toString();
     Future<List<Map<String, dynamic>>?> history(String status) async {
       try {
         final page = await _loadHistory(status);
         _rememberPage(status, 1, page.hasMore);
-        return page.items
-            .where(
-              (item) =>
-                  activeId == null || item['tripId']?.toString() != activeId,
-            )
-            .toList();
+        return page.items;
       } catch (error) {
         activeError ??= error is ApiException
             ? error.message
@@ -409,13 +535,37 @@ class TripProvider extends ChangeNotifier {
     ]);
     // Logged out while loading: these are the old account's jobs.
     if (session != AppPreferences.sessionEnded.value) return _reset();
-    _upcomingOrders = results[0] ?? _upcomingOrders;
+    _takeScheduleFrom(results[0]);
+    // The live trip is listed once, not again among the history lists.
+    final liveId = _liveTrip == null ? null : _idOf(_liveTrip!);
+    List<Map<String, dynamic>>? others(List<Map<String, dynamic>>? items) =>
+        items
+            ?.where(
+              (item) => liveId == null || item['tripId']?.toString() != liveId,
+            )
+            .toList();
+    _upcomingOrders = others(results[0]) ?? _upcomingOrders;
     // DA-20: T-30 / T-10 reminders for the accepted scheduled jobs.
     if (results[0] != null) {
-      unawaited(ScheduledJobReminders.schedule(_upcomingOrders));
+      unawaited(ScheduledJobReminders.schedule(upcomingOrders));
     }
-    _activeOrders = results[1] ?? _activeOrders;
-    _finishedOrders = results[2] ?? _finishedOrders;
+    // An active row may not say it is scheduled (type, scheduledAt): its
+    // Upcoming record does, so a job not yet started is not taken as live.
+    final scheduled = {
+      for (final row in results[0] ?? const <Map<String, dynamic>>[])
+        if (_idOf(row) case final id?) id: row,
+    };
+    _activeOrders =
+        others(results[1])
+            ?.map(
+              (row) => scheduled[_idOf(row)] == null
+                  ? row
+                  : TripOfferData.mergeData(scheduled[_idOf(row)]!, row),
+            )
+            .toList() ??
+        _activeOrders;
+    _finishedOrders = others(results[2]) ?? _finishedOrders;
+    _dropNextTripIfGone();
     _tripHistory = [..._upcomingOrders, ..._activeOrders, ..._finishedOrders];
     try {
       _myBids = await bids.myBids();
@@ -428,24 +578,83 @@ class TripProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  static bool _isNoActiveTrip(ApiException error) {
+    final message = error.message.toLowerCase();
+    return error.statusCode == 404 ||
+        message.contains('no active trip') ||
+        message.contains('no current trip');
+  }
+
   /// Only what is needed to continue a job at app start: the active trip,
   /// else the active loads. Much quicker than [loadOrders].
-  Future<void> loadLiveTrip() async {
+  Future<void> loadLiveTrip() => checkLiveTrip();
+
+  /// [loadLiveTrip], saying whether the server answered: false means a job in
+  /// progress cannot be ruled out.
+  Future<bool> checkLiveTrip() async {
     final session = AppPreferences.sessionEnded.value;
+    var answered = true;
     try {
       _activeTrip = _activeTripFrom(await _activeTripResponse());
+    } on ApiException catch (error) {
+      if (_isNoActiveTrip(error)) {
+        _activeTrip = null;
+      } else {
+        answered = false;
+      }
     } catch (error) {
+      answered = false;
       debugPrint('Unable to load the active trip at start: $error');
     }
-    if (_activeTrip == null) {
+    await _loadStartedPickups();
+    await _checkSchedule();
+    if (_liveTrip == null) {
       try {
         _activeOrders = (await _loadHistory('active')).items;
       } catch (error) {
+        answered = false;
         debugPrint('Unable to load active jobs at start: $error');
       }
     }
-    if (session != AppPreferences.sessionEnded.value) return _reset();
+    if (session != AppPreferences.sessionEnded.value) {
+      _reset();
+      return false;
+    }
     notifyListeners();
+    // A trip that was found is known, whatever else failed.
+    return answered || _liveTrip != null;
+  }
+
+  Future<void> _loadStartedPickups() async {
+    try {
+      _startedPickups.addAll(await ScheduledJobReminders.startedTrips());
+    } catch (error) {
+      debugPrint('[Scheduled] started jobs not read: $error');
+    }
+  }
+
+  /// The active trip's reply may not say it was scheduled: its record in
+  /// [upcoming] does.
+  void _takeScheduleFrom(List<Map<String, dynamic>>? upcoming) {
+    final trip = _activeTrip;
+    if (trip == null || upcoming == null) return;
+    for (final record in upcoming) {
+      if (record['tripId']?.toString() != _idOf(trip)) continue;
+      final merged = TripOfferData.mergeData(record, trip);
+      if (_isWaiting(merged)) _activeTrip = merged;
+      return;
+    }
+  }
+
+  /// At app start: looks an unstarted active trip up in Upcoming.
+  Future<void> _checkSchedule() async {
+    final trip = _activeTrip;
+    if (trip == null || TripOfferData(trip).scheduledAt != null) return;
+    try {
+      _takeScheduleFrom((await _loadHistory('upcoming')).items);
+    } catch (error) {
+      debugPrint('[Scheduled] upcoming not checked at start: $error');
+    }
   }
 
   /// One page of loads/history for [status] (upcoming, active, history).
@@ -636,13 +845,26 @@ class TripProvider extends ChangeNotifier {
   Future<void> startForPickup(
     String tripId,
     DateTime? pickupAt, {
+    DateTime? headOut,
     DateTime? now,
   }) async {
     if (tripId.isEmpty || pickupAt == null) return;
     final current = now ?? DateTime.now();
     final today = DateTime(current.year, current.month, current.day);
     // Opening directions days ahead must not tell the customer anything.
-    if (!pickupAt.isBefore(today.add(const Duration(days: 1)))) return;
+    final open = ScheduledStart.isOpen(
+      pickupAt,
+      headOut: headOut,
+      now: current,
+    );
+    if (!open && !pickupAt.isBefore(today.add(const Duration(days: 1)))) {
+      return;
+    }
+    // From here it is the live trip.
+    if (open) {
+      _startedPickups.add(tripId);
+      notifyListeners();
+    }
     try {
       await _apiService.post(ApiEndpoints.tripStatus(tripId), {
         'status': 'arriving',
@@ -672,6 +894,10 @@ class TripProvider extends ChangeNotifier {
         normalized == 'reached_destination' ||
         normalized == 'at_drop' ||
         normalized == 'arrived_at_drop') {
+      // The server may not send when the driver arrived: keep it here.
+      final now = DateTime.now();
+      _dropArrivedAt[tripId] = now;
+      await AppPreferences.setTripDropArrivedAt(tripId, now);
       await saveResumeStage(tripId, TripResumeStage.receiverVerification);
     }
   });
@@ -891,10 +1117,33 @@ class TripProvider extends ChangeNotifier {
     required String tripId,
     required String deliveryOtp,
   }) => _run(() async {
-    final response = await _apiService.post(ApiEndpoints.tripEpodOtp(tripId), {
-      'deliveryOtp': deliveryOtp,
-    }, requiresAuth: true);
+    if (isDeliveryOtpLocked(tripId)) {
+      throw ApiException(statusCode: 429, message: 'delivery_otp_locked');
+    }
+    Future<void> used([int? serverLeft]) async {
+      final left =
+          serverLeft ?? (deliveryOtpAttemptsLeft(tripId) - 1).clamp(0, 99);
+      _deliveryOtpAttemptsLeft[tripId] = left;
+      await AppPreferences.setTripOtpAttempts(tripId, 'delivery', left);
+    }
+
+    final dynamic response;
+    try {
+      response = await _apiService.post(ApiEndpoints.tripEpodOtp(tripId), {
+        'deliveryOtp': deliveryOtp,
+      }, requiresAuth: true);
+    } on ApiException catch (error) {
+      if (_lockCodes.contains(error.errorCode) || error.statusCode == 429) {
+        await used(0);
+        throw ApiException(statusCode: 429, message: 'delivery_otp_locked');
+      }
+      if (const {400, 409, 422}.contains(error.statusCode)) await used();
+      rethrow;
+    }
+    if (response is Map && response['status'] == false) await used();
     _checkOtpResponse(response);
+    _deliveryOtpAttemptsLeft.remove(tripId);
+    await AppPreferences.setTripOtpAttempts(tripId, 'delivery', null);
   });
 
   Future<bool> completeTrip(String tripId) => _run(() async {
@@ -1102,11 +1351,28 @@ class TripProvider extends ChangeNotifier {
   RequestClosedKind? _acceptClosedKind;
   RequestClosedKind? get acceptClosedKind => _acceptClosedKind;
 
+  /// What the last accept reply said the booking is: true for scheduled,
+  /// false for instant/ftl, null when the reply names no type.
+  bool? _acceptedScheduled;
+  bool? get acceptedScheduled => _acceptedScheduled;
+
+  /// Whether another scheduled job may be accepted: a completed or
+  /// cancelled one has left [upcomingOrders], which frees its slot.
+  bool get canAcceptScheduled =>
+      !ScheduledJobLimit.isReached(upcomingOrders.length);
+
   Future<bool> acceptLoad({
     required String loadId,
     required String vehicleId,
+    bool scheduled = false,
   }) async {
     _acceptClosedKind = null;
+    _acceptedScheduled = null;
+    if (scheduled && !canAcceptScheduled) {
+      _errorMessage = ScheduledJobLimit.message();
+      notifyListeners();
+      return false;
+    }
     return _run(() async {
       final dynamic response;
       try {
@@ -1114,6 +1380,16 @@ class TripProvider extends ChangeNotifier {
           'vehicleId': int.tryParse(vehicleId) ?? vehicleId,
         }, requiresAuth: true);
       } on ApiException catch (error) {
+        if (ScheduledJobLimit.isLimitError(
+          errorCode: error.errorCode,
+          message: error.message,
+        )) {
+          // The server's count is the one that counts.
+          throw ApiException(
+            statusCode: error.statusCode,
+            message: ScheduledJobLimit.message(),
+          );
+        }
         _acceptClosedKind = RequestClosedKind.fromApiError(
           statusCode: error.statusCode,
           errorCode: error.errorCode,
@@ -1126,7 +1402,16 @@ class TripProvider extends ChangeNotifier {
       if (_tripId == null || _tripId!.isEmpty) {
         throw ApiException(statusCode: 0, message: 'Trip ID is missing');
       }
-      await saveResumeStage(_tripId!, TripResumeStage.pickupDirection);
+      // The reply's own type decides; it also carries scheduledAt.
+      final reply = TripOfferData(data);
+      final type = data['type']?.toString().trim();
+      if (type != null && type.isNotEmpty && type != 'standalone') {
+        _acceptedScheduled = reply.isScheduled;
+      }
+      // A scheduled job waits in Upcoming: nothing to resume into.
+      if (_acceptedScheduled != true) {
+        await saveResumeStage(_tripId!, TripResumeStage.pickupDirection);
+      }
     });
   }
 
@@ -1142,6 +1427,20 @@ class TripProvider extends ChangeNotifier {
   });
 
   final Map<String, DateTime> _pickupArrivedAt = {};
+  final Map<String, DateTime> _dropArrivedAt = {};
+
+  /// When the driver marked arrival at [tripId]'s drop (this session, or
+  /// after [loadDropArrivedAt]).
+  DateTime? dropArrivedAt(String tripId) => _dropArrivedAt[tripId];
+
+  /// Reads the saved drop arrival time (e.g. after the app was reopened).
+  Future<void> loadDropArrivedAt(String tripId) async {
+    if (_dropArrivedAt.containsKey(tripId)) return;
+    final saved = await AppPreferences.getTripDropArrivedAt(tripId);
+    if (saved == null) return;
+    _dropArrivedAt[tripId] = saved;
+    notifyListeners();
+  }
 
   /// When the driver marked arrival at [tripId]'s pickup (this session, or
   /// after [loadPickupArrivedAt]).
@@ -1216,6 +1515,7 @@ class TripProvider extends ChangeNotifier {
       } on ApiException catch (error) {
         if (_lockCodes.contains(error.errorCode) || error.statusCode == 429) {
           _pickupOtpAttemptsLeft[tripId] = 0;
+          unawaited(AppPreferences.setTripOtpAttempts(tripId, 'pickup', 0));
           throw ApiException(statusCode: 429, message: 'pickup_otp_locked');
         }
         // A rejected OTP; network, auth and server errors don't use up an
@@ -1241,15 +1541,42 @@ class TripProvider extends ChangeNotifier {
         throw ApiException(statusCode: 0, message: 'OTP verification failed');
       }
       _pickupOtpAttemptsLeft.remove(tripId);
+      await AppPreferences.setTripOtpAttempts(tripId, 'pickup', null);
       await saveResumeStage(tripId, TripResumeStage.loadingChecklist);
     });
   }
 
   void _wrongPickupOtp(String tripId, int? serverLeft) {
     _pickupOtpWrong = true;
-    _pickupOtpAttemptsLeft[tripId] =
-        serverLeft ?? (pickupOtpAttemptsLeft(tripId) - 1).clamp(0, 99);
+    final left = serverLeft ?? (pickupOtpAttemptsLeft(tripId) - 1).clamp(0, 99);
+    _pickupOtpAttemptsLeft[tripId] = left;
+    unawaited(AppPreferences.setTripOtpAttempts(tripId, 'pickup', left));
   }
+
+  /// Restores the attempts used before the app was closed, so a restart
+  /// cannot unlock a locked OTP. The server enforces the limit as well.
+  Future<void> loadOtpAttempts(String tripId) async {
+    final pickup = await AppPreferences.getTripOtpAttempts(tripId, 'pickup');
+    final delivery = await AppPreferences.getTripOtpAttempts(
+      tripId,
+      'delivery',
+    );
+    if (pickup != null) {
+      final current = _pickupOtpAttemptsLeft[tripId];
+      _pickupOtpAttemptsLeft[tripId] = current == null || pickup < current
+          ? pickup
+          : current;
+    }
+    if (delivery != null) _deliveryOtpAttemptsLeft[tripId] = delivery;
+    notifyListeners();
+  }
+
+  /// Delivery OTP: the same 3-attempt limit as the pickup OTP.
+  final Map<String, int> _deliveryOtpAttemptsLeft = {};
+  int deliveryOtpAttemptsLeft(String tripId) =>
+      _deliveryOtpAttemptsLeft[tripId] ?? pickupOtpMaxAttempts;
+  bool isDeliveryOtpLocked(String tripId) =>
+      deliveryOtpAttemptsLeft(tripId) <= 0;
 
   /// Fresh server state, not a saved resume stage or a client-supplied offer.
   /// Support must publish an authoritative verification result before this opens.
@@ -1280,6 +1607,9 @@ class TripProvider extends ChangeNotifier {
     _deliveryOtpResendResult = response is Map
         ? Map<String, dynamic>.from(response)
         : {};
+    // A new OTP from the server: a fresh set of attempts.
+    _deliveryOtpAttemptsLeft.remove(tripId);
+    await AppPreferences.setTripOtpAttempts(tripId, 'delivery', null);
   });
 
   void _checkOtpResponse(dynamic response) {
@@ -1305,6 +1635,7 @@ class TripProvider extends ChangeNotifier {
     }
     // A new OTP: a fresh set of attempts.
     _pickupOtpAttemptsLeft.remove(tripId);
+    await AppPreferences.setTripOtpAttempts(tripId, 'pickup', null);
     _pickupOtpWrong = false;
   });
 

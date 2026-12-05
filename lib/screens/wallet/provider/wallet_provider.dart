@@ -197,6 +197,12 @@ class WalletProvider extends ChangeNotifier {
   Future<WalletActionResult> withdraw(num amount, PayoutDestination to) =>
       _submit(() => _repository.withdraw(amount, to));
 
-  Future<WalletActionResult> payDues(num amount, PaymentMethodKind method) =>
-      _submit(() => _repository.payDues(amount, method));
+  Future<WalletActionResult> payDues(
+    num amount,
+    PaymentMethodKind method, {
+    String? contact,
+    String? email,
+  }) => _submit(
+    () => _repository.payDues(amount, method, contact: contact, email: email),
+  );
 }

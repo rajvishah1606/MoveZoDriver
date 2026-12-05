@@ -1,7 +1,9 @@
 part of 'trip_components.dart';
 
 /// DA-14: the driver can set their own reminder before a scheduled pickup.
-class TripReminderCard extends StatelessWidget {
+/// "Make Reminder of Trip / Add Now"; once set, "Reminder set ✓ 1:45 PM /
+/// Edit".
+class TripReminderCard extends StatefulWidget {
   const TripReminderCard({
     super.key,
     required this.scheduleLabel,
@@ -16,66 +18,185 @@ class TripReminderCard extends StatelessWidget {
   final DateTime? pickupAt;
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-    decoration: BoxDecoration(
-      color: colorSurface,
-      borderRadius: BorderRadius.circular(10),
-      border: Border.all(color: colorAppBarButtonBorder),
-    ),
-    child: Row(
-      children: [
-        AppIcon(CommonImages.Clock_Circle, color: colorsecondary, size: 20),
-        const SizedBox(width: 9),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              AppLocalizedText(
-                'Trip reminder',
-                style: TextStyle(
-                  fontFamily: Fonts.satoshiBold,
-                  color: colorregulartext,
-                  fontSize: Fonts.sizeRegular,
-                ),
-              ),
-              AppLocalizedText(
-                scheduleLabel,
-                style: TextStyle(
-                  fontFamily: Fonts.satoshiRegular,
-                  color: colorRegularSubText,
-                  fontSize: Fonts.sizeRegular,
-                ),
-              ),
-            ],
-          ),
-        ),
-        if (pickupAt?.isAfter(DateTime.now()) ?? false)
-          InkWell(
-            key: const ValueKey('trip-reminder-add'),
-            borderRadius: BorderRadius.circular(5),
-            onTap: () => showModalBottomSheet<void>(
-              context: context,
-              showDragHandle: true,
-              backgroundColor: colorSurface,
-              builder: (_) =>
-                  TripReminderSheet(tripId: tripId, pickupAt: pickupAt!),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(6),
-              child: AppLocalizedText(
-                'Add now',
-                style: TextStyle(
-                  fontFamily: Fonts.satoshiBold,
-                  color: colorsecondary,
-                  fontSize: Fonts.sizeRegular,
-                ),
-              ),
-            ),
-          ),
-      ],
+  State<TripReminderCard> createState() => _TripReminderCardState();
+}
+
+class _TripReminderCardState extends State<TripReminderCard> {
+  /// The reminder the driver set from here.
+  DateTime? _setAt;
+
+  Future<bool> _schedule(String tripId, DateTime at, DateTime pickup) async {
+    final set = await TripReminderSheet._schedule(tripId, at, pickup);
+    if (set && mounted) setState(() => _setAt = at);
+    return set;
+  }
+
+  void _open() => showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    backgroundColor: colorSurface,
+    builder: (_) => TripReminderSheet(
+      tripId: widget.tripId,
+      pickupAt: widget.pickupAt!,
+      schedule: _schedule,
     ),
   );
+
+  /// "30 min", "1 h" or "1 h 15 min".
+  static String _lead(Duration lead) {
+    final minutes = lead.inMinutes;
+    if (minutes < 60) return '$minutes min';
+    final hours = minutes ~/ 60;
+    return minutes % 60 == 0 ? '$hours h' : '$hours h ${minutes % 60} min';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final pickup = widget.pickupAt;
+    final ahead = pickup?.isAfter(DateTime.now()) ?? false;
+    final setAt = _setAt;
+    if (setAt != null && pickup != null) {
+      final green = themed(0xFF18AE00);
+      return Container(
+        key: const ValueKey('trip-reminder-set'),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          color: themed(0xFFE8F6EA),
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: themed(0xFFB9E3C0)),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  AppLocalizedText(
+                    'reminder_set_title'.tr(
+                      args: [TripOfferData.clockLabel(setAt)],
+                    ),
+                    translate: false,
+                    style: TextStyle(
+                      fontFamily: Fonts.satoshiBold,
+                      color: green,
+                      fontSize: Fonts.sizeRegular,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  AppLocalizedText(
+                    'reminder_set_body'.tr(
+                      args: [_lead(pickup.difference(setAt))],
+                    ),
+                    translate: false,
+                    style: TextStyle(
+                      fontFamily: Fonts.satoshiRegular,
+                      color: colorRegularSubText,
+                      fontSize: Fonts.sizeRegular - 1,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (ahead)
+              InkWell(
+                key: const ValueKey('trip-reminder-edit'),
+                borderRadius: BorderRadius.circular(5),
+                onTap: _open,
+                child: Padding(
+                  padding: const EdgeInsets.all(6),
+                  child: AppLocalizedText(
+                    'reminder_edit'.tr(),
+                    translate: false,
+                    style: TextStyle(
+                      fontFamily: Fonts.satoshiBold,
+                      color: colorsecondary,
+                      fontSize: Fonts.sizeRegular,
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      );
+    }
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: colorSurface,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              color: iconSurface,
+              shape: BoxShape.circle,
+            ),
+            child: Center(
+              child: AppIcon(
+                CommonImages.Clock_Circle,
+                color: colorsecondary,
+                size: 20,
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                AppLocalizedText(
+                  'reminder_card_title'.tr(),
+                  translate: false,
+                  style: TextStyle(
+                    fontFamily: Fonts.satoshiBold,
+                    color: colorregulartext,
+                    fontSize: Fonts.sizeRegular,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                AppLocalizedText(
+                  'reminder_card_body'.tr(),
+                  translate: false,
+                  style: TextStyle(
+                    fontFamily: Fonts.satoshiRegular,
+                    color: colorRegularSubText,
+                    fontSize: Fonts.sizeRegular - 1,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (ahead)
+            SizedBox(
+              height: 34,
+              child: FilledButton(
+                key: const ValueKey('trip-reminder-add'),
+                onPressed: _open,
+                style: FilledButton.styleFrom(
+                  backgroundColor: colorsecondary,
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(5),
+                  ),
+                ),
+                child: AppLocalizedText(
+                  'reminder_add_now'.tr(),
+                  translate: false,
+                  style: TextStyle(
+                    fontFamily: Fonts.satoshiBold,
+                    color: Colors.white,
+                    fontSize: Fonts.sizeRegular,
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
 }
 
 /// Reminder time chips: 30 min, 1 h or 2 h before the pickup, or a time of

@@ -10,6 +10,7 @@ import '../../../core/services/surepass_kyc_service.dart';
 import '../../../core/widgets/movezo_primary_button.dart';
 import '../screens/digilocker_sdk_screen.dart';
 import 'package:movezodriver/core/constants/common_font.dart';
+import '../../../core/widgets/movezo_dialog.dart';
 
 class SurepassKycPanel extends StatefulWidget {
   const SurepassKycPanel({
@@ -213,21 +214,17 @@ class _SurepassKycPanelState extends State<SurepassKycPanel> {
       throw const FormatException('Invalid XML');
     }
     if (!mounted) return;
-    await showDialog<void>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text('surepass_document'.tr()),
-        content: SizedBox(
-          width: double.maxFinite,
-          child: SingleChildScrollView(child: SelectableText(xml)),
+    await showMovezoDialog<void>(
+      context,
+      title: 'surepass_document'.tr(),
+      content: SingleChildScrollView(child: SelectableText(xml)),
+      actions: [
+        MovezoDialogAction(
+          label: 'surepass_close'.tr(),
+          value: null,
+          primary: true,
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text('surepass_close'.tr()),
-          ),
-        ],
-      ),
+      ],
     );
   });
 

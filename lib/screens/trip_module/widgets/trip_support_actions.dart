@@ -46,30 +46,26 @@ class TripSupportActions extends StatelessWidget {
   }
 
   Future<void> _sos(BuildContext context) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const AppLocalizedText('SOS'),
-        content: const AppLocalizedText('Call emergency services (112) now?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const AppLocalizedText('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: AppLocalizedText(
-              'Call Now',
-              style: TextStyle(color: themed(0xFFFF3F46)),
-            ),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true) return;
-    final launched = await launchUrl(Uri(scheme: 'tel', path: emergencyNumber));
-    if (!launched && context.mounted) {
-      _snack(context, 'SOS service unavailable');
+    final category = await showSosAlertSheet(context);
+    if (category == null || !context.mounted) return;
+    final id = tripId;
+    if (id == null || id.isEmpty) {
+      _snack(context, 'sos_unavailable'.tr());
+      return;
+    }
+    try {
+      final position = await Geolocator.getCurrentPosition().timeout(
+        const Duration(seconds: 10),
+      );
+      await ApiService().post(ApiEndpoints.tripSos(id), {
+        'category': category,
+        'latitude': position.latitude,
+        'longitude': position.longitude,
+      }, requiresAuth: true);
+      if (context.mounted) _snack(context, 'sos_sent'.tr());
+    } catch (error) {
+      debugPrint('[SOS] not sent: $error');
+      if (context.mounted) _snack(context, 'sos_failed'.tr());
     }
   }
 
@@ -149,22 +145,16 @@ class TripSupportActions extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => onCancelTap == null
-      ? !showProof
-            ? _row(context)
-            // Under way: no cancelling, but support can be called.
-            : Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _row(context),
-                  const SizedBox(height: 12),
-                  const CallSupportButton(),
-                ],
-              )
-      : Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _TripActionTile(
+  Widget build(BuildContext context) => _row(context);
+
+  Widget _row(BuildContext context) => IntrinsicHeight(
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // Before pickup: Cancel the Job and SOS share one row.
+        if (onCancelTap != null) ...[
+          Expanded(
+            child: _TripActionTile(
               key: const ValueKey('cancel-job-button'),
               iconData: Icons.close_rounded,
               color: themed(0xFFC62828),
@@ -173,19 +163,9 @@ class TripSupportActions extends StatelessWidget {
               subtitle: 'Before pickup',
               onTap: onCancelTap,
             ),
-            // Room between the two, so one isn't tapped for the other.
-            const SizedBox(height: sosGap),
-            _row(context),
-          ],
-        );
-
-  /// The space between Cancel and SOS.
-  static const sosGap = 28.0;
-
-  Widget _row(BuildContext context) => IntrinsicHeight(
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
+          ),
+          const SizedBox(width: 8),
+        ],
         if (onShareTap != null) ...[
           Expanded(
             child: _TripActionTile(

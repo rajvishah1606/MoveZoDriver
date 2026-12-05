@@ -13,6 +13,7 @@ import '../models/driver_bid.dart';
 import '../screens/order_route_addresses.dart';
 import 'package:movezodriver/core/widgets/app_icon.dart';
 import 'package:movezodriver/core/constants/common_images.dart';
+import '../../../core/widgets/movezo_dialog.dart';
 
 /// One of the driver's open bids: "Your bid ₹13,420 · Customer reviewing ·
 /// closes in 23 h", with Re-bid and Withdraw.
@@ -34,24 +35,19 @@ class BidCard extends StatelessWidget {
   }
 
   Future<void> _withdraw(BuildContext context) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: AppLocalizedText('bid_withdraw_title'.tr()),
-        content: AppLocalizedText('bid_withdraw_body'.tr()),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: AppLocalizedText('cancel'.tr()),
-          ),
-          TextButton(
-            key: const ValueKey('bid-withdraw-confirm'),
-            onPressed: () => Navigator.pop(dialogContext, true),
-            style: TextButton.styleFrom(foregroundColor: Colors.red.shade700),
-            child: AppLocalizedText('bid_withdraw'.tr()),
-          ),
-        ],
-      ),
+    final confirmed = await showMovezoDialog<bool>(
+      context,
+      title: 'bid_withdraw_title'.tr(),
+      message: 'bid_withdraw_body'.tr(),
+      actions: [
+        MovezoDialogAction(label: 'cancel'.tr(), value: false),
+        MovezoDialogAction(
+          key: const ValueKey('bid-withdraw-confirm'),
+          label: 'bid_withdraw'.tr(),
+          value: true,
+          primary: true,
+        ),
+      ],
     );
     if (confirmed != true || !context.mounted) return;
     final result = await context.read<TripProvider>().withdrawBid(bid);

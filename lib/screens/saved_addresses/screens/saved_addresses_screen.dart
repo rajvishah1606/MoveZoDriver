@@ -12,6 +12,7 @@ import '../../../core/widgets/responsive_body.dart';
 import '../models/saved_address.dart';
 import '../provider/saved_addresses_provider.dart';
 import '../widgets/address_form_sheet.dart';
+import '../../../core/widgets/movezo_dialog.dart';
 
 class SavedAddressesScreen extends StatefulWidget {
   const SavedAddressesScreen({super.key});
@@ -59,28 +60,14 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen> {
 
   Future<void> _delete(SavedAddress address) async {
     final provider = context.read<SavedAddressesProvider>();
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: AppLocalizedText('delete_address'.tr()),
-        content: AppLocalizedText('delete_address_confirmation'.tr()),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: AppLocalizedText('cancel'.tr()),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            style: FilledButton.styleFrom(
-              backgroundColor: Colors.red,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(DesignMetrics.buttonRadius),
-              ),
-            ),
-            child: AppLocalizedText('delete'.tr()),
-          ),
-        ],
-      ),
+    final confirmed = await showMovezoDialog<bool>(
+      context,
+      title: 'delete_address'.tr(),
+      message: 'delete_address_confirmation'.tr(),
+      actions: [
+        MovezoDialogAction(label: 'cancel'.tr(), value: false),
+        MovezoDialogAction(label: 'delete'.tr(), value: true, primary: true),
+      ],
     );
     if (confirmed != true || !mounted) return;
     final ok = await provider.delete(address.id);

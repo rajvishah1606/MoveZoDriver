@@ -151,7 +151,7 @@ class _EpodInvoiceScreenState extends State<EpodInvoiceScreen> {
               child: TextButton(
                 onPressed: () => Navigator.pushNamedAndRemoveUntil(
                   context,
-                  Routes.driverHome,
+                  Routes.driverWallet,
                   (route) => false,
                 ),
                 child: AppLocalizedText(

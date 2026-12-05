@@ -60,6 +60,28 @@ class ApiWalletRepository implements WalletRepository {
   static String _text(Map data, List<String> keys) =>
       _first(data, keys)?.toString().trim() ?? '';
 
+  /// A pickup or drop address of a ledger entry, flat (`pickupAddress`) or
+  /// nested (`pickup: {address}`, also under `reference` / `trip`); empty when
+  /// the server sends none.
+  static String _address(Map<String, dynamic> entry, String stop) {
+    for (final source in [
+      entry,
+      _map(entry['reference'] ?? entry['references']),
+      _map(entry['trip']),
+      _map(entry['load']),
+    ]) {
+      final flat = _text(source, ['${stop}Address', '${stop}_address']);
+      if (flat.isNotEmpty) return flat;
+      final nested = source['${stop}Location'] ?? source[stop];
+      if (nested is String && nested.trim().isNotEmpty) return nested.trim();
+      if (nested is Map) {
+        final text = _text(nested, ['address', 'formattedAddress', 'name']);
+        if (text.isNotEmpty) return text;
+      }
+    }
+    return '';
+  }
+
   /// Paise (a number, numeric string, or {paise|amount}) as an integer.
   static int _paise(Object? value) {
     if (value is Map) value = value['paise'] ?? value['amount'];
@@ -455,8 +477,8 @@ class ApiWalletRepository implements WalletRepository {
                 : t.title[0].toUpperCase() + t.title.substring(1),
             vehicle: '',
             orderId: t.shipmentId ?? t.id,
-            from: '',
-            to: '',
+            from: _address(entry, 'pickup'),
+            to: _address(entry, 'drop'),
             when: DateFormat('dd MMM yyyy, hh:mm a').format(t.at),
           ),
           fare: _rupees(entry, ['fareAmount', 'tripFareAmount']) ?? 0,
@@ -566,8 +588,10 @@ class ApiWalletRepository implements WalletRepository {
   @override
   Future<WalletActionResult> payDues(
     num amount,
-    PaymentMethodKind method,
-  ) async {
+    PaymentMethodKind method, {
+    String? contact,
+    String? email,
+  }) async {
     final intent = _map(
       _payload(
         await _api.post(ApiEndpoints.walletDuesPayIntent, {
@@ -601,6 +625,8 @@ class ApiWalletRepository implements WalletRepository {
             ? 'INR'
             : _text(order, ['currency']),
       ),
+      contact: contact,
+      email: email,
     );
     final verified = _map(
       _payload(

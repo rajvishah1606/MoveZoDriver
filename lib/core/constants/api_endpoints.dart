@@ -54,6 +54,10 @@ class ApiEndpoints {
   static const String publicTrackingPage = 'https://movezo.in/t';
   static const String registerDriverDevice = '$baseUrl/users/me/device';
 
+  /// PUT: Job Alerts / Offer Alerts / payout preferences.
+  static const String notificationPreferences =
+      '$baseUrl/notifications/preferences';
+
   /// GET: a page of the account's notifications.
   static String notifications({
     int page = 1,
@@ -202,6 +206,9 @@ class ApiEndpoints {
       '/home-shifting/accept';
   static String rejectLoad(String loadId) => '$baseUrl/loads/$loadId/reject';
   static String tripStatus(String tripId) => '$baseUrl/trips/$tripId/status';
+
+  /// Raises an SOS alert for the trip: category and current location.
+  static String tripSos(String tripId) => '$baseUrl/trips/$tripId/sos';
 
   /// Driver cancels an accepted trip (bodyless POST). Allowed while
   /// assigned / arriving_pickup, or at_pickup before the pickup OTP; the

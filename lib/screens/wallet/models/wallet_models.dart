@@ -206,6 +206,12 @@ class WalletSummary {
   num get netBalance => availableBalance <= 0 && outstanding > 0
       ? -outstanding
       : availableBalance;
+
+  /// The account is frozen once the balance reaches minus this much.
+  static const freezeLimit = 100;
+
+  /// Frozen: the dues must be paid before the driver can go online.
+  bool get isFrozen => netBalance <= -freezeLimit;
   final int points;
 
   /// Rupee value of [points].

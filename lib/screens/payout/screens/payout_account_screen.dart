@@ -14,6 +14,7 @@ import '../widgets/payout_change_otp_sheet.dart';
 import 'package:movezodriver/core/constants/common_font.dart';
 import 'package:movezodriver/core/widgets/app_icon.dart';
 import 'package:movezodriver/core/constants/common_images.dart';
+import '../../../core/widgets/movezo_dialog.dart';
 
 class PayoutAccountScreen extends StatefulWidget {
   const PayoutAccountScreen({super.key});
@@ -110,18 +111,13 @@ class _PayoutAccountScreenState extends State<PayoutAccountScreen> {
     if (provider.accounts.isEmpty) return true;
     if (await provider.isSettlementInProgress()) {
       if (!mounted) return false;
-      await showDialog<void>(
-        context: context,
-        builder: (dialogContext) => AlertDialog(
-          title: AppLocalizedText('payout_settlement_title'.tr()),
-          content: AppLocalizedText('payout_settlement_body'.tr()),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: AppLocalizedText('ok'.tr()),
-            ),
-          ],
-        ),
+      await showMovezoDialog<void>(
+        context,
+        title: 'payout_settlement_title'.tr(),
+        message: 'payout_settlement_body'.tr(),
+        actions: [
+          MovezoDialogAction(label: 'ok'.tr(), value: null, primary: true),
+        ],
       );
       return false;
     }

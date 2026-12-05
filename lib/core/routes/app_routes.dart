@@ -6,6 +6,7 @@ abstract class Routes {
   static const login = '/login';
   static const driverPayment = '/driver/payment';
   static const driverHome = '/driver/home';
+  static const driverWallet = '/driver/wallet';
   static const signup = '/signup';
   static const signupDetails = '/signup/details';
   static const otp = '/otp';

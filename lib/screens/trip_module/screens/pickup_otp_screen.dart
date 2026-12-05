@@ -1,4 +1,3 @@
-import '../widgets/cancel_job_sheet.dart';
 import 'package:movezodriver/core/widgets/app_localized_text.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
@@ -34,6 +33,7 @@ class _PickupOtpScreenState extends State<PickupOtpScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         context.read<TripProvider>().loadPickupArrivedAt(widget.tripId);
+        context.read<TripProvider>().loadOtpAttempts(widget.tripId);
       }
     });
   }
@@ -271,23 +271,6 @@ class _PickupOtpScreenState extends State<PickupOtpScreen> {
                       ),
                     ),
                   ),
-                  // Cancel the job (with its penalty shown first) stays
-                  // available after arriving, until the OTP is verified.
-                  if (!_verified) ...[
-                    const SizedBox(height: 16),
-                    TripSupportActions(
-                      tripId: widget.tripId,
-                      tripData: provider.dataForTrip(
-                        widget.tripId,
-                        widget.offerData,
-                      ),
-                      onCancelTap: () => CancelJobSheet.show(
-                        context,
-                        tripId: widget.tripId,
-                        offer: TripOfferData(widget.offerData),
-                      ),
-                    ),
-                  ],
                 ],
               ),
             ),

@@ -23,10 +23,6 @@ class _TripMapPanelState extends State<TripMapPanel>
   /// The phone's last known location is used only if this recent.
   static const _lastKnownMaxAge = Duration(minutes: 2);
 
-  /// In transit: the planned pickup → drop road, drawn faintly under the
-  /// driver's live line.
-  List<LatLng> _plannedRoute = const [];
-
   /// The whole line as last routed, and where it runs from / to.
   List<LatLng> _roadRoute = const [];
   LatLng? _routeFrom;
@@ -323,9 +319,6 @@ class _TripMapPanelState extends State<TripMapPanel>
     if (!mounted || requestVersion != _requestVersion) return;
     final driver = _driver;
     setState(() {
-      if (!fromDriver && !widget.navigateToPickup) {
-        _plannedRoute = result.points;
-      }
       _roadRoute = result.points;
       _routeFrom = from;
       _routeTo = to;
@@ -402,15 +395,16 @@ class _TripMapPanelState extends State<TripMapPanel>
 
   @override
   Widget build(BuildContext context) {
-    // The planned road, once the live line runs from the driver instead.
-    final planned = _routeFromDriver && !widget.navigateToPickup
-        ? _plannedRoute
-        : const <LatLng>[];
+    // Google Maps style: only where the driver is going next. Before pickup
+    // that is the pickup pin; after pickup the pickup pin and the old
+    // pickup road go, leaving driver → drop.
+    final inTransit = widget.showDriver && !widget.navigateToPickup;
+    const planned = <LatLng>[];
     final destination = _routeTo ?? _target;
     final driver = _followDriver ? _driver : null;
     final fitPoints = [
       ...(_roadRoute.isNotEmpty ? _roadRoute : [?_routeFrom, ?destination]),
-      if (widget.navigateToPickup) ...[?_pickup, ?_drop],
+      if (widget.navigateToPickup) ?_pickup,
       ?driver,
     ];
     final remaining = _remaining;
@@ -438,8 +432,8 @@ class _TripMapPanelState extends State<TripMapPanel>
                             liveLine: _lineAhead,
                             // Straight fallback lines have two points.
                             liveDashed: _roadRoute.length == 2,
-                            pickup: _pickup,
-                            drop: _drop,
+                            pickup: inTransit ? null : _pickup,
+                            drop: widget.navigateToPickup ? null : _drop,
                             driver: driver == null
                                 ? null
                                 : (_shownDriver ?? driver),
@@ -561,15 +555,45 @@ class _GoogleTripMap extends StatefulWidget {
 class _GoogleTripMapState extends State<_GoogleTripMap> {
   gm.GoogleMapController? _controller;
   gm.BitmapDescriptor? _arrow;
+  gm.BitmapDescriptor? _pickupDot;
+
+  /// The route line: Google Maps' navigation blue.
+  static const _routeBlue = Color(0xFF4C8DFF);
   int? _fittedVersion;
 
   static Future<gm.BitmapDescriptor>? _arrowIcon;
+  static Future<gm.BitmapDescriptor>? _pickupMarker;
+
+  /// The pickup: a green dot with a white ring, as on Google Maps.
+  static Future<gm.BitmapDescriptor> _pickupIcon() =>
+      _pickupMarker ??= () async {
+        const size = 64.0;
+        final recorder = ui.PictureRecorder();
+        final canvas = Canvas(recorder);
+        const center = Offset(size / 2, size / 2);
+        canvas.drawCircle(center, 28, Paint()..color = Colors.white);
+        canvas.drawCircle(center, 20, Paint()..color = const Color(0xFF18AE00));
+        canvas.drawCircle(center, 8, Paint()..color = Colors.white);
+        final image = await recorder.endRecording().toImage(
+          size.toInt(),
+          size.toInt(),
+        );
+        final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+        return gm.BitmapDescriptor.bytes(
+          bytes!.buffer.asUint8List(),
+          width: 22,
+          height: 22,
+        );
+      }();
 
   @override
   void initState() {
     super.initState();
     _driverArrow().then((icon) {
       if (mounted) setState(() => _arrow = icon);
+    });
+    _pickupIcon().then((icon) {
+      if (mounted) setState(() => _pickupDot = icon);
     });
   }
 
@@ -660,7 +684,8 @@ class _GoogleTripMapState extends State<_GoogleTripMap> {
     final scene = widget.scene;
     final first = scene.fitPoints.first;
     return gm.GoogleMap(
-      style: AppPalette.isDark ? _darkMapStyle : null,
+      // Always the dark Google Maps look.
+      style: _darkMapStyle,
       initialCameraPosition: gm.CameraPosition(target: _g(first), zoom: 13),
       onMapCreated: (controller) {
         _controller = controller;
@@ -690,7 +715,7 @@ class _GoogleTripMapState extends State<_GoogleTripMap> {
           gm.Polyline(
             polylineId: const gm.PolylineId('route'),
             points: [for (final p in scene.liveLine) _g(p)],
-            color: colorsecondary,
+            color: _routeBlue,
             width: 6,
             zIndex: 2,
             jointType: gm.JointType.round,
@@ -706,15 +731,22 @@ class _GoogleTripMapState extends State<_GoogleTripMap> {
           gm.Marker(
             markerId: const gm.MarkerId('pickup'),
             position: _g(pickup),
-            icon: gm.BitmapDescriptor.defaultMarkerWithHue(
-              gm.BitmapDescriptor.hueAzure,
-            ),
+            icon:
+                _pickupDot ??
+                gm.BitmapDescriptor.defaultMarkerWithHue(
+                  gm.BitmapDescriptor.hueGreen,
+                ),
+            anchor: const Offset(0.5, 0.5),
             zIndexInt: 1,
           ),
         if (scene.drop case final drop?)
           gm.Marker(
             markerId: const gm.MarkerId('drop'),
             position: _g(drop),
+            // The destination: a red-orange pin.
+            icon: gm.BitmapDescriptor.defaultMarkerWithHue(
+              gm.BitmapDescriptor.hueOrange,
+            ),
             zIndexInt: 1,
           ),
         if (scene.driver case final driver?)

@@ -43,6 +43,41 @@ class HeadOut {
       !now.isBefore(from) &&
       now.isBefore(until);
 
+  /// The head-out times worked out so far, by pickup time and place.
+  static final _times = <(DateTime, String), DateTime>{};
+
+  /// Grows when one of them changes, so start buttons can check again.
+  static final ValueNotifier<int> changed = ValueNotifier(0);
+
+  /// The head-out time last worked out for [offer], if any.
+  static DateTime? timeOf(TripOfferData offer) {
+    final at = offer.scheduledAt;
+    return at == null ? null : _times[(at, offer.pickupAddress)];
+  }
+
+  /// Keeps [headOut] for [offer] and returns the time that now counts: one
+  /// already reached stays, so driving closer cannot lock the start again.
+  static DateTime remember(
+    TripOfferData offer,
+    DateTime headOut, {
+    DateTime? now,
+  }) {
+    final at = offer.scheduledAt;
+    if (at == null) return headOut;
+    final key = (at, offer.pickupAddress);
+    final known = _times[key];
+    if (known != null &&
+        !known.isAfter(now ?? DateTime.now()) &&
+        headOut.isAfter(known)) {
+      return known;
+    }
+    if (known != headOut) {
+      _times[key] = headOut;
+      changed.value++;
+    }
+    return headOut;
+  }
+
   /// Whether new requests are paused for the next scheduled job.
   static bool isPaused([DateTime? now]) =>
       _within(_from, _until, now ?? DateTime.now());
@@ -121,6 +156,6 @@ class HeadOut {
       route = null;
     }
     route ??= RoadRouteService.straightLine(source, destination);
-    return timeFor(at, route.durationSeconds);
+    return remember(offer, timeFor(at, route.durationSeconds));
   }
 }

@@ -56,13 +56,17 @@ class TripPrimaryButton extends StatelessWidget {
             : Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  AppLocalizedText(
-                    label,
-                    style: TextStyle(
-                      fontFamily: Fonts.satoshiBold,
-                      color: Colors.white,
-                      fontSize: Fonts.sizeBold,
-                      fontWeight: FontWeight.w700,
+                  Flexible(
+                    child: AppLocalizedText(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontFamily: Fonts.satoshiBold,
+                        color: Colors.white,
+                        fontSize: Fonts.sizeBold,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
                   if (showArrow) ...[

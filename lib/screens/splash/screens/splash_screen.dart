@@ -12,6 +12,8 @@ import '../../../core/constants/common_images.dart';
 import '../../../core/routes/app_navigator.dart';
 import '../../../core/widgets/movezo_logo.dart';
 import '../../../core/widgets/movezo_primary_button.dart';
+import '../../../core/services/shared_preferences.dart';
+import '../../language/screens/language_select_screen.dart';
 import '../../login/screens/login_screen.dart';
 import '../provider/splash_provider.dart';
 import '../widgets/benefit_arc.dart';
@@ -174,11 +176,18 @@ class SplashScreen extends StatelessWidget {
                             child: MovezoPrimaryButton(
                               label: currentItem.buttonTextKey.tr(),
                               onPressed: () {
-                                provider.nextPage(context, () {
+                                provider.nextPage(context, () async {
+                                  // First launch: pick the language before
+                                  // Login.
+                                  final chosen =
+                                      await AppPreferences.isLanguageSelected();
+                                  if (!context.mounted) return;
                                   AppNavigator.pushReplacementRoute(
                                     context,
                                     MaterialPageRoute(
-                                      builder: (_) => const LoginScreen(),
+                                      builder: (_) => chosen
+                                          ? const LoginScreen()
+                                          : const LanguageSelectScreen(),
                                     ),
                                   );
                                 });

@@ -1,5 +1,7 @@
 import 'package:movezodriver/core/widgets/app_localized_text.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../provider/trip_provider.dart';
 import 'package:movezodriver/core/constants/color_constant.dart';
 import 'package:movezodriver/core/constants/common_font.dart';
 import 'package:movezodriver/core/constants/common_images.dart';
@@ -22,6 +24,18 @@ class ReceiverTripCard extends StatelessWidget {
   final int currentStep;
   final bool showInstructions;
   final String? statusLabel;
+
+  /// The server's arrival time, else the time this phone marked arrival.
+  String _arrival(BuildContext context) {
+    final given = offer.arrivalTimeLabel;
+    if (given.isNotEmpty && given != '—') return given;
+    final id = tripId;
+    final at = id == null
+        ? null
+        : context.watch<TripProvider?>()?.dropArrivedAt(id);
+    if (at == null) return given.isEmpty ? '—' : given;
+    return TripOfferData.istClock(at);
+  }
 
   @override
   Widget build(BuildContext context) => Container(
@@ -138,7 +152,7 @@ class ReceiverTripCard extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            _metric('Arrive Time', offer.arrivalTimeLabel),
+            _metric('Arrive Time', _arrival(context)),
             _metric('Trip Distance', offer.tripDistance, end: true),
           ],
         ),

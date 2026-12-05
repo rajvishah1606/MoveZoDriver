@@ -1,3 +1,4 @@
+import 'package:movezodriver/core/services/scheduled_job_limit.dart';
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -208,6 +209,12 @@ class ActiveSearchProvider extends ChangeNotifier {
       _jobs = _jobs.where((item) => item.key != job.key).toList();
       return null;
     } on ApiException catch (error) {
+      if (ScheduledJobLimit.isLimitError(
+        errorCode: error.errorCode,
+        message: error.message,
+      )) {
+        return ScheduledJobLimit.message();
+      }
       return error.message.isEmpty
           ? 'active_search_accept_failed'
           : error.message;

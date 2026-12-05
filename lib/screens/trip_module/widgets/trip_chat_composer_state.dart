@@ -17,14 +17,25 @@ class _TripChatComposerState extends State<TripChatComposer> {
   }
 
   Future<void> _send(TripChatProvider chat) async {
-    if (await chat.send(controller.text) && mounted) controller.clear();
+    final text = controller.text;
+    // Gone from the box as soon as it is sent; it comes back only if the
+    // send fails, so nothing is lost.
+    controller.clear();
+    final sent = await chat.send(text);
+    if (!sent && mounted && controller.text.isEmpty) {
+      controller.value = TextEditingValue(
+        text: text,
+        selection: TextSelection.collapsed(offset: text.length),
+      );
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final chat = context.watch<TripChatProvider>();
-    final enabled = !chat.closed && !chat.sending;
-    final canSend = enabled && controller.text.trim().isNotEmpty;
+    final enabled = !chat.closed;
+    final canSend =
+        enabled && !chat.sending && controller.text.trim().isNotEmpty;
     OutlineInputBorder border(Color color) => OutlineInputBorder(
       borderRadius: BorderRadius.circular(8),
       borderSide: BorderSide(color: color),
@@ -90,20 +101,11 @@ class _TripChatComposerState extends State<TripChatComposer> {
                       borderRadius: BorderRadius.circular(5),
                     ),
                   ),
-                  child: chat.sending
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.white,
-                          ),
-                        )
-                      : const Icon(
-                          Icons.send_rounded,
-                          size: 20,
-                          color: Colors.white,
-                        ),
+                  child: const Icon(
+                    Icons.send_rounded,
+                    size: 20,
+                    color: Colors.white,
+                  ),
                 ),
               ),
             ],

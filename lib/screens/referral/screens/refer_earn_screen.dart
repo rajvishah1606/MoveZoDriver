@@ -94,13 +94,8 @@ class _ReferEarnView extends StatelessWidget {
                 Expanded(
                   child: ReferralTile(
                     icon: 'refer_coin',
-                    value: 'refer_points'.tr(
-                      args: [
-                        NumberFormat.decimalPattern(
-                          'en_IN',
-                        ).format(summary.totalEarningsPoints),
-                      ],
-                    ),
+                    value:
+                        '₹${NumberFormat.decimalPattern('en_IN').format(summary.totalRewardsEarned)}',
                     label: 'refer_total_earnings',
                   ),
                 ),

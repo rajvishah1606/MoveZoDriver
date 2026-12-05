@@ -11,8 +11,16 @@ part '../widgets/trip_chat_composer.dart';
 part '../widgets/trip_chat_composer_state.dart';
 
 class TripChatScreen extends StatelessWidget {
-  const TripChatScreen({super.key, required this.tripId, this.orderId});
+  const TripChatScreen({
+    super.key,
+    required this.tripId,
+    this.orderId,
+    this.title = 'Trip Chat',
+  });
   final String tripId;
+
+  /// The header: "Trip Chat", or "Movezo Support" from the support button.
+  final String title;
 
   /// Order / booking reference shown under the title. Empty or '—' hides it.
   final String? orderId;
@@ -35,7 +43,7 @@ class TripChatScreen extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.fromLTRB(25, 4, 25, 0),
                 child: TripPageHeader(
-                  title: 'Trip Chat',
+                  title: title,
                   subtitle: showOrder ? 'chat_order_id'.tr(args: [order]) : '',
                 ),
               ),

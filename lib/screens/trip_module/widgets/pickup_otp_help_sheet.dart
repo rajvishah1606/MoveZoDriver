@@ -5,6 +5,7 @@ import '../models/trip_offer_data.dart';
 import '../provider/trip_provider.dart';
 import '../screens/support_dispute_screen.dart';
 import 'customer_dialer.dart';
+import '../../../core/widgets/movezo_dialog.dart';
 
 /// DP-08. No alternate-recipient request or local support bypass is permitted.
 class PickupOtpHelpSheet extends StatefulWidget {
@@ -143,18 +144,17 @@ class _PickupOtpHelpSheetState extends State<PickupOtpHelpSheet> {
               children: [
                 Text('pickup_help_support_process'.tr()),
                 TextButton(
-                  onPressed: () => showDialog<void>(
-                    context: context,
-                    builder: (context) => AlertDialog(
-                      title: Text('pickup_help_support'.tr()),
-                      content: Text('pickup_help_support_unavailable'.tr()),
-                      actions: [
-                        TextButton(
-                          onPressed: () => Navigator.pop(context),
-                          child: Text('ok'.tr()),
-                        ),
-                      ],
-                    ),
+                  onPressed: () => showMovezoDialog<void>(
+                    context,
+                    title: 'pickup_help_support'.tr(),
+                    message: 'pickup_help_support_unavailable'.tr(),
+                    actions: [
+                      MovezoDialogAction(
+                        label: 'ok'.tr(),
+                        value: null,
+                        primary: true,
+                      ),
+                    ],
                   ),
                   child: Text('pickup_help_support'.tr()),
                 ),

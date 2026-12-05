@@ -20,10 +20,36 @@ class TripChatProvider extends ChangeNotifier {
   String? error;
   bool _disposed = false;
   dynamic get _id => int.tryParse(tripId) ?? tripId;
-  bool isMine(Map<String, dynamic> m) =>
-      m['senderRole'] == 'driver' ||
-      m['senderType'] == 'driver' ||
-      _mine.contains(m['clientMessageId']?.toString());
+
+  /// Who sent [m], lower case: `driver` or `customer` (else ''). The server
+  /// words it as `senderRole`, `senderType`, `type` or `role`, or inside a
+  /// `sender` / `readBy` object ({"id": 2, "type": "customer"}).
+  static String senderOf(Map<String, dynamic> m) {
+    String text(Object? value) => value is String ? value.toLowerCase() : '';
+    for (final key in const ['senderRole', 'senderType', 'type', 'role']) {
+      final value = text(m[key]);
+      if (value == 'driver' || value == 'customer') return value;
+    }
+    for (final key in const ['sender', 'from']) {
+      final nested = m[key];
+      if (nested is Map) {
+        for (final inner in const ['type', 'role', 'senderType']) {
+          final value = text(nested[inner]);
+          if (value == 'driver' || value == 'customer') return value;
+        }
+      }
+    }
+    return '';
+  }
+
+  /// The driver's own messages go on the right; the customer's on the left.
+  bool isMine(Map<String, dynamic> m) {
+    final sender = senderOf(m);
+    if (sender == 'driver') return true;
+    if (sender == 'customer') return false;
+    return _mine.contains(m['clientMessageId']?.toString());
+  }
+
   Map<String, dynamic> _payload(dynamic value) {
     if (value is! Map) return {};
     final data = value['data'];
@@ -95,8 +121,7 @@ class TripChatProvider extends ChangeNotifier {
     } else {
       messages[index] = {...messages[index], ...m};
     }
-    final fromCustomer =
-        m['senderRole'] == 'customer' || m['senderType'] == 'customer';
+    final fromCustomer = senderOf(m) == 'customer';
     if (fromCustomer && id != null && _read.add(id.toString())) {
       _emit('chat:read', {'tripId': _id, 'messageId': id}).catchError((
         Object e,
@@ -162,7 +187,7 @@ class TripChatProvider extends ChangeNotifier {
         'message': text.trim(),
         'clientMessageId': clientId,
       });
-      if (!_disposed) _message(data);
+      if (!_disposed) _message({'senderType': 'driver', ...data});
       _retryIds.remove(text.trim());
       return true;
     } on TimeoutException {

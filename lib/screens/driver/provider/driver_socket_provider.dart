@@ -30,6 +30,9 @@ class DriverSocketProvider extends ChangeNotifier {
   late final StreamSubscription<({String event, Map<String, dynamic> data})>
   _appEvents;
 
+  /// Grows when the server says a load or bid of this driver was accepted.
+  final ValueNotifier<int> acceptedTick = ValueNotifier(0);
+
   /// Notifies the driver of a server event, in the app or as a banner.
   void _announce(({String event, Map<String, dynamic> data}) message) {
     // About the request on screen: its popup or "Job taken" card says it.
@@ -195,6 +198,9 @@ class DriverSocketProvider extends ChangeNotifier {
       onLoadAccepted: (data) {
         _handleTripStatus(data);
         _dismissOffer('accepted');
+        // load:accepted / bid:accepted: Upcoming is read again. Never a
+        // navigation: a scheduled job waits there until its start window.
+        acceptedTick.value++;
       },
       // DA-15: normalised to taken / expired / customer cancelled.
       onLoadUnavailable: (data) => _dismissOffer(

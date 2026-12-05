@@ -13,6 +13,7 @@ import 'add_vehicle_screen.dart';
 import 'package:movezodriver/core/constants/common_font.dart';
 import 'package:movezodriver/core/widgets/app_icon.dart';
 import 'package:movezodriver/core/constants/common_images.dart';
+import '../../../core/widgets/movezo_dialog.dart';
 
 class VehicleListScreen extends StatefulWidget {
   const VehicleListScreen({super.key});
@@ -82,23 +83,14 @@ class _VehicleListScreenState extends State<VehicleListScreen> {
   Future<void> _delete(Map<String, dynamic> vehicle) async {
     final id = vehicle['id']?.toString();
     if (id == null) return;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: AppLocalizedText('delete_vehicle'.tr()),
-        content: AppLocalizedText('delete_vehicle_confirmation'.tr()),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: AppLocalizedText('cancel'.tr()),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            style: FilledButton.styleFrom(backgroundColor: Colors.red),
-            child: AppLocalizedText('delete'.tr()),
-          ),
-        ],
-      ),
+    final confirmed = await showMovezoDialog<bool>(
+      context,
+      title: 'delete_vehicle'.tr(),
+      message: 'delete_vehicle_confirmation'.tr(),
+      actions: [
+        MovezoDialogAction(label: 'cancel'.tr(), value: false),
+        MovezoDialogAction(label: 'delete'.tr(), value: true, primary: true),
+      ],
     );
     if (confirmed != true || !mounted) return;
     final provider = context.read<VehicleProvider>();
@@ -261,8 +253,20 @@ class _VehicleCard extends StatelessWidget {
         : AddVehicleTree.fuelLabel(fuel).tr();
   }
 
-  /// The vehicle's photo: a scooter for 2 wheelers, the truck otherwise.
-  Widget _image(VehicleCategory? category) => category == null
+  /// Whether this 2 wheeler is a bike (not a scooter): saved sub-type, else
+  /// read from the model's name.
+  bool _isBike(BuildContext context) {
+    final subType = _value('vehicleSubType', '');
+    if (subType.isNotEmpty) return subType == 'bike';
+    final code = _value('vehicleClass', '');
+    final name = context.read<VehicleProvider>().vehicleClassName(code);
+    return AddVehicleTree.subTypeFor(typeText: '$name $code')?.key == 'bike';
+  }
+
+  /// The vehicle's photo: a bike or scooter for 2 wheelers, the truck
+  /// otherwise.
+  Widget _image(VehicleCategory? category, {bool bike = false}) =>
+      category == null
       ? Center(
           child: AppIcon(
             CommonImages.tabler_truck,
@@ -272,10 +276,13 @@ class _VehicleCard extends StatelessWidget {
         )
       : Image.asset(
           category == VehicleCategory.twoWheeler
-              ? CommonImages.scooter
+              ? (bike ? CommonImages.bike : CommonImages.scooter)
               : CommonImages.truck,
-          key: ValueKey('vehicle-image-${category.name}'),
+          key: ValueKey('vehicle-image-${bike ? 'bike' : category.name}'),
           fit: BoxFit.contain,
+          // No bike photo shipped yet: show the scooter rather than a gap.
+          errorBuilder: (_, _, _) =>
+              Image.asset(CommonImages.scooter, fit: BoxFit.contain),
         );
 
   @override
@@ -310,7 +317,7 @@ class _VehicleCard extends StatelessWidget {
                   border: Border.all(color: themed(0xFFE7E7E7)),
                 ),
                 clipBehavior: Clip.antiAlias,
-                child: _image(category),
+                child: _image(category, bike: _isBike(context)),
               ),
               const SizedBox(width: 14),
               Expanded(

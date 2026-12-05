@@ -50,7 +50,8 @@ class _DeliveryVerificationScreenState
   bool _fragileSecured = false;
 
   /// The receiver signs within the box.
-  final _signature = SignaturePadController();
+  /// The receiver's signature, drawn in the popup and saved as a PNG.
+  String? _drawnSignaturePath;
 
   final ImagePicker _imagePicker = ImagePicker();
   final List<XFile> _photos = [];
@@ -68,6 +69,7 @@ class _DeliveryVerificationScreenState
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         context.read<TripProvider>().refreshActiveTrip(widget.tripId);
+        context.read<TripProvider>().loadDropArrivedAt(widget.tripId);
       }
     });
   }
@@ -128,6 +130,15 @@ class _DeliveryVerificationScreenState
           ),
         ),
       );
+
+  /// The receiver signs in a popup; the saved signature shows on this screen.
+  Future<void> _openSignature() async {
+    final saved = await showDialog<String>(
+      context: context,
+      builder: (_) => const _SignatureDialog(),
+    );
+    if (saved != null && mounted) setState(() => _drawnSignaturePath = saved);
+  }
 
   /// DA-21 step 4: add a delivery photo (up to [maxPhotos]). They are
   /// uploaded together when the delivery is completed.
@@ -194,16 +205,13 @@ class _DeliveryVerificationScreenState
   /// payment (Pay on Delivery) or go to the earnings summary.
   Future<void> _completeDelivery() async {
     final provider = context.read<TripProvider>();
-    // At least one photo of the delivered goods; two on scheduled truck jobs
-    // and office moves, which also need the unload checklist.
+    // Photo proof is optional (up to 4). Scheduled truck jobs and office
+    // moves still need the unload checklist.
     final job = TripOfferData(_currentTripData());
-    final problem = _photos.length < (job.needsFullChecklist ? 2 : 1)
-        ? (job.needsFullChecklist
-              ? 'delivery_photos_two_required'
-              : 'delivery_photo_required')
-        : job.needsFullChecklist &&
-              !job.hasLoadingHelp &&
-              !(_itemsUnloaded && _fragileSecured)
+    final problem =
+        job.needsFullChecklist &&
+            !job.hasLoadingHelp &&
+            !(_itemsUnloaded && _fragileSecured)
         ? 'delivery_unload_required'
         : null;
     if (problem != null) {
@@ -225,7 +233,7 @@ class _DeliveryVerificationScreenState
     // one drawn in the box here (sent along with the OTP).
     final receiverSignature = _signaturePath;
     final drawnSignature = receiverSignature == null
-        ? await _signature.saveAsPng()
+        ? _drawnSignaturePath
         : null;
     if (!mounted) return;
     final signature = receiverSignature;
@@ -357,7 +365,7 @@ class _DeliveryVerificationScreenState
               locked: true,
               onReceived: () => Navigator.pushNamedAndRemoveUntil(
                 context,
-                Routes.driverHome,
+                Routes.driverWallet,
                 (_) => false,
               ),
             ),
@@ -372,7 +380,6 @@ class _DeliveryVerificationScreenState
 
   @override
   void dispose() {
-    _signature.dispose();
     super.dispose();
   }
 
@@ -443,7 +450,6 @@ class _DeliveryVerificationScreenState
               const SizedBox(height: 6),
               Builder(
                 builder: (_) {
-                  // The delivery can't be completed without these.
                   final title =
                       (offer.needsFullChecklist
                               ? 'delivery_photos_title_two'
@@ -523,7 +529,11 @@ class _DeliveryVerificationScreenState
                 const SizedBox(height: 16),
                 _sectionTitle('delivery_signature_title'.tr()),
                 const SizedBox(height: 10),
-                SignaturePad(controller: _signature),
+                _SignatureTile(
+                  path: _drawnSignaturePath,
+                  enabled: !busy,
+                  onTap: _openSignature,
+                ),
               ],
               const SizedBox(height: 16),
               // SOS and ePOD (on delivery), as designed.
@@ -669,4 +679,152 @@ class _DashedBorderPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_DashedBorderPainter old) => old.color != color;
+}
+
+/// The receiver's signature on the Delivery Verification screen: tap to sign
+/// in a popup; once signed it shows the signature (tap to sign again).
+class _SignatureTile extends StatelessWidget {
+  const _SignatureTile({
+    required this.path,
+    required this.enabled,
+    required this.onTap,
+  });
+
+  final String? path;
+  final bool enabled;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+    key: const ValueKey('signature-tile'),
+    onTap: enabled ? onTap : null,
+    borderRadius: BorderRadius.circular(12),
+    child: Container(
+      height: 150,
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: colorSurface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: colorDashedBorder),
+      ),
+      child: path == null
+          ? Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(Icons.draw_outlined, color: colorRegularSubText, size: 26),
+                const SizedBox(height: 6),
+                AppLocalizedText(
+                  'delivery_sign_tap'.tr(),
+                  translate: false,
+                  style: TextStyle(
+                    fontSize: Fonts.sizeRegular,
+                    color: colorRegularSubText,
+                  ),
+                ),
+              ],
+            )
+          : Stack(
+              children: [
+                Positioned.fill(
+                  child: Padding(
+                    padding: const EdgeInsets.all(8),
+                    child: Image.file(
+                      File(path!),
+                      key: const ValueKey('signature-preview'),
+                      fit: BoxFit.contain,
+                    ),
+                  ),
+                ),
+                Positioned(
+                  right: 10,
+                  top: 6,
+                  child: AppLocalizedText(
+                    'delivery_sign_change'.tr(),
+                    translate: false,
+                    style: TextStyle(
+                      fontSize: Fonts.sizeRegular,
+                      color: colorsecondary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+    ),
+  );
+}
+
+/// The signing popup: draw, Clear, Cancel or Save. Pops the saved PNG's path.
+class _SignatureDialog extends StatefulWidget {
+  const _SignatureDialog();
+
+  @override
+  State<_SignatureDialog> createState() => _SignatureDialogState();
+}
+
+class _SignatureDialogState extends State<_SignatureDialog> {
+  final _controller = SignaturePadController();
+  bool _saving = false;
+  bool _empty = false;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    if (_controller.isEmpty) {
+      setState(() => _empty = true);
+      return;
+    }
+    setState(() => _saving = true);
+    final path = await _controller.saveAsPng();
+    if (!mounted) return;
+    if (path == null) {
+      setState(() {
+        _saving = false;
+        _empty = true;
+      });
+      return;
+    }
+    Navigator.pop(context, path);
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    key: const ValueKey('signature-dialog'),
+    backgroundColor: colorSurface,
+    insetPadding: const EdgeInsets.symmetric(horizontal: 20),
+    title: AppLocalizedText('delivery_signature_title'.tr(), translate: false),
+    content: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SignaturePad(controller: _controller, height: 200),
+        if (_empty) ...[
+          const SizedBox(height: 8),
+          AppLocalizedText(
+            'delivery_sign_required'.tr(),
+            translate: false,
+            style: TextStyle(color: error, fontSize: Fonts.sizeRegular),
+          ),
+        ],
+      ],
+    ),
+    actions: [
+      TextButton(
+        onPressed: _saving ? null : () => Navigator.pop(context),
+        child: AppLocalizedText('cancel'.tr(), translate: false),
+      ),
+      FilledButton(
+        key: const ValueKey('signature-save'),
+        onPressed: _saving ? null : _save,
+        style: FilledButton.styleFrom(
+          backgroundColor: colorsecondary,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
+        ),
+        child: AppLocalizedText('settings_done'.tr(), translate: false),
+      ),
+    ],
+  );
 }

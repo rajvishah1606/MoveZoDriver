@@ -17,7 +17,6 @@ import '../provider/profile_provider.dart';
 import '../../driver/provider/driver_home_provider.dart';
 import '../../driver/job_lock.dart';
 import '../widgets/profile_components.dart';
-import '../../saved_addresses/provider/saved_addresses_provider.dart';
 // import '../../team/provider/team_provider.dart';
 import '../../vehicle/screens/vehicle_list_screen.dart';
 import '../../payout/screens/payout_account_screen.dart';
@@ -45,14 +44,27 @@ class _ProfileScreenState extends State<ProfileScreen> {
         .catchError((_) {});
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<ProfileProvider>().load();
-      // For the count shown on the Saved Addresses row.
-      // context.read<TeamProvider>().load();
-      context.read<SavedAddressesProvider>().load();
     });
   }
 
+  /// A second tap while the first is checking for a job is ignored.
+  bool _loggingOut = false;
+
   Future<void> _logout(ProfileProvider provider) async {
-    if (JobLock.blocks(context)) return;
+    // On a trip: JobLock says so. Online: go offline first.
+    if (_loggingOut || JobLock.blocks(context)) return;
+    if (context.read<DriverHomeProvider>().isOnline) {
+      // Same sheet as the logout confirmation, with a single OK.
+      await showMovezoConfirmSheet(
+        context,
+        title: 'logout_title',
+        subtitle: 'logout_subtitle',
+        message: 'logout_online_message',
+        confirmLabel: 'ok',
+        showCancel: false,
+      );
+      return;
+    }
     final confirmed = await showMovezoConfirmSheet(
       context,
       title: 'logout_title',
@@ -61,6 +73,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
       confirmLabel: 'logout',
     );
     if (!confirmed || !mounted) return;
+    _loggingOut = true;
+    final blocked = await JobLock.blocksAfterCheck(context);
+    _loggingOut = false;
+    if (blocked || !mounted) return;
     // Stop always-on location (and its notification) before the session
     // is cleared.
     await context.read<DriverHomeProvider>().goOfflineLocally();
@@ -100,7 +116,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget build(BuildContext context) {
     final profile = context.watch<ProfileProvider>();
     // final teamCount = context.watch<TeamProvider>().count;
-    final addressCount = context.watch<SavedAddressesProvider>().count;
     return Scaffold(
       backgroundColor: colorbackground,
       body: SafeArea(
@@ -365,16 +380,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ProfileSectionTitle('others'.tr()),
                   ProfileMenuCard(
                     children: [
-                      ProfileMenuRow(
-                        icon: CommonImages.Map_Point,
-                        title: 'saved_addresses'.tr(),
-                        subtitle: 'addresses_subtitle'.tr(),
-                        trailingText: addressCount == null
-                            ? null
-                            : '$addressCount Addresses',
-                        onTap: () =>
-                            AppNavigator.push(context, Routes.savedAddresses),
-                      ),
                       ProfileMenuRow(
                         icon: CommonImages.Settings,
                         title: 'settings'.tr(),

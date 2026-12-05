@@ -1,3 +1,4 @@
+import 'package:movezodriver/core/services/scheduled_job_limit.dart';
 import 'dart:async';
 
 import 'package:easy_localization/easy_localization.dart';
@@ -226,6 +227,12 @@ class _ActiveJobSearchViewState extends State<_ActiveJobSearchView>
     // Another accept is still going: this one would not be sent.
     if (search.isBusy) return;
     final trips = context.read<TripProvider?>();
+    // On a trip already: this one is the next trip, not the live one.
+    final onTrip = DriverAvailability.hasLiveJob(context, listen: false);
+    if (job.isFutureJob && trips != null && !trips.canAcceptScheduled) {
+      _message(ScheduledJobLimit.message());
+      return;
+    }
     final error = await search.accept(job, vehicle['id']?.toString() ?? '');
     if (!mounted) return;
     if (error != null) {
@@ -238,6 +245,11 @@ class _ActiveJobSearchViewState extends State<_ActiveJobSearchView>
     if (trips != null) unawaited(trips.loadOrders());
     // Shifting and scheduled jobs stay on the Job Board.
     if (availableNow && !job.isShifting && tripId != null) {
+      if (onTrip && trips != null) {
+        await trips.reserveNextTrip(tripId, job.tripData(tripId));
+        if (mounted) _message('next_trip_reserved_message'.tr(), success: true);
+        return;
+      }
       await _openPickupDirection(job, tripId);
     }
   }
@@ -788,70 +800,91 @@ class _Route extends StatelessWidget {
   final String pickupArea;
   final String dropArea;
 
-  Widget _stop(String label, String address, Color color, String area) => Row(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      // From / To pin.
-      AppIcon(CommonImages.Map_Point, size: 18, color: color),
-      const SizedBox(width: 10),
-      Expanded(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            AppLocalizedText(
-              label.tr().toUpperCase(),
-              style: TextStyle(
-                fontSize: Fonts.sizeRegular - 1,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 0.7,
-                color: colorRegularSubText,
+  /// One end of the route: a dot on a vertical line, then the place and
+  /// address.
+  Widget _stop(
+    String label,
+    String address,
+    Color color,
+    String area, {
+    required bool first,
+  }) {
+    final name = area.isNotEmpty && area != address ? area : address;
+    final dot = Container(
+      width: 8,
+      height: 8,
+      decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+    );
+    final line = Expanded(
+      child: Container(width: 1.5, color: themed(0xFFE3E3E3)),
+    );
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // The pickup dot sits at the top, the drop dot at the bottom.
+          Column(
+            children: first
+                ? [const SizedBox(height: 5), dot, line]
+                : [line, dot, const SizedBox(height: 5)],
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Padding(
+              padding: EdgeInsets.only(bottom: first ? 12 : 0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (name.isNotEmpty && name != address)
+                    AppLocalizedText(
+                      name,
+                      translate: false,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: Fonts.sizeBold + 1,
+                        fontWeight: FontWeight.w700,
+                        color: colorregulartext,
+                      ),
+                    ),
+                  AppLocalizedText(
+                    address.isEmpty ? 'active_search_no_address'.tr() : address,
+                    translate: false,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: Fonts.sizeRegular + 1,
+                      height: 1.3,
+                      color: name == address
+                          ? colorregulartext
+                          : colorRegularSubText,
+                    ),
+                  ),
+                ],
               ),
             ),
-            if (area.isNotEmpty && area != address)
-              AppLocalizedText(
-                area,
-                translate: false,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: Fonts.sizeBold + 1,
-                  fontWeight: FontWeight.w700,
-                  color: colorregulartext,
-                ),
-              ),
-            AppLocalizedText(
-              address.isEmpty ? 'active_search_no_address'.tr() : address,
-              translate: false,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: Fonts.sizeRegular + 1,
-                height: 1.3,
-                color: colorregulartext,
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
-    ],
-  );
+    );
+  }
 
   @override
-  Widget build(BuildContext context) => Stack(
+  Widget build(BuildContext context) => Column(
     children: [
-      // The line joining the two stops.
-      Positioned(
-        left: 8.5,
-        top: 20,
-        bottom: 26,
-        child: Container(width: 1.5, color: themed(0xFFD6DCE8)),
+      _stop(
+        'active_search_pickup',
+        pickup,
+        colorStatusGreen,
+        pickupArea,
+        first: true,
       ),
-      Column(
-        children: [
-          _stop('active_search_pickup', pickup, themed(0xFF1AA66A), pickupArea),
-          const SizedBox(height: 12),
-          _stop('active_search_drop', drop, Colors.red.shade600, dropArea),
-        ],
+      _stop(
+        'active_search_drop',
+        drop,
+        themed(0xFFE11D48),
+        dropArea,
+        first: false,
       ),
     ],
   );
@@ -1014,6 +1047,7 @@ class _VehiclePicker extends StatelessWidget {
 
 /// DA-01: "Pickup ₹X + Drop ₹Y = Total ₹Z" on a Job Board card (the total
 /// alone when the feed has no split).
+
 class _FareLine extends StatelessWidget {
   const _FareLine({required this.job});
   final ActiveSearchJob job;

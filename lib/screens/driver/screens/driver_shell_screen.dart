@@ -14,7 +14,10 @@ import '../../profile/screens/profile_screen.dart';
 import 'package:movezodriver/core/constants/common_font.dart';
 
 class DriverShellScreen extends StatefulWidget {
-  const DriverShellScreen({super.key});
+  const DriverShellScreen({super.key, this.initialIndex = 0});
+
+  /// Tab shown first: 0 Home, 1 Jobs, 2 Wallet, 3 Profile.
+  final int initialIndex;
 
   static _DriverShellScreenState? _shown;
 
@@ -34,7 +37,7 @@ class DriverShellScreen extends StatefulWidget {
 }
 
 class _DriverShellScreenState extends State<DriverShellScreen> {
-  int _index = 0;
+  late int _index = widget.initialIndex;
   bool _blocked = false;
 
   @override

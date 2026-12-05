@@ -643,7 +643,6 @@ const uiTextKeys = <String, String>{
       "ui_enter_the_5_digit_otp_to_verify_receiver",
   "Enter the complete 5 digit OTP": "ui_enter_the_complete_5_digit_otp",
   "Enter the complete 5 digit OTP.": "ui_enter_the_complete_5_digit_otp",
-  "Escrow Secured": "ui_escrow_secured",
   "Everyday": "ui_everyday",
   "Everyone accounted for": "ui_everyone_accounted_for",
   "Fare breakdown not provided": "ui_fare_breakdown_not_provided",

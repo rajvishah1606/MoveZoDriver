@@ -17,6 +17,13 @@ class ShipmentProgressCard extends StatelessWidget {
   /// The status badge and the pick-up time (hidden on Live Tracking).
   final bool showTimeAndStatus;
 
+  /// The server's `arrivalTime` as HH:mm in IST once there is one; before
+  /// that, the pickup time.
+  String get _timeShown {
+    final arrival = offer.arrivalTimeLabel;
+    return arrival.isEmpty || arrival == '—' ? offer.pickupTimeLabel : arrival;
+  }
+
   @override
   Widget build(BuildContext context) {
     final regular = TextStyle(
@@ -283,7 +290,7 @@ class ShipmentProgressCard extends StatelessWidget {
                         ),
                         const SizedBox(height: 2),
                         AppLocalizedText(
-                          offer.pickupTimeLabel,
+                          _timeShown,
                           style: bold.copyWith(color: colorsecondary),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,

@@ -6,7 +6,7 @@ class ReferralSummary {
   const ReferralSummary({
     this.code = '',
     this.inviteLink = '',
-    this.totalEarningsPoints = 0,
+    this.totalRewardsEarned = 0,
     this.successfulReferrals = 0,
     this.pendingRewards = 0,
   });
@@ -16,14 +16,16 @@ class ReferralSummary {
   /// Link to share; empty until the backend sends one (then only the code
   /// is shared).
   final String inviteLink;
-  final num totalEarningsPoints;
+
+  /// Rupees earned from referrals so far.
+  final num totalRewardsEarned;
   final int successfulReferrals;
   final int pendingRewards;
 
   ReferralSummary withCode(String fallback) => ReferralSummary(
     code: code.isNotEmpty ? code : fallback,
     inviteLink: inviteLink,
-    totalEarningsPoints: totalEarningsPoints,
+    totalRewardsEarned: totalRewardsEarned,
     successfulReferrals: successfulReferrals,
     pendingRewards: pendingRewards,
   );
@@ -56,12 +58,7 @@ class ReferralRepository {
       return ReferralSummary(
         code: text(['referralCode', 'code']),
         inviteLink: text(['inviteLink', 'shareLink', 'link', 'url']),
-        totalEarningsPoints: number([
-          'totalEarningsPoints',
-          'totalEarnings',
-          'earnedPoints',
-          'points',
-        ]),
+        totalRewardsEarned: number(['totalRewardsEarned']),
         successfulReferrals: number([
           'successfulReferrals',
           'successful',

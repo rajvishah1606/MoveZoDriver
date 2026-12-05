@@ -1,5 +1,6 @@
 import '../../../core/constants/api_endpoints.dart';
 import '../../../core/services/api_service.dart';
+import '../../../core/services/driver_settings.dart';
 import '../../../core/services/shared_preferences.dart';
 
 /// A published Terms & Conditions or Privacy Policy.
@@ -38,11 +39,26 @@ class AccountDeletionRequest {
   bool get isOpen => !const {'rejected', 'cancelled'}.contains(status);
 }
 
-/// Legal documents and account deletion (Settings).
 class SettingsApi {
   SettingsApi({ApiService? apiService}) : _api = apiService ?? ApiService();
 
   final ApiService _api;
+
+  /// PUT: the driver's Job Alerts / Offer Alerts choice. The server must
+  /// refuse to turn either off while the driver is online (and report the
+  /// stored values back); failures here never block the Settings screen.
+  Future<void> syncNotificationPreferences(
+    DriverSettings settings, {
+    required bool online,
+  }) async {
+    try {
+      await _api.put(ApiEndpoints.notificationPreferences, {
+        'jobAlerts': settings.jobUpdates,
+        'offerAlerts': settings.offerAlerts,
+        'payouts': settings.payouts,
+      }, requiresAuth: true);
+    } catch (_) {}
+  }
 
   /// GET /terms-and-conditions, with the access token when signed in (the
   /// server answers 401 without it). A 401 here only fails this page; it

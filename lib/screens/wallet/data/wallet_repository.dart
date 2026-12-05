@@ -10,7 +10,14 @@ abstract class WalletRepository {
   Future<List<DueItem>> dues();
   Future<List<PayoutDestination>> payoutAccounts();
   Future<WalletActionResult> withdraw(num amount, PayoutDestination to);
-  Future<WalletActionResult> payDues(num amount, PaymentMethodKind method);
+
+  /// [contact] and [email] (the driver's own) are filled into Checkout.
+  Future<WalletActionResult> payDues(
+    num amount,
+    PaymentMethodKind method, {
+    String? contact,
+    String? email,
+  });
 
   /// Saves the payout schedule; returns each schedule's eligibility.
   Future<List<PayoutOption>> setPayoutSchedule(PayoutSchedule schedule);
@@ -218,8 +225,10 @@ class SampleWalletRepository implements WalletRepository {
   @override
   Future<WalletActionResult> payDues(
     num amount,
-    PaymentMethodKind method,
-  ) async => WalletActionResult(success: true, amount: amount);
+    PaymentMethodKind method, {
+    String? contact,
+    String? email,
+  }) async => WalletActionResult(success: true, amount: amount);
 
   @override
   Future<List<PayoutOption>> setPayoutSchedule(PayoutSchedule schedule) async =>

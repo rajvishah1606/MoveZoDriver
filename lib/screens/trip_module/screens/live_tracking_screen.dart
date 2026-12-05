@@ -14,6 +14,7 @@ import '../widgets/customer_notified_toast.dart';
 import '../../driver/provider/driver_home_provider.dart';
 import '../../driver/provider/driver_socket_provider.dart';
 import 'receiver_verification_screen.dart';
+import 'trip_map_screen.dart';
 import 'unload_checklist_screen.dart';
 
 class LiveTrackingScreen extends StatefulWidget {
@@ -85,6 +86,21 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
                 routePoints: nextStop?.point == null
                     ? offer.routePoints
                     : const [],
+              ),
+              const SizedBox(height: 8),
+              TripSecondaryButton(
+                label: 'View live location on map',
+                onPressed: () => TripMapScreen.open(
+                  context,
+                  title: 'Live Location',
+                  distance: offer.distance,
+                  eta: offer.pickupTimeLabel,
+                  source: offer.pickupPoint,
+                  destination: nextStop?.point ?? offer.dropPoint,
+                  routePoints: nextStop?.point == null
+                      ? offer.routePoints
+                      : const [],
+                ),
               ),
               const SizedBox(height: 12),
               ShipmentProgressCard(
@@ -199,11 +215,6 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
                 tripData: tripData,
                 showProof: true,
                 proofTitle: 'ePOD (on delivery)',
-                onShareTap: () => TripSupportActions.shareTracking(
-                  context,
-                  tripId: widget.tripId,
-                  orderId: offer.orderId,
-                ),
               ),
             ],
           ),

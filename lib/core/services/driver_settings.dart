@@ -11,7 +11,7 @@ class DriverSettings {
     this.newRequestVibration = true,
     this.jobUpdates = true,
     this.payouts = true,
-    this.promotions = false,
+    this.offerAlerts = true,
     this.alertRadiusKm = 10,
     this.alertVehicleTypes = const [],
     this.scheduledJobs = true,
@@ -23,9 +23,12 @@ class DriverSettings {
   final bool newRequestVibration;
 
   /// Notification categories.
+  /// Job alerts: always on while the driver is online (see [enforced]).
   final bool jobUpdates;
   final bool payouts;
-  final bool promotions;
+
+  /// Offer alerts (discounts, incentives).
+  final bool offerAlerts;
 
   /// Job alerts: how far away, which vehicle types (empty = all) and
   /// whether to include scheduled (later-date) jobs.
@@ -42,7 +45,7 @@ class DriverSettings {
   /// PushNotificationPayload.category) should be shown.
   bool allows(String category) => switch (category) {
     'payout' => payouts,
-    'promotion' => promotions,
+    'promotion' => offerAlerts,
     'job_update' => jobUpdates,
     _ => true,
   };
@@ -52,7 +55,7 @@ class DriverSettings {
     bool? newRequestVibration,
     bool? jobUpdates,
     bool? payouts,
-    bool? promotions,
+    bool? offerAlerts,
     int? alertRadiusKm,
     List<String>? alertVehicleTypes,
     bool? scheduledJobs,
@@ -62,7 +65,7 @@ class DriverSettings {
     newRequestVibration: newRequestVibration ?? this.newRequestVibration,
     jobUpdates: jobUpdates ?? this.jobUpdates,
     payouts: payouts ?? this.payouts,
-    promotions: promotions ?? this.promotions,
+    offerAlerts: offerAlerts ?? this.offerAlerts,
     alertRadiusKm: alertRadiusKm ?? this.alertRadiusKm,
     alertVehicleTypes: alertVehicleTypes ?? this.alertVehicleTypes,
     scheduledJobs: scheduledJobs ?? this.scheduledJobs,
@@ -75,7 +78,7 @@ class DriverSettings {
     'newRequestVibration': newRequestVibration,
     'jobUpdates': jobUpdates,
     'payouts': payouts,
-    'promotions': promotions,
+    'offerAlerts': offerAlerts,
     'alertRadiusKm': alertRadiusKm,
     'alertVehicleTypes': alertVehicleTypes,
     'scheduledJobs': scheduledJobs,
@@ -96,7 +99,11 @@ class DriverSettings {
       ),
       jobUpdates: flag('jobUpdates', defaults.jobUpdates),
       payouts: flag('payouts', defaults.payouts),
-      promotions: flag('promotions', defaults.promotions),
+      // Older builds saved this as 'promotions'.
+      offerAlerts: flag(
+        'offerAlerts',
+        flag('promotions', defaults.offerAlerts),
+      ),
       alertRadiusKm: radius is num && radiusOptions.contains(radius.round())
           ? radius.round()
           : defaults.alertRadiusKm,
@@ -111,7 +118,25 @@ class DriverSettings {
     );
   }
 
+  /// While the driver is online, Job Alerts and Offer Alerts cannot be off.
+  /// The saved choice is kept and applies again once they go offline.
+  DriverSettings enforced({required bool online}) =>
+      online ? copyWith(jobUpdates: true, offerAlerts: true) : this;
+
+  /// The saved settings with the online restriction applied, so every
+  /// reader (alerts, push) sees the same rules as the Settings screen.
   static Future<DriverSettings> load() async {
+    final saved = await AppPreferences.getDriverSettings();
+    final settings = saved == null
+        ? const DriverSettings()
+        : DriverSettings.fromJson(saved);
+    return settings.enforced(
+      online: await AppPreferences.getDriverOnline() ?? false,
+    );
+  }
+
+  /// The saved settings as the driver set them, without the online rule.
+  static Future<DriverSettings> loadSaved() async {
     final saved = await AppPreferences.getDriverSettings();
     return saved == null
         ? const DriverSettings()

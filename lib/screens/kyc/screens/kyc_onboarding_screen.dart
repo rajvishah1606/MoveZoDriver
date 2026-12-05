@@ -15,6 +15,7 @@ import '../widgets/kyc_stored_documents.dart';
 import '../widgets/manual_kyc_documents.dart';
 import '../widgets/surepass_kyc_panel.dart';
 import '../../../core/widgets/legal_consent_checkbox.dart';
+import '../../../core/widgets/movezo_dialog.dart';
 
 class KycOnboardingScreen extends StatefulWidget {
   const KycOnboardingScreen({super.key});
@@ -130,27 +131,23 @@ class _KycOnboardingScreenState extends State<KycOnboardingScreen> {
     BuildContext context,
     List<String> pending,
   ) async =>
-      await showDialog<bool>(
-        context: context,
-        builder: (dialogContext) => AlertDialog(
-          title: AppLocalizedText('kyc_pending_title'.tr()),
-          content: AppLocalizedText(
-            'kyc_pending_dialog_body'.tr(args: [_documentNames(pending)]),
+      await showMovezoDialog<bool>(
+        context,
+        title: 'kyc_pending_title'.tr(),
+        message: 'kyc_pending_dialog_body'.tr(args: [_documentNames(pending)]),
+        actions: [
+          MovezoDialogAction(
+            key: const ValueKey('kyc-pending-later'),
+            label: 'kyc_later'.tr(),
+            value: true,
           ),
-          actions: [
-            TextButton(
-              key: const ValueKey('kyc-pending-later'),
-              onPressed: () => Navigator.pop(dialogContext, true),
-              child: AppLocalizedText('kyc_later'.tr()),
-            ),
-            FilledButton(
-              key: const ValueKey('kyc-pending-verify'),
-              onPressed: () => Navigator.pop(dialogContext, false),
-              style: FilledButton.styleFrom(backgroundColor: colorsecondary),
-              child: AppLocalizedText('kyc_verify_now'.tr()),
-            ),
-          ],
-        ),
+          MovezoDialogAction(
+            key: const ValueKey('kyc-pending-verify'),
+            label: 'kyc_verify_now'.tr(),
+            value: false,
+            primary: true,
+          ),
+        ],
       ) ??
       false;
 

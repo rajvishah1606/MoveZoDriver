@@ -30,6 +30,7 @@ class AppPages {
     Routes.login: (_) => const LoginScreen(),
     Routes.driverPayment: (_) => const DriverPaymentScreen(),
     Routes.driverHome: (_) => const DriverShellScreen(),
+    Routes.driverWallet: (_) => const DriverShellScreen(initialIndex: 2),
     Routes.signup: (_) => const RoleIntentScreen(),
     Routes.signupDetails: (_) => const SignupScreen(),
     Routes.otp: (_) => const OtpScreen(),

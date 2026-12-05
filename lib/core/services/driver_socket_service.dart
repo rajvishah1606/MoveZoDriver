@@ -136,6 +136,8 @@ class DriverSocketService {
     socket.on('load:offer', (value) => onLoadOffer(_eventData(value)));
     socket.on('load:new', (value) => onLoadOffer(_eventData(value)));
     socket.on('load:accepted', (value) => onLoadAccepted(_eventData(value)));
+    // A bid the customer accepted: the same payload (type, scheduledAt).
+    socket.on('bid:accepted', (value) => onLoadAccepted(_eventData(value)));
     socket.on(
       'load:unavailable',
       (value) => onLoadUnavailable(_eventData(value)),

@@ -5,7 +5,10 @@ import 'dart:async';
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../../../core/widgets/movezo_confirm_sheet.dart';
+import '../../driver/provider/daily_performance_provider.dart';
+import '../../wallet/provider/wallet_provider.dart';
 import '../../../core/constants/color_constant.dart';
 import '../../../core/constants/api_endpoints.dart';
 import '../../../core/routes/app_pages.dart';
@@ -15,6 +18,8 @@ import '../../../core/services/api_service.dart';
 import '../../../core/services/shared_preferences.dart';
 import '../../../core/services/trip_details_service.dart';
 import '../models/trip_offer_data.dart';
+import '../provider/trip_provider.dart';
+import 'pickup_direction_screen.dart';
 import '../widgets/trip_components.dart';
 import '../widgets/payment_fare_card.dart';
 // HIDDEN(upi): UPI QR collection, to be finished later.
@@ -490,13 +495,29 @@ class _PostDeliveryPaymentScreenState extends State<PostDeliveryPaymentScreen> {
   // if (mounted) _goHome();
   // }
 
-  void _goHome() {
+  /// After "Received": a next trip reserved while this one ran starts now,
+  /// straight to its Direction to Pick-up; otherwise Home opens.
+  Future<void> _goHome() async {
     widget.onReceived?.call();
-    if (widget.onReceived == null) {
-      Navigator.pushNamedAndRemoveUntil(
-        context,
-        Routes.driverHome,
-        (_) => false,
+    if (widget.onReceived != null) return;
+    final trips = context.read<TripProvider?>();
+    // Today's Earnings now include this trip: read them again before Home
+    // opens (Home also refreshes them every 30 seconds).
+    unawaited(context.read<DailyPerformanceProvider?>()?.load());
+    unawaited(context.read<WalletProvider?>()?.loadSummary());
+    final next = trips == null ? null : await trips.startNextTrip();
+    if (!mounted) return;
+    final navigator = Navigator.of(context);
+    navigator.pushNamedAndRemoveUntil(Routes.driverHome, (_) => false);
+    final nextId = next == null
+        ? ''
+        : (next['tripId'] ?? next['id'] ?? '').toString();
+    if (next != null && nextId.isNotEmpty) {
+      navigator.push(
+        MaterialPageRoute<void>(
+          builder: (_) =>
+              PickupDirectionScreen(tripId: nextId, offerData: next),
+        ),
       );
     }
   }

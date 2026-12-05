@@ -16,10 +16,12 @@ class HeadOutLine extends StatefulWidget {
     required this.offer,
     required this.color,
     this.pausesRequests = false,
+    this.fontSize = Fonts.sizeRegular,
   });
 
   final TripOfferData offer;
   final Color color;
+  final double fontSize;
 
   /// Set on the next job only: new requests stop from its head-out time.
   final bool pausesRequests;
@@ -89,7 +91,7 @@ class _HeadOutLineState extends State<HeadOutLine> {
         translate: false,
         style: TextStyle(
           color: widget.color,
-          fontSize: Fonts.sizeRegular,
+          fontSize: widget.fontSize,
           fontWeight: FontWeight.w700,
         ),
       ),

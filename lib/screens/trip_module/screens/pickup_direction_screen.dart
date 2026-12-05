@@ -1,3 +1,4 @@
+import 'trip_map_screen.dart';
 import '../../flex15/flex15_provider.dart';
 import '../../flex15/flex15_screen.dart';
 import 'package:movezodriver/core/widgets/app_localized_text.dart';
@@ -16,6 +17,8 @@ import 'pickup_otp_screen.dart';
 import '../../driver/provider/driver_socket_provider.dart';
 import 'package:movezodriver/core/constants/common_font.dart';
 import 'approvals_gate_screen.dart';
+import '../models/scheduled_start.dart';
+import 'scheduled_trip_ready_screen.dart';
 
 class PickupDirectionScreen extends StatelessWidget {
   const PickupDirectionScreen({
@@ -35,6 +38,12 @@ class PickupDirectionScreen extends StatelessWidget {
       provider.dataForTrip(tripId, offerData),
     );
     final offer = TripOfferData(data);
+    // Whatever opened this: a scheduled job not yet started has no
+    // directions until 30 minutes before its pickup. It shows its details.
+    if (ScheduledStart.isWaiting(data) &&
+        !ScheduledStart.isOpen(offer.scheduledAt)) {
+      return ScheduledTripReadyScreen(tripId: tripId, offerData: data);
+    }
     final lifecycleStep =
         socket.stepForTrip(tripId) ??
         DriverSocketProvider.tripStep(
@@ -134,6 +143,19 @@ class PickupDirectionScreen extends StatelessWidget {
                 source: offer.pickupPoint,
                 destination: offer.dropPoint,
                 routePoints: offer.routePoints,
+              ),
+              const SizedBox(height: 8),
+              TripSecondaryButton(
+                label: 'View live location on map',
+                onPressed: () => TripMapScreen.open(
+                  context,
+                  title: 'Live Location',
+                  navigateToPickup: true,
+                  distance: offer.distance,
+                  source: offer.pickupPoint,
+                  destination: offer.dropPoint,
+                  routePoints: offer.routePoints,
+                ),
               ),
               const SizedBox(height: 12),
               PickupCustomerCard(

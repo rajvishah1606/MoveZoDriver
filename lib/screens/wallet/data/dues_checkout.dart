@@ -117,6 +117,30 @@ class RazorpayDuesCheckout implements DuesCheckout {
       'description': 'Pay outstanding platform dues',
       'retry': {'enabled': true},
       'prefill': {'contact': ?contact, 'email': ?email},
+      // The driver's number is already filled in: it can't be changed.
+      if (contact != null) 'readonly': {'contact': true},
+      // UPI first; card and net banking stay below it.
+      'config': {
+        'display': {
+          'blocks': {
+            'upi': {
+              'name': 'Pay using UPI',
+              'instruments': [
+                {'method': 'upi'},
+              ],
+            },
+            'other': {
+              'name': 'Other payment methods',
+              'instruments': [
+                {'method': 'card'},
+                {'method': 'netbanking'},
+              ],
+            },
+          },
+          'sequence': ['block.upi', 'block.other'],
+          'preferences': {'show_default_blocks': false},
+        },
+      },
     });
     return result.future.whenComplete(razorpay.clear);
   }

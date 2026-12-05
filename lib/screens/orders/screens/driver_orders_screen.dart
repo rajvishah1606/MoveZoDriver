@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../../../core/constants/color_constant.dart';
 import '../../../core/constants/design_metrics.dart';
 import '../../trip_module/provider/trip_provider.dart';
+import '../../trip_module/models/scheduled_start.dart';
 import '../../trip_module/models/trip_offer_data.dart';
 import 'order_activity_card.dart';
 import 'past_order_card.dart';
@@ -165,8 +166,11 @@ class _DriverOrdersScreenState extends State<DriverOrdersScreen> {
                 child: Row(
                   children: [
                     for (final (index, filter) in [
+                      // Live jobs show under All (and on Home), not in
+                      // a tab of their own.
                       for (final tab in OrderTab.values)
-                        (tab.labelKey.tr(), tab.name),
+                        if (tab != OrderTab.active)
+                          (tab.labelKey.tr(), tab.name),
                       ('Cancelled', 'rejected'),
                     ].indexed) ...[
                       if (index > 0) const SizedBox(width: 10),
@@ -310,6 +314,10 @@ class _DriverOrdersScreenState extends State<DriverOrdersScreen> {
           orderId: order.bookingReference,
           status: order.statusLabel,
           onTap: () => _openDetails(order),
+          countdownTo: ScheduledStart.isWaiting(order.data)
+              ? TripOfferData(order.data).scheduledAt
+              : null,
+          onCountdownEnd: () => context.read<TripProvider>().loadOrders(),
           step: order.statusKey == 'completed'
               ? 4
               : context.read<DriverSocketProvider>().stepForTrip(

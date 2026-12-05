@@ -24,7 +24,7 @@ class DeliveryEarningsScreen extends StatelessWidget {
 
   void _home(BuildContext context) => Navigator.pushNamedAndRemoveUntil(
     context,
-    Routes.driverHome,
+    Routes.driverWallet,
     (_) => false,
   );
 

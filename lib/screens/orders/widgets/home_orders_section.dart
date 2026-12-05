@@ -5,6 +5,7 @@ import 'package:movezodriver/core/theme/app_palette.dart';
 import 'package:provider/provider.dart';
 import '../../trip_module/provider/trip_provider.dart';
 import '../../trip_module/models/trip_offer_data.dart';
+import '../../trip_module/models/scheduled_start.dart';
 import '../../driver/provider/driver_socket_provider.dart';
 import 'package:easy_localization/easy_localization.dart';
 import '../models/driver_order.dart';
@@ -142,6 +143,7 @@ class _HomeOrdersSectionState extends State<HomeOrdersSection> {
                   context,
                   entry.order!,
                   finished: groups.finished.contains(entry.order),
+                  upcoming: tab == OrderTab.upcoming,
                 ),
             ],
             // Figma: 29px under the last card (past its 10px padding), then
@@ -179,6 +181,7 @@ Widget orderCard(
   BuildContext context,
   DriverOrder order, {
   required bool finished,
+  bool upcoming = false,
 }) => OrderActivityCard(
   offer: TripOfferData(order.data),
   // The booking reference ("ORD-458921"), as My Orders shows it.
@@ -201,4 +204,12 @@ Widget orderCard(
       : order.amount,
   cancelled: finished && order.statusKey == 'cancelled',
   onTap: () => resumeOrderTrip(context, order),
+  countdownTo: upcoming ? _countdownTarget(order) : null,
+  onCountdownEnd: () => context.read<TripProvider>().loadOrders(),
 );
+
+/// The pickup time of an upcoming job still waiting to start.
+DateTime? _countdownTarget(DriverOrder order) =>
+    ScheduledStart.isWaiting(order.data)
+    ? TripOfferData(order.data).scheduledAt
+    : null;

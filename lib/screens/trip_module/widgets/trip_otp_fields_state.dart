@@ -1,53 +1,53 @@
 part of 'trip_components.dart';
 
+/// The OTP boxes are only drawn: one hidden text field holds the whole
+/// code. Backspace therefore always removes exactly the last digit (1 2 3 →
+/// 1 2 _ → 1 _ _), the same on Android and iOS soft keyboards and hardware
+/// keys (a soft keyboard sends nothing for Backspace on an empty box, so
+/// separate boxes can't step back reliably). The active box is the first
+/// empty one; paste and SMS autofill fill the boxes in order.
 class _TripOtpFieldsState extends State<TripOtpFields> {
-  late final List<TextEditingController> _controllers;
-  late final List<FocusNode> _focusNodes;
+  final _controller = TextEditingController();
+  final _focus = FocusNode();
+
+  String get _code => _controller.text;
 
   @override
   void initState() {
     super.initState();
-    _controllers = List.generate(widget.length, (_) => TextEditingController());
-    _focusNodes = List.generate(widget.length, (_) => FocusNode());
+    _controller.addListener(_keepCursorAtEnd);
+    _focus.addListener(() => setState(() {}));
   }
 
-  void _changed(int index, String value) {
-    if (value.isNotEmpty && index < widget.length - 1) {
-      _focusNodes[index + 1].requestFocus();
-    } else if (value.isEmpty && index > 0) {
-      _focusNodes[index - 1].requestFocus();
+  /// The cursor always stays after the last digit.
+  void _keepCursorAtEnd() {
+    final end = _controller.text.length;
+    if (_controller.selection.baseOffset != end ||
+        _controller.selection.extentOffset != end) {
+      _controller.selection = TextSelection.collapsed(offset: end);
     }
-    widget.onChanged(_controllers.map((item) => item.text).join());
   }
 
   @override
   void dispose() {
-    for (final controller in _controllers) {
-      controller.dispose();
-    }
-    for (final node in _focusNodes) {
-      node.dispose();
-    }
+    _controller.dispose();
+    _focus.dispose();
     super.dispose();
   }
 
   /// Red on a wrong OTP, green on a match, else [normal].
-  OutlineInputBorder _border(Color normal) => OutlineInputBorder(
-    borderRadius: BorderRadius.circular(9),
-    borderSide: widget.hasError
-        ? BorderSide(color: themed(0xFFD32F2F), width: 1.6)
-        : widget.success
-        ? BorderSide(color: colorStatusGreen, width: 1.6)
-        : BorderSide(color: normal, width: 1),
-  );
+  BorderSide _side(Color normal) => widget.hasError
+      ? BorderSide(color: themed(0xFFD32F2F), width: 1.6)
+      : widget.success
+      ? BorderSide(color: colorStatusGreen, width: 1.6)
+      : BorderSide(color: normal, width: 1);
 
   /// Clears every box and focuses the first (after a wrong OTP).
   void clear() {
-    for (final controller in _controllers) {
-      controller.clear();
-    }
-    if (widget.enabled) _focusNodes.first.requestFocus();
+    _controller.clear();
+    if (widget.enabled) _focus.requestFocus();
     widget.onChanged('');
+    setState(() {});
   }
 
   @override
@@ -57,74 +57,71 @@ class _TripOtpFieldsState extends State<TripOtpFields> {
   }
 
   @override
-  Widget build(BuildContext context) => Row(
-    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-    children: List.generate(
-      widget.length,
-      (index) => SizedBox(
-        width: 40.8,
-        height: 48,
-        child: Padding(
-          padding: EdgeInsets.zero,
-          // Backspace on an empty box moves back and clears the previous
-          // digit (no text change fires then).
-          child: Focus(
-            canRequestFocus: false,
-            skipTraversal: true,
-            onKeyEvent: (_, event) {
-              if (event is KeyDownEvent &&
-                  event.logicalKey == LogicalKeyboardKey.backspace &&
-                  index > 0 &&
-                  _controllers[index].text.isEmpty) {
-                _controllers[index - 1].clear();
-                _focusNodes[index - 1].requestFocus();
-                widget.onChanged(_controllers.map((item) => item.text).join());
-                return KeyEventResult.handled;
-              }
-              return KeyEventResult.ignored;
-            },
-            child: TextField(
-              controller: _controllers[index],
-              focusNode: _focusNodes[index],
-              enabled: widget.enabled,
-              autofocus: index == 0,
-              textAlign: TextAlign.center,
-              textAlignVertical: TextAlignVertical.center,
-              maxLines: 1,
-              cursorColor: colorsecondary,
-              cursorHeight: 18,
-              keyboardType: TextInputType.number,
-              inputFormatters: [
-                FilteringTextInputFormatter.digitsOnly,
-                LengthLimitingTextInputFormatter(1),
-              ],
-              style: AppTextStyles.regular.copyWith(
-                fontSize: 18,
-                height: 1,
-                color: colorregulartext,
-              ),
-              decoration: InputDecoration(
-                isDense: true,
-                constraints: const BoxConstraints.tightFor(
-                  width: 40.8,
-                  height: 48,
+  Widget build(BuildContext context) {
+    final code = _code;
+    final active = code.length.clamp(0, widget.length - 1);
+    return SizedBox(
+      height: 48,
+      child: Stack(
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: List.generate(widget.length, (index) {
+              final focused =
+                  widget.enabled &&
+                  _focus.hasFocus &&
+                  index == active &&
+                  !widget.hasError &&
+                  !widget.success;
+              return Container(
+                width: 40.8,
+                height: 48,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: colorSurface,
+                  borderRadius: BorderRadius.circular(9),
+                  border: Border.fromBorderSide(
+                    focused ? _side(colorsecondary) : _side(themed(0xFF9EA1A8)),
+                  ),
                 ),
-                counterText: '',
-                filled: true,
-                fillColor: colorSurface,
-                contentPadding: const EdgeInsets.symmetric(
-                  vertical: 14,
-                  horizontal: 4,
+                child: Text(
+                  index < code.length ? code[index] : '',
+                  style: AppTextStyles.regular.copyWith(
+                    fontSize: 18,
+                    height: 1,
+                    color: colorregulartext,
+                  ),
                 ),
-                enabledBorder: _border(themed(0xFF9EA1A8)),
-                disabledBorder: _border(themed(0xFF9EA1A8)),
-                focusedBorder: _border(colorsecondary),
+              );
+            }),
+          ),
+          // The real input, invisible, over the boxes: a tap anywhere opens
+          // the keyboard.
+          Positioned.fill(
+            child: Opacity(
+              opacity: 0,
+              child: TextField(
+                controller: _controller,
+                focusNode: _focus,
+                enabled: widget.enabled,
+                autofocus: true,
+                showCursor: false,
+                enableInteractiveSelection: false,
+                keyboardType: TextInputType.number,
+                autofillHints: const [AutofillHints.oneTimeCode],
+                inputFormatters: [
+                  FilteringTextInputFormatter.digitsOnly,
+                  LengthLimitingTextInputFormatter(widget.length),
+                ],
+                onChanged: (value) {
+                  setState(() {});
+                  widget.onChanged(value);
+                },
               ),
-              onChanged: (value) => _changed(index, value),
             ),
           ),
-        ),
+        ],
       ),
-    ),
-  );
+    );
+  }
 }

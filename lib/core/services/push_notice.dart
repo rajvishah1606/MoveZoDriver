@@ -149,7 +149,11 @@ class PushNotice {
     required this.title,
     required this.message,
     required this.category,
+    this.event = '',
   });
+
+  /// The listed server event this is (e.g. `load_cancelled`), when it is one.
+  final String event;
 
   /// The push's message id, so one delivery shows once.
   final String id;
@@ -193,6 +197,7 @@ class PushNotice {
       title: heading,
       message: message,
       category: PushNotificationPayload.category(values),
+      event: known?.name ?? '',
     );
   }
 }

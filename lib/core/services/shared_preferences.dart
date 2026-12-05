@@ -25,7 +25,9 @@ class AppPreferences {
   static const String capacityShareKey = "capacity_share";
   static const String driverSettingsKey = "driver_settings";
   static const String tripProgressKey = "trip_progress";
+  static const String nextTripKey = "next_trip_id";
   static const String tripDeliveryOtpKey = "trip_delivery_otp";
+  static const String tripOtpAttemptsKey = "trip_otp_attempts_left";
   static const String tripPickupArrivedKey = "trip_pickup_arrived_at";
   static const String tripDetentionKey = "trip_detention";
   static const String installationIdKey = "firebase_installation_id";
@@ -324,6 +326,21 @@ class AppPreferences {
     await prefs.setString(tripProgressKey, jsonEncode(progress));
   }
 
+  /// The trip accepted while another was in progress: it starts after the
+  /// current one is delivered and its payment received.
+  static Future<String?> getNextTripId() async =>
+      (await SharedPreferences.getInstance()).getString(nextTripKey);
+
+  static Future<void> setNextTripId(String? tripId) async {
+    final prefs = await SharedPreferences.getInstance();
+    final id = tripId?.trim() ?? '';
+    if (id.isEmpty) {
+      await prefs.remove(nextTripKey);
+    } else {
+      await prefs.setString(nextTripKey, id);
+    }
+  }
+
   static Future<void> setTripDeliveryOtp(String tripId, String otp) async {
     final id = tripId.trim();
     final value = otp.trim();
@@ -353,6 +370,33 @@ class AppPreferences {
     await prefs.setString(tripDeliveryOtpKey, jsonEncode(otpByTrip));
   }
 
+  /// OTP attempts left, kept on disk so closing or restarting the app does
+  /// not hand out fresh attempts. [kind]: 'pickup' or 'delivery'.
+  static Future<void> setTripOtpAttempts(
+    String tripId,
+    String kind,
+    int? left,
+  ) async {
+    final id = tripId.trim();
+    if (id.isEmpty) return;
+    final prefs = await SharedPreferences.getInstance();
+    final byKey = _tripProgressMap(prefs.getString(tripOtpAttemptsKey));
+    if (left == null) {
+      if (byKey.remove('$kind:$id') == null) return;
+    } else {
+      byKey['$kind:$id'] = '$left';
+    }
+    await prefs.setString(tripOtpAttemptsKey, jsonEncode(byKey));
+  }
+
+  static Future<int?> getTripOtpAttempts(String tripId, String kind) async {
+    final prefs = await SharedPreferences.getInstance();
+    final value = _tripProgressMap(
+      prefs.getString(tripOtpAttemptsKey),
+    )['$kind:${tripId.trim()}'];
+    return int.tryParse(value ?? '');
+  }
+
   /// When the driver marked arrival at the trip's pickup (waiting time).
   static Future<void> setTripPickupArrivedAt(String tripId, DateTime at) async {
     final id = tripId.trim();
@@ -368,6 +412,27 @@ class AppPreferences {
     if (id.isEmpty) return null;
     final prefs = await SharedPreferences.getInstance();
     final value = _tripProgressMap(prefs.getString(tripPickupArrivedKey))[id];
+    return DateTime.tryParse(value ?? '')?.toLocal();
+  }
+
+  /// When the driver marked arrival at the trip's drop. Kept in the same map
+  /// as the pickup time, under a "drop:" key.
+  static Future<void> setTripDropArrivedAt(String tripId, DateTime at) async {
+    final id = tripId.trim();
+    if (id.isEmpty) return;
+    final prefs = await SharedPreferences.getInstance();
+    final byTrip = _tripProgressMap(prefs.getString(tripPickupArrivedKey));
+    byTrip['drop:$id'] = at.toUtc().toIso8601String();
+    await prefs.setString(tripPickupArrivedKey, jsonEncode(byTrip));
+  }
+
+  static Future<DateTime?> getTripDropArrivedAt(String tripId) async {
+    final id = tripId.trim();
+    if (id.isEmpty) return null;
+    final prefs = await SharedPreferences.getInstance();
+    final value = _tripProgressMap(
+      prefs.getString(tripPickupArrivedKey),
+    )['drop:$id'];
     return DateTime.tryParse(value ?? '')?.toLocal();
   }
 
@@ -555,7 +620,9 @@ class AppPreferences {
     await prefs.remove(driverOnlineKey);
     await prefs.remove(driverSuspendedUntilKey);
     await prefs.remove(tripProgressKey);
+    await prefs.remove(nextTripKey);
     await prefs.remove(tripDeliveryOtpKey);
+    await prefs.remove(tripOtpAttemptsKey);
     await prefs.remove(_pendingPaymentKey);
     await prefs.remove(_stopProgressKey);
     // This account's choices: the next one starts with the defaults. Language,

@@ -65,10 +65,10 @@ class ShiftingRequestContent extends StatelessWidget {
           const SizedBox(height: 12),
         ],
         TripOfferFare(offer: offer),
-        if (offer.escrowSecured)
+        if (offer.collectLine.isNotEmpty)
           Center(
             child: AppLocalizedText(
-              'Escrow Secured',
+              offer.collectLine,
               style: TextStyle(
                 fontSize: Fonts.sizeRegular,
                 color: colorregulartext,

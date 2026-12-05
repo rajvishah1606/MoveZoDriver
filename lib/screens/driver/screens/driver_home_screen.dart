@@ -16,6 +16,7 @@ import '../../../core/routes/app_pages.dart';
 import '../../trip_module/data/bid_repository.dart';
 import '../widgets/load_offer_popup.dart';
 import '../widgets/next_scheduled_job_card.dart';
+import '../widgets/next_trip_card.dart';
 import '../../trip_module/screens/new_request_screen.dart';
 import '../../../core/widgets/movezo_primary_button.dart';
 import '../../../core/services/shared_preferences.dart';
@@ -24,7 +25,6 @@ import '../../profile/provider/profile_provider.dart';
 import '../../trip_module/models/trip_offer_data.dart';
 import '../../trip_module/provider/trip_provider.dart';
 import '../../trip_module/screens/pickup_direction_screen.dart';
-import '../../trip_module/screens/scheduled_trip_ready_screen.dart';
 import '../provider/daily_performance_provider.dart';
 import '../provider/driver_home_provider.dart';
 import '../provider/driver_socket_provider.dart';
@@ -35,6 +35,7 @@ import '../../orders/screens/order_navigation.dart';
 import '../../wallet/provider/wallet_provider.dart';
 import '../../vehicle/provider/vehicle_provider.dart';
 import '../../wallet/screens/my_wallet_screen.dart';
+import '../../wallet/screens/outstanding_dues_screen.dart';
 // import '../../wallet/screens/withdraw_money_screen.dart';
 import '../../wallet/widgets/wallet_components.dart';
 import 'package:movezodriver/core/widgets/app_icon.dart';
@@ -69,6 +70,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final provider = context.read<DriverSocketProvider>();
       _socketProvider = provider;
+      provider.acceptedTick.addListener(_onAccepted);
       _home = context.read<DriverHomeProvider>()..addListener(_onHomeChanged);
       _loadDriverProfile();
       unawaited(_resumeLiveTrip());
@@ -85,6 +87,11 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
     });
   }
 
+  /// An accepted load or bid: Upcoming and Home's next-job card refresh.
+  void _onAccepted() {
+    if (mounted) unawaited(context.read<TripProvider>().loadOrders());
+  }
+
   /// How often Today's Earnings and the wallet balance are read again while
   /// Home is on screen.
   static const statsEvery = Duration(seconds: 30);
@@ -95,6 +102,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
 
   void _refreshStats() {
     if (!mounted || ModalRoute.of(context)?.isCurrent == false) return;
+    if (_resumePending) unawaited(_resumeLiveTrip());
     context.read<DailyPerformanceProvider>().load();
     final wallet = context.read<WalletProvider?>();
     if (wallet != null) unawaited(wallet.loadSummary());
@@ -108,9 +116,25 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
   /// The live trip is reopened at most once per app start.
   bool _resumedTrip = false;
 
-  /// A driver who closed the app mid-trip goes straight back into it: an
-  /// accepted trip has to be finished before the rest of the app is used.
+  /// The jobs could not be read yet, or another screen was in the way: look
+  /// again at the next refresh.
+  bool _resumePending = false;
+  bool _resuming = false;
+
+  /// A driver who closed the app mid-trip (or installed it again and signed
+  /// in) goes straight back into it: an accepted trip has to be finished
+  /// before the rest of the app is used.
   Future<void> _resumeLiveTrip() async {
+    if (_resuming || _resumedTrip) return;
+    _resuming = true;
+    try {
+      await _openLiveTrip();
+    } finally {
+      _resuming = false;
+    }
+  }
+
+  Future<void> _openLiveTrip() async {
     // First, a delivered trip still waiting for "Received" on Payment.
     final payment = await pendingPaymentScreen();
     if (!mounted || _resumedTrip) return;
@@ -139,8 +163,10 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
       if (!mounted) return;
     }
     if (_resumedTrip) return;
+    final covered = ModalRoute.of(context)?.isCurrent == false;
+    _resumePending = live == null ? trips.ordersErrorMessage != null : covered;
     // Not when another screen (e.g. the trip itself) is already on top.
-    if (live == null || ModalRoute.of(context)?.isCurrent == false) return;
+    if (live == null || covered) return;
     _resumedTrip = true;
     await resumeOrderTrip(context, live);
   }
@@ -294,7 +320,34 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
     }
   }
 
+  /// True, after saying so, when unpaid dues froze the account: the driver
+  /// must pay them before going online.
+  Future<bool> _blockedByFrozenAccount() async {
+    final wallet = context.read<WalletProvider?>();
+    if (wallet == null) return false;
+    await wallet.loadSummary();
+    if (!mounted || !(wallet.summary?.isFrozen ?? false)) return false;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: AppLocalizedText('account_frozen_pay_first'.tr()),
+          behavior: SnackBarBehavior.floating,
+          action: SnackBarAction(
+            label: 'wallet_pay_now'.tr(),
+            onPressed: () => AppNavigator.pushRoute(
+              context,
+              MaterialPageRoute(builder: (_) => const OutstandingDuesScreen()),
+            ),
+          ),
+        ),
+      );
+    return true;
+  }
+
   Future<void> _updateOnline(bool value) async {
+    if (value && await _blockedByFrozenAccount()) return;
+    if (!mounted) return;
     final home = context.read<DriverHomeProvider>();
     final success = await home.updateOnline(value);
     if (!mounted) return;
@@ -338,6 +391,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
     WidgetsBinding.instance.removeObserver(this);
     _profile?.removeListener(_syncEligibility);
     _home?.removeListener(_onHomeChanged);
+    _socketProvider?.acceptedTick.removeListener(_onAccepted);
     // Leaving this screen must not stop location: the driver is still
     // online, so DriverHomeProvider keeps tracking.
     _isLive = false;
@@ -433,6 +487,9 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
               onDisabledTap: home.canGoOnline ? null : _onLockedOnlineTap,
             ),
             const SizedBox(height: 18),
+            // DA-20: the next scheduled job sits right under the switch.
+            const NextScheduledJobCard(),
+            const NextTripCard(),
             const _EarningsCard(),
             const SizedBox(height: 18),
             // DA-14: only Eicher 14ft / Truck 17–19ft partners see Capacity
@@ -441,7 +498,6 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
               const _CapacityCard(),
               const SizedBox(height: 18),
             ],
-            const NextScheduledJobCard(),
             _ActiveJobCard(
               paused: availability == DriverAvailability.onJob,
               offline: availability == DriverAvailability.offline,
@@ -472,6 +528,9 @@ Future<void> showDriverRequestPopup(
 }) async {
   final offer = TripOfferData(offerData);
   final navigator = Navigator.of(context, rootNavigator: true);
+  // Asked now, before accepting: a request accepted while a trip is in
+  // progress is the next trip and never takes over the screen.
+  final onTrip = DriverAvailability.hasLiveJob(context, listen: false);
   // DA-19: a scheduled job has its own flow, on a full screen with the
   // pickup slot. Instant jobs and bids keep the popup.
   if (offer.isScheduled && !offer.isBidRequest) {
@@ -503,6 +562,7 @@ Future<void> showDriverRequestPopup(
         final success = await tripProvider.acceptLoad(
           loadId: offer.loadId,
           vehicleId: offer.vehicleId,
+          scheduled: offer.isScheduled,
         );
         if (success && context.mounted) {
           context.read<DriverSocketProvider>().clearOffer();
@@ -536,9 +596,9 @@ Future<void> showDriverRequestPopup(
   }
   final tripId = context.read<TripProvider>().tripId;
   if (!context.mounted || tripId == null || tripId.isEmpty) return;
-  if (offer.isScheduled) {
-    // DA-19: into Upcoming and the "next scheduled job" card, not straight
-    // to directions; the driver stays on this trip's screen, not Home.
+  if (context.read<TripProvider>().acceptedScheduled ?? offer.isScheduled) {
+    // DA-20: no trip screen now; the job waits on Home's "next scheduled
+    // job" card until 30 minutes before its pickup.
     unawaited(context.read<TripProvider>().loadOrders());
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -547,13 +607,21 @@ Future<void> showDriverRequestPopup(
       ),
     );
     onNavigatingToTrip?.call();
-    await Navigator.push<void>(
-      context,
-      MaterialPageRoute(
-        builder: (_) =>
-            ScheduledTripReadyScreen(tripId: tripId, offerData: offerData),
+    return;
+  }
+  if (onTrip) {
+    // The next trip: reserved behind the current one, which carries on.
+    final trips = context.read<TripProvider>();
+    await trips.reserveNextTrip(tripId, offerData);
+    unawaited(trips.loadOrders());
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        behavior: SnackBarBehavior.floating,
+        content: AppLocalizedText('next_trip_reserved_message'.tr()),
       ),
     );
+    onNavigatingToTrip?.call();
     return;
   }
   // Home and My Orders show the new job straight away.
@@ -777,34 +845,34 @@ class HomeHeader extends StatelessWidget {
             color: AppPalette.isDark ? colorregulartext : null,
           ),
         ),
-        const SizedBox(width: 13),
-        Container(
-          width: 34,
-          height: 34,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: themed(0xFFE5EBFF),
-            border: Border.all(color: themed(0xFF1648FF), width: 1.2),
-          ),
-          child: ClipOval(
-            child: imageUrl.isEmpty
-                ? AppIcon(
-                    CommonImages.User,
-                    color: themed(0xFF3156D9),
-                    size: 21,
-                  )
-                : Image.network(
-                    imageUrl,
-                    headers: imageHeaders,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, _, _) => AppIcon(
-                      CommonImages.User,
-                      color: themed(0xFF3156D9),
-                      size: 21,
-                    ),
-                  ),
-          ),
-        ),
+        // const SizedBox(width: 13),
+        // Container(
+        //   width: 34,
+        //   height: 34,
+        //   decoration: BoxDecoration(
+        //     shape: BoxShape.circle,
+        //     color: themed(0xFFE5EBFF),
+        //     border: Border.all(color: themed(0xFF1648FF), width: 1.2),
+        //   ),
+        //   child: ClipOval(
+        //     child: imageUrl.isEmpty
+        //         ? AppIcon(
+        //             CommonImages.User,
+        //             color: themed(0xFF3156D9),
+        //             size: 21,
+        //           )
+        //         : Image.network(
+        //             imageUrl,
+        //             headers: imageHeaders,
+        //             fit: BoxFit.cover,
+        //             errorBuilder: (_, _, _) => AppIcon(
+        //               CommonImages.User,
+        //               color: themed(0xFF3156D9),
+        //               size: 21,
+        //             ),
+        //           ),
+        //   ),
+        // ),
       ],
     ),
   );
@@ -1885,7 +1953,10 @@ class _WalletCardState extends State<_WalletCard> {
                     style: TextStyle(
                       fontSize: Fonts.sizeBold,
                       fontWeight: FontWeight.w700,
-                      color: themed(0xFF1A1C1C),
+                      // A negative balance (dues owed) is red.
+                      color: balance != null && balance < 0
+                          ? error
+                          : themed(0xFF1A1C1C),
                     ),
                   ),
                 ],

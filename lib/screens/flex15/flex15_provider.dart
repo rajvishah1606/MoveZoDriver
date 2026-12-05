@@ -4,15 +4,11 @@ import '../../core/constants/api_endpoints.dart';
 import '../../core/services/api_service.dart';
 import '../../core/services/shared_preferences.dart';
 
-/// Flex 15 (Wait & Save), driver side: the partner rules, opting in, and
-/// reports. The 15-minute window ends before a partner is assigned, so there
-/// is no waiting at pickup for a second parcel.
 class Flex15Provider extends ChangeNotifier {
   Flex15Provider({ApiService? apiService}) : _api = apiService ?? ApiService() {
     AppPreferences.sessionEnded.addListener(_reset);
   }
 
-  /// Forgets the signed-out account, so the next one starts empty.
   void _reset() {
     _loading = false;
     _error = null;

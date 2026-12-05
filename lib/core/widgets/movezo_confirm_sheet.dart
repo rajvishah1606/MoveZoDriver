@@ -20,6 +20,7 @@ Future<bool> showMovezoConfirmSheet(
   required String message,
   required String confirmLabel,
   String cancelLabel = 'cancel',
+  bool showCancel = true,
 }) async {
   final confirmed = await showModalBottomSheet<bool>(
     context: context,
@@ -37,6 +38,7 @@ Future<bool> showMovezoConfirmSheet(
       message: message,
       confirmLabel: confirmLabel,
       cancelLabel: cancelLabel,
+      showCancel: showCancel,
     ),
   );
   return confirmed ?? false;
@@ -49,6 +51,7 @@ class _ConfirmSheet extends StatelessWidget {
     required this.message,
     required this.confirmLabel,
     required this.cancelLabel,
+    required this.showCancel,
   });
 
   final String title;
@@ -56,6 +59,9 @@ class _ConfirmSheet extends StatelessWidget {
   final String message;
   final String confirmLabel;
   final String cancelLabel;
+
+  /// False for a notice with a single button.
+  final bool showCancel;
 
   @override
   Widget build(BuildContext context) => SafeArea(
@@ -122,32 +128,34 @@ class _ConfirmSheet extends StatelessWidget {
               const SizedBox(height: 25),
               Row(
                 children: [
-                  Expanded(
-                    child: SizedBox(
-                      height: DesignMetrics.controlHeight,
-                      child: OutlinedButton(
-                        onPressed: () => Navigator.pop(context, false),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: colorregulartext,
-                          side: BorderSide(color: colorsecondary),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(
-                              DesignMetrics.buttonRadius,
+                  if (showCancel) ...[
+                    Expanded(
+                      child: SizedBox(
+                        height: DesignMetrics.controlHeight,
+                        child: OutlinedButton(
+                          onPressed: () => Navigator.pop(context, false),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: colorregulartext,
+                            side: BorderSide(color: colorsecondary),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(
+                                DesignMetrics.buttonRadius,
+                              ),
                             ),
                           ),
-                        ),
-                        child: AppLocalizedText(
-                          cancelLabel.tr(),
-                          style: TextStyle(
-                            fontFamily: Fonts.satoshiBold,
-                            fontSize: Fonts.sizeBold,
-                            fontWeight: FontWeight.w700,
+                          child: AppLocalizedText(
+                            cancelLabel.tr(),
+                            style: TextStyle(
+                              fontFamily: Fonts.satoshiBold,
+                              fontSize: Fonts.sizeBold,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 10),
+                    const SizedBox(width: 10),
+                  ],
                   Expanded(
                     child: MovezoPrimaryButton(
                       label: confirmLabel.tr(),

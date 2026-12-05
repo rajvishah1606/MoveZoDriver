@@ -173,7 +173,8 @@ class ScheduledJobReminders {
     return reminders;
   }
 
-  static Future<Set<String>> _started() async {
+  /// Trips whose navigation to the pickup has begun on this phone.
+  static Future<Set<String>> startedTrips() async {
     final prefs = await SharedPreferences.getInstance();
     return (prefs.getStringList(_startedKey) ?? const []).toSet();
   }
@@ -182,7 +183,7 @@ class ScheduledJobReminders {
   static Future<void> schedule(List<Map<String, dynamic>> upcoming) async {
     if (kIsWeb) return;
     try {
-      final started = await _started();
+      final started = await startedTrips();
       final plugin = FlutterLocalNotificationsPlugin();
       await _prepare(plugin);
       final trips = {

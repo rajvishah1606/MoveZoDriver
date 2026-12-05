@@ -15,7 +15,7 @@ Future<void> showMovezoResultSheet(
   required Color iconColor,
   String? amount,
   required String title,
-  required String message,
+  String? message,
   String? buttonLabel,
   VoidCallback? onButton,
 }) => showModalBottomSheet<void>(
@@ -66,15 +66,17 @@ Future<void> showMovezoResultSheet(
               color: colorregulartext,
             ),
           ),
-          const SizedBox(height: 3),
-          AppLocalizedText(
-            message.tr(),
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: Fonts.sizeRegular - 1,
-              color: colorRegularSubText,
+          if (message != null && message.isNotEmpty) ...[
+            const SizedBox(height: 3),
+            AppLocalizedText(
+              message.tr(),
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: Fonts.sizeRegular - 1,
+                color: colorRegularSubText,
+              ),
             ),
-          ),
+          ],
           if (buttonLabel != null) ...[
             const SizedBox(height: 18),
             MovezoPrimaryButton(

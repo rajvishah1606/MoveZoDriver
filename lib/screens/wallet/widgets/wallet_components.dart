@@ -715,48 +715,111 @@ class WalletPartyHeader extends StatelessWidget {
   );
 }
 
-/// Pickup → drop with the time below.
+/// Pickup and drop: a dot each joined by a dashed line (the app's standard
+/// route design), with the time below. Nothing shows for a stop the server
+/// sent no address for; with neither, only the time.
 class WalletRoute extends StatelessWidget {
   const WalletRoute({super.key, required this.party});
   final WalletParty party;
 
   @override
   Widget build(BuildContext context) {
-    Widget stop(Color dot, String text) => Row(
-      children: [
-        // From / To pin.
-        AppIcon(CommonImages.Map_Point, size: 13, color: dot),
-        const SizedBox(width: 6),
-        Expanded(
-          child: AppLocalizedText(
-            text,
-            translate: false,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: Fonts.sizeRegular - 1,
-              fontWeight: FontWeight.w600,
-              color: colorregulartext,
-            ),
-          ),
-        ),
-      ],
+    final from = party.from.trim();
+    final to = party.to.trim();
+    final text = TextStyle(
+      fontSize: Fonts.sizeRegular - 1,
+      fontWeight: FontWeight.w600,
+      color: colorregulartext,
+    );
+    Widget address(String value) => AppLocalizedText(
+      value,
+      translate: false,
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
+      style: text,
+    );
+    Widget dot(Color color) => Container(
+      width: 10,
+      height: 10,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: color,
+        border: Border.all(color: color.withValues(alpha: 0.25), width: 2.5),
+      ),
     );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        stop(colorsecondary, party.from),
-        const SizedBox(height: 4),
-        stop(walletDebit, party.to),
-        const SizedBox(height: 3),
-        AppLocalizedText(
-          party.when,
-          translate: false,
-          style: TextStyle(fontSize: 7.5, color: colorRegularSubText),
-        ),
+        if (from.isNotEmpty || to.isNotEmpty)
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SizedBox(
+                  width: 12,
+                  child: Column(
+                    children: [
+                      const SizedBox(height: 2),
+                      dot(colorsecondary),
+                      Expanded(
+                        child: CustomPaint(
+                          painter: _WalletDashedLine(themed(0xFFD0D0D0)),
+                          size: const Size(12, double.infinity),
+                        ),
+                      ),
+                      dot(walletDebit),
+                      const SizedBox(height: 2),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      address(from.isEmpty ? '—' : from),
+                      const SizedBox(height: 10),
+                      address(to.isEmpty ? '—' : to),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        if (party.when.isNotEmpty) ...[
+          const SizedBox(height: 6),
+          AppLocalizedText(
+            party.when,
+            translate: false,
+            style: TextStyle(fontSize: 7.5, color: colorRegularSubText),
+          ),
+        ],
       ],
     );
   }
+}
+
+class _WalletDashedLine extends CustomPainter {
+  const _WalletDashedLine(this.color);
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = 1.5
+      ..strokeCap = StrokeCap.round;
+    for (var y = 2.0; y < size.height - 2; y += 6) {
+      canvas.drawLine(
+        Offset(size.width / 2, y),
+        Offset(size.width / 2, (y + 3).clamp(0, size.height - 2)),
+        paint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_WalletDashedLine old) => old.color != color;
 }
 
 /// Small coloured status pill ("Dues", "Finished", "Delivered").

@@ -13,7 +13,9 @@ import '../../trip_module/models/trip_offer_data.dart';
 import '../../trip_module/provider/trip_provider.dart';
 import '../../trip_module/widgets/trip_components.dart';
 import '../../trip_module/widgets/trip_extra_stops.dart';
-import '../../trip_module/widgets/trip_swipe_button.dart';
+import '../../orders/screens/order_activity_card.dart'
+    show orderBlue, orderGradient;
+import '../../settings/screens/help_support_screen.dart';
 import '../provider/driver_socket_provider.dart';
 import 'missed_order_dialog.dart';
 
@@ -180,17 +182,12 @@ class _LoadOfferPopupState extends State<LoadOfferPopup> {
     final message = trip.errorMessage ?? socket.errorMessage;
     final isBid = offer.isBidRequest;
     final bidClosed = isBid && offer.isBidClosed;
-    // "7s", or "01:45" for the longer scheduled window.
-    final time = _seconds < 60
-        ? '${_seconds}s'
-        : '${(_seconds ~/ 60).toString().padLeft(2, '0')}:'
-              '${(_seconds % 60).toString().padLeft(2, '0')}';
-    final swipeLabel = !isBid
-        ? 'request_accept_in'
-        : offer.previousBid == null
-        ? 'request_bid_in'
-        : 'request_rebid_in';
-
+    final total = widget.offer.remainingSeconds <= 0
+        ? 1
+        : widget.offer.remainingSeconds;
+    final clock =
+        '${(_seconds ~/ 60).toString().padLeft(2, '0')}:'
+        '${(_seconds % 60).toString().padLeft(2, '0')}';
     return SafeArea(
       child: Align(
         alignment: Alignment.topCenter,
@@ -204,118 +201,158 @@ class _LoadOfferPopupState extends State<LoadOfferPopup> {
           ),
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 400),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Material(
-                  key: const ValueKey('offer-popup-card'),
-                  color: colorSurface,
-                  borderRadius: BorderRadius.circular(16),
-                  clipBehavior: Clip.antiAlias,
-                  elevation: 6,
-                  child: Column(
-                    children: [
-                      _Fare(offer: offer),
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(10, 10, 14, 14),
-                        child: Column(
-                          children: [
-                            _Stop(
-                              label: 'request_pickup_side'.tr(),
-                              color: colorStatusGreen,
-                              place: offer.pickupPlace,
-                              km: offer.pickupLegKm,
-                              address: offer.pickupAddress,
-                              first: true,
-                            ),
-                            TripExtraStops(
-                              addresses: offer.stopAddresses,
-                              padding: const EdgeInsets.only(left: 4),
-                            ),
-                            _Stop(
-                              label: 'request_drop_side'.tr(),
-                              color: themed(0xFFE11D48),
-                              place: offer.dropPlace,
-                              km: offer.tripLegKm,
-                              address: offer.dropAddress,
-                              first: false,
-                            ),
-                            const SizedBox(height: 14),
-                            if (isBid && !bidClosed) ...[
-                              TextField(
-                                key: const ValueKey('offer-bid-amount'),
-                                controller: _bid,
-                                keyboardType: TextInputType.number,
-                                inputFormatters: [
-                                  FilteringTextInputFormatter.digitsOnly,
-                                  LengthLimitingTextInputFormatter(7),
-                                ],
-                                decoration: InputDecoration(
-                                  prefixText: '₹ ',
-                                  labelText:
-                                      (offer.previousBid == null
-                                              ? 'bid_enter'
-                                              : 'bid_rebid_label')
-                                          .tr(),
-                                  errorText: _bidError?.tr(),
-                                ),
-                              ),
-                              const SizedBox(height: 10),
-                            ],
-                            if (bidClosed)
-                              AppLocalizedText(
-                                'bid_closed'.tr(),
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  fontSize: Fonts.sizeRegular + 1,
-                                  color: colorRegularSubText,
-                                ),
-                              )
-                            else
-                              TripSwipeButton(
-                                key: const ValueKey('offer-accept'),
-                                label: swipeLabel.tr(args: [time]),
-                                loading: busy,
-                                lightHandle: true,
-                                onPressed: _seconds <= 0
-                                    ? null
-                                    : (isBid ? _sendBid : _accept),
-                              ),
-                            if (message != null) ...[
-                              const SizedBox(height: 8),
-                              AppLocalizedText(
-                                message,
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  color: error,
-                                  fontSize: Fonts.sizeRegular,
-                                ),
-                              ),
-                            ],
-                          ],
+            child: Material(
+              key: const ValueKey('offer-popup-card'),
+              color: colorbackground,
+              borderRadius: BorderRadius.circular(16),
+              clipBehavior: Clip.antiAlias,
+              elevation: 6,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _Fare(offer: offer, clock: bidClosed ? null : clock),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(14, 12, 14, 0),
+                    child: Column(
+                      children: [
+                        _Summary(offer: offer),
+                        const SizedBox(height: 14),
+                        _Stop(
+                          label: 'request_pickup_side'.tr(),
+                          color: orderBlue,
+                          place: offer.pickupPlace,
+                          km: offer.pickupLegKm,
+                          address: offer.pickupAddress,
+                          first: true,
                         ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 14),
-                FilledButton.icon(
-                  key: const ValueKey('offer-decline'),
-                  onPressed: busy ? null : _skip,
-                  iconAlignment: IconAlignment.end,
-                  icon: const Icon(Icons.close_rounded, size: 16),
-                  label: AppLocalizedText('request_skip'.tr()),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: const Color(0xFFE11D48),
-                    foregroundColor: Colors.white,
-                    side: const BorderSide(color: Colors.white, width: 1.5),
-                    padding: const EdgeInsets.symmetric(horizontal: 18),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(5),
+                        TripExtraStops(
+                          addresses: offer.stopAddresses,
+                          padding: const EdgeInsets.only(left: 4),
+                        ),
+                        _Stop(
+                          label: 'request_drop_side'.tr(),
+                          color: themed(0xFFB3261E),
+                          place: offer.dropPlace,
+                          km: offer.tripLegKm,
+                          address: offer.dropAddress,
+                          first: false,
+                        ),
+                        const SizedBox(height: 12),
+                        _Stats(offer: offer),
+                        if (offer.pickupTimeLabel != '—') ...[
+                          const SizedBox(height: 10),
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: AppLocalizedText(
+                              '${'Pick-Up Time'.tr()}: ${offer.pickupTimeLabel}',
+                              translate: false,
+                              style: TextStyle(
+                                fontSize: Fonts.sizeRegular,
+                                fontWeight: FontWeight.w700,
+                                color: orderBlue,
+                              ),
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: 14),
+                        if (isBid && !bidClosed) ...[
+                          TextField(
+                            key: const ValueKey('offer-bid-amount'),
+                            controller: _bid,
+                            keyboardType: TextInputType.number,
+                            inputFormatters: [
+                              FilteringTextInputFormatter.digitsOnly,
+                              LengthLimitingTextInputFormatter(7),
+                            ],
+                            decoration: InputDecoration(
+                              prefixText: '₹ ',
+                              labelText:
+                                  (offer.previousBid == null
+                                          ? 'bid_enter'
+                                          : 'bid_rebid_label')
+                                      .tr(),
+                              errorText: _bidError?.tr(),
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                        ],
+                        if (bidClosed)
+                          AppLocalizedText(
+                            'bid_closed'.tr(),
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: Fonts.sizeRegular + 1,
+                              color: colorRegularSubText,
+                            ),
+                          )
+                        else
+                          Row(
+                            children: [
+                              Expanded(
+                                child: KeyedSubtree(
+                                  key: const ValueKey('offer-decline'),
+                                  child: TripSecondaryButton(
+                                    label: 'request_decline'.tr(),
+                                    onPressed: busy ? null : _skip,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: KeyedSubtree(
+                                  key: const ValueKey('offer-accept'),
+                                  child: TripPrimaryButton(
+                                    label: isBid
+                                        ? (offer.previousBid == null
+                                              ? 'bid_send'.tr()
+                                              : 'bid_rebid'.tr())
+                                        : 'Accept Job',
+                                    loading: busy,
+                                    showArrow: true,
+                                    height: 46,
+                                    onPressed: _seconds <= 0
+                                        ? null
+                                        : (isBid ? _sendBid : _accept),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        if (message != null) ...[
+                          const SizedBox(height: 8),
+                          AppLocalizedText(
+                            message,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: error,
+                              fontSize: Fonts.sizeRegular,
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: 10),
+                        TripHelpCard(
+                          onConnect: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const HelpSupportScreen(),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                      ],
                     ),
                   ),
-                ),
-              ],
+                  // The time left, as a bar along the bottom.
+                  if (!bidClosed)
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: FractionallySizedBox(
+                        widthFactor: (_seconds / total).clamp(0.0, 1.0),
+                        child: Container(height: 6, color: orderBlue),
+                      ),
+                    ),
+                ],
+              ),
             ),
           ),
         ),
@@ -324,124 +361,237 @@ class _LoadOfferPopupState extends State<LoadOfferPopup> {
   }
 }
 
-/// The fare in its own box, with the facts the driver decides on under it.
+/// The blue header: the time left, and the earning.
 class _Fare extends StatelessWidget {
-  const _Fare({required this.offer});
+  const _Fare({required this.offer, required this.clock});
+  final TripOfferData offer;
+
+  /// "00:28"; null when there is no countdown (a closed bid).
+  final String? clock;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    key: const ValueKey('offer-header'),
+    padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+    decoration: BoxDecoration(
+      // Gold on Flex 15 jobs (DA-09).
+      gradient: offer.isFlex15
+          ? TripOfferFare.flex15HeaderGradient
+          : orderGradient,
+    ),
+    child: Column(
+      children: [
+        Row(
+          children: [
+            if (clock != null) ...[
+              const Icon(Icons.timer_outlined, color: Colors.white, size: 22),
+              const SizedBox(width: 8),
+              AppLocalizedText(
+                clock!,
+                translate: false,
+                style: const TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.white,
+                ),
+              ),
+            ],
+            const Spacer(),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                AppLocalizedText(
+                  'EST. EARNING',
+                  translate: false,
+                  style: TextStyle(
+                    fontSize: Fonts.sizeRegular,
+                    letterSpacing: 0.6,
+                    color: Colors.white.withValues(alpha: 0.85),
+                  ),
+                ),
+                AppLocalizedText(
+                  '₹${offer.fare}',
+                  key: const ValueKey('offer-earning'),
+                  translate: false,
+                  style: const TextStyle(
+                    fontSize: 28,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.white,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+        // A solo Flex order: a second one may follow.
+        if (offer.isFlex15) ...[
+          const SizedBox(height: 6),
+          AppLocalizedText(
+            'request_flex_note'.tr(),
+            key: const ValueKey('offer-flex-note'),
+            translate: false,
+            style: const TextStyle(
+              fontSize: Fonts.sizeRegular,
+              color: Colors.white,
+            ),
+          ),
+        ],
+      ],
+    ),
+  );
+}
+
+/// "Summary of Shipment": the load facts, the reference and request type.
+class _Summary extends StatelessWidget {
+  const _Summary({required this.offer});
   final TripOfferData offer;
 
   @override
   Widget build(BuildContext context) {
-    final loaders = offer.loaderCount;
     bool known(String value) => value.isNotEmpty && value != '—';
+    final loaders = offer.loaderCount;
     final facts = [
+      if (offer.vehicleClass != '—') offer.vehicleType,
+      if (known(offer.weight)) offer.weight,
       if (offer.isScheduled) 'request_type_scheduled'.tr(),
       if (offer.isOfficeShifting) 'request_type_office'.tr(),
-      if (offer.vehicleClass != '—') offer.vehicleType,
-      if (known(offer.paymentMethod)) offer.paymentMethod,
       if (loaders > 0)
         (loaders == 1 ? 'request_loader_one' : 'request_loaders').tr(
           args: ['$loaders'],
         ),
     ].join(' • ');
-    final pickupTime = offer.pickupTimeLabel;
     return Container(
-      // The tinted frame around the fare; gold on Flex 15 jobs (DA-09).
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        gradient: offer.isFlex15
-            ? TripOfferFare.flex15HeaderGradient
-            : LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  colorsecondary.withValues(alpha: 0.45),
-                  colorsecondary.withValues(alpha: 0.08),
-                ],
-              ),
+        color: colorSurface,
+        borderRadius: BorderRadius.circular(10),
       ),
-      padding: const EdgeInsets.fromLTRB(10, 8, 10, 0),
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-        decoration: BoxDecoration(
-          color: colorSurface,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
-          border: Border.all(color: colorAppBarButtonBorder),
-        ),
-        child: Column(
-          children: [
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  AppLocalizedText(
-                    '₹${offer.fare}',
-                    key: const ValueKey('offer-earning'),
-                    translate: false,
-                    style: TextStyle(
-                      fontSize: 28,
-                      fontWeight: FontWeight.w700,
-                      color: colorregulartext,
-                    ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                AppLocalizedText(
+                  'Summary of Shipment',
+                  translate: false,
+                  style: TextStyle(
+                    fontSize: Fonts.sizeBold,
+                    fontWeight: FontWeight.w700,
+                    color: colorregulartext,
                   ),
-                  const SizedBox(width: 8),
-                  Container(
-                    padding: const EdgeInsets.all(3),
-                    decoration: BoxDecoration(
-                      color: colorStatusGreen.withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(5),
-                    ),
-                    child: Icon(
-                      Icons.trending_up_rounded,
-                      size: 16,
-                      color: colorStatusGreen,
+                ),
+                if (facts.isNotEmpty) ...[
+                  const SizedBox(height: 3),
+                  AppLocalizedText(
+                    facts,
+                    key: const ValueKey('offer-facts'),
+                    translate: false,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 9, color: colorRegularSubText),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              if (known(offer.orderId))
+                AppLocalizedText(
+                  offer.orderId,
+                  translate: false,
+                  style: TextStyle(
+                    fontSize: Fonts.sizeRegular,
+                    fontWeight: FontWeight.w700,
+                    color: colorregulartext,
+                  ),
+                ),
+              const SizedBox(height: 4),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: orderBlue.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(5),
+                ),
+                child: AppLocalizedText(
+                  offer.requestBadge,
+                  translate: false,
+                  style: TextStyle(
+                    fontSize: 8,
+                    fontWeight: FontWeight.w700,
+                    color: orderBlue,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Distance, vehicle, payment and loaders in one row.
+class _Stats extends StatelessWidget {
+  const _Stats({required this.offer});
+  final TripOfferData offer;
+
+  @override
+  Widget build(BuildContext context) {
+    bool known(String value) => value.isNotEmpty && value != '—';
+    final loaders = offer.loaderCount;
+    final km = offer.tripLegKm;
+    final items = <(IconData, String)>[
+      if (km != null)
+        (Icons.route_rounded, TripOfferData.kmLabel(km))
+      else if (known(offer.tripDistance))
+        (Icons.route_rounded, offer.tripDistance),
+      if (offer.vehicleClass != '—')
+        (Icons.local_shipping_outlined, offer.vehicleType),
+      if (known(offer.paymentMethod))
+        (Icons.payments_outlined, offer.paymentMethod),
+      if (loaders > 0)
+        (
+          Icons.person_outline_rounded,
+          (loaders == 1 ? 'request_loader_one' : 'request_loaders').tr(
+            args: ['$loaders'],
+          ),
+        ),
+    ];
+    if (items.isEmpty) return const SizedBox.shrink();
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
+      decoration: BoxDecoration(
+        color: themed(0xFFF1F1F1),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: themed(0xFFE6E6E6)),
+      ),
+      child: Row(
+        children: [
+          for (final (icon, text) in items)
+            Expanded(
+              child: Column(
+                children: [
+                  Icon(icon, size: 20, color: colorRegularSubText),
+                  const SizedBox(height: 4),
+                  AppLocalizedText(
+                    text,
+                    translate: false,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: Fonts.sizeRegular,
+                      color: colorregulartext,
                     ),
                   ),
                 ],
               ),
             ),
-            if (facts.isNotEmpty) ...[
-              const SizedBox(height: 4),
-              AppLocalizedText(
-                facts,
-                key: const ValueKey('offer-facts'),
-                translate: false,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: Fonts.sizeRegular,
-                  color: colorRegularSubText,
-                ),
-              ),
-            ],
-            // A solo Flex order: a second one may follow.
-            if (offer.isFlex15) ...[
-              const SizedBox(height: 4),
-              AppLocalizedText(
-                'request_flex_note'.tr(),
-                key: const ValueKey('offer-flex-note'),
-                translate: false,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: Fonts.sizeRegular,
-                  color: colorRegularSubText,
-                ),
-              ),
-            ],
-            if (known(pickupTime)) ...[
-              const SizedBox(height: 4),
-              AppLocalizedText(
-                '${'Pick-Up Time'.tr()}: $pickupTime',
-                translate: false,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: Fonts.sizeRegular + 1,
-                  fontWeight: FontWeight.w700,
-                  color: colorsecondary,
-                ),
-              ),
-            ],
-          ],
-        ),
+        ],
       ),
     );
   }

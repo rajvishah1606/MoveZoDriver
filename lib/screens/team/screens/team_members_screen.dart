@@ -12,6 +12,7 @@ import '../../../core/widgets/responsive_body.dart';
 import '../models/team_member.dart';
 import '../provider/team_provider.dart';
 import '../widgets/invite_member_sheet.dart';
+import '../../../core/widgets/movezo_dialog.dart';
 
 class TeamMembersScreen extends StatefulWidget {
   const TeamMembersScreen({super.key});
@@ -61,28 +62,14 @@ class _TeamMembersScreenState extends State<TeamMembersScreen> {
 
   Future<void> _remove(TeamMember member) async {
     final provider = context.read<TeamProvider>();
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: AppLocalizedText('remove_member'.tr()),
-        content: AppLocalizedText('remove_member_confirmation'.tr()),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: AppLocalizedText('cancel'.tr()),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            style: FilledButton.styleFrom(
-              backgroundColor: Colors.red,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(DesignMetrics.buttonRadius),
-              ),
-            ),
-            child: AppLocalizedText('remove'.tr()),
-          ),
-        ],
-      ),
+    final confirmed = await showMovezoDialog<bool>(
+      context,
+      title: 'remove_member'.tr(),
+      message: 'remove_member_confirmation'.tr(),
+      actions: [
+        MovezoDialogAction(label: 'cancel'.tr(), value: false),
+        MovezoDialogAction(label: 'remove'.tr(), value: true, primary: true),
+      ],
     );
     if (confirmed != true || !mounted) return;
     final ok = await provider.remove(member.id);

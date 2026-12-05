@@ -470,23 +470,61 @@ class TripOfferData {
         '',
   )?.toLocal();
 
+  /// When the driver reached the drop, as "HH:mm" in IST (the server sends
+  /// `arrivalTime` / `destinationArrivedAt` in UTC).
   String get arrivalTimeLabel {
     final value =
+        raw['arrivalTime'] ??
+        raw['destinationArrivedAt'] ??
         raw['reachedAt'] ??
         raw['arrivedAtDrop'] ??
+        delivery['arrivalTime'] ??
         delivery['reachedAt'] ??
         delivery['arrivedAt'] ??
         drop['arrivedAt'] ??
         raw['arrivedAt'];
-    final date = DateTime.tryParse(value?.toString() ?? '')?.toLocal();
+    final date = DateTime.tryParse(value?.toString() ?? '');
     if (date == null) return _text(value);
-    final hour = date.hour % 12 == 0 ? 12 : date.hour % 12;
-    return '$hour:${date.minute.toString().padLeft(2, '0')} ${date.hour >= 12 ? 'PM' : 'AM'}';
+    return istClock(date);
   }
 
-  bool get escrowSecured =>
-      raw['escrowSecured'] == true ||
-      _map(raw['payment'])['escrowSecured'] == true;
+  /// "HH:mm" in India Standard Time (UTC+5:30), whatever the phone's zone.
+  static String istClock(DateTime at) {
+    final ist = at.toUtc().add(const Duration(hours: 5, minutes: 30));
+    return '${ist.hour.toString().padLeft(2, '0')}:'
+        '${ist.minute.toString().padLeft(2, '0')}';
+  }
+
+  /// L-7: "Collect Rs X from the sender at pickup" / "from the receiver at
+  /// delivery". Empty until the backend sends both the amount and the payer.
+  String get collectLine {
+    final pay = _map(raw['payment']);
+    final amountRaw =
+        pay['collectAmount'] ?? raw['collectAmount'] ?? pay['amountToCollect'];
+    final payerRaw =
+        (pay['payer'] ??
+                raw['payer'] ??
+                pay['collectFrom'] ??
+                raw['collectFrom'])
+            ?.toString()
+            .toLowerCase()
+            .trim();
+    final amount = num.tryParse(amountRaw?.toString() ?? '');
+    if (amount == null || amount <= 0 || payerRaw == null) return '';
+    final text = amount == amount.roundToDouble()
+        ? amount.toInt().toString()
+        : amount.toStringAsFixed(2);
+    if (payerRaw == 'sender' || payerRaw == 'pickup') {
+      return 'Collect Rs $text from the sender at pickup';
+    }
+    if (payerRaw == 'receiver' ||
+        payerRaw == 'delivery' ||
+        payerRaw == 'drop') {
+      return 'Collect Rs $text from the receiver at delivery';
+    }
+    return '';
+  }
+
   String get statusLabel {
     final value = _text(raw['tripStatus'] ?? raw['status'], '—');
     return value
@@ -500,7 +538,11 @@ class TripOfferData {
   }
 
   TripFlowType get flowType {
+    // The backend's own load type (instant, ftl or scheduled). A trip's
+    // internal type (standalone) names no booking type and is ignored.
+    final loadType = raw['type']?.toString().toLowerCase().trim() ?? '';
     final values = <dynamic>[
+      loadType,
       raw['flowType'],
       raw['serviceType'],
       raw['bookingType'],
@@ -516,6 +558,18 @@ class TripOfferData {
       return TripFlowType.officeShifting;
     }
     if (normalized.any((item) => item.contains('schedule'))) {
+      return TripFlowType.scheduled;
+    }
+    if (loadType == 'instant' || loadType == 'ftl') return TripFlowType.instant;
+    // A type that says instant wins; else the backend's scheduledAt, set
+    // only on a scheduled booking, marks one.
+    if (normalized.any((item) => item.contains('instant'))) {
+      return TripFlowType.instant;
+    }
+    if (raw['scheduledAt'] != null) return TripFlowType.scheduled;
+    // /trips/active names no booking type: a pickup time in its `schedule`
+    // block (null on an instant trip) is what marks a scheduled one.
+    if (schedule['pickupAt'] != null || schedule['scheduledAt'] != null) {
       return TripFlowType.scheduled;
     }
     return TripFlowType.instant;
