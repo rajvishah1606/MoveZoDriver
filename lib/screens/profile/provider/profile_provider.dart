@@ -1,3 +1,5 @@
+import '../../../core/utils/app_log.dart';
+import '../../../core/utils/aadhaar_details.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -28,6 +30,11 @@ class ProfileProvider extends ChangeNotifier {
   Map<String, dynamic> _business = const {};
   List<KycStoredDocument> _storedDocuments = const [];
   bool _kycLoaded = false;
+
+  /// The first [load] of this account finished (successfully or not), so the
+  /// app knows whether the profile is complete before it shows Home.
+  bool _loadAttempted = false;
+  bool get loadAttempted => _loadAttempted;
   bool _isLoading = false;
   bool _isSaving = false;
   String? _errorMessage;
@@ -220,11 +227,14 @@ class ProfileProvider extends ChangeNotifier {
       const {'verified', 'approved'}.contains(value?.toString().toLowerCase());
 
   /// Overall KYC approved by the backend (shown as VERIFIED on the profile).
-  bool get isKycVerified =>
-      _isTrue(_findValue(_kyc, 'kycStatus')) ||
-      _isTrue(_findValue(_user, 'kycStatus')) ||
-      _isTrue(_documentStatus['kycStatus']) ||
-      _isTrue(_findValue(_user, 'isVerified'));
+  bool get isKycVerified {
+    // The status endpoint's overall decision wins, when it was read.
+    final status = _documentStatus['kycStatus'];
+    if (status != null) return _isTrue(status);
+    return _isTrue(_findValue(_kyc, 'kycStatus')) ||
+        _isTrue(_findValue(_user, 'kycStatus')) ||
+        _isTrue(_findValue(_user, 'isVerified'));
+  }
 
   /// Aadhaar, PAN and driving licence are all Verified (none Pending with
   /// an admin): the green "Verified" badge on Profile.
@@ -338,6 +348,7 @@ class ProfileProvider extends ChangeNotifier {
       }
     }
     _isLoading = false;
+    _loadAttempted = true;
     notifyListeners();
   }
 
@@ -445,21 +456,23 @@ class ProfileProvider extends ChangeNotifier {
   /// The PAN passed its check (the KYC record says "surepassPanVerified").
   bool get isPanVerified =>
       !_awaitingAdmin('pan') &&
-      (hasStoredDocument('pan') ||
+      ((hasStoredDocument('pan') && _documentStatus['panVerified'] != false) ||
           _flag('surepassPanVerified') ||
           _flag('panVerified') ||
           _statusVerified('pan'));
 
   bool get isAadhaarVerified =>
       !_awaitingAdmin('aadhaar') &&
-      (hasStoredDocument('aadhaar') ||
+      ((hasStoredDocument('aadhaar') &&
+              _documentStatus['aadhaarVerified'] != false) ||
           _flag('surepassAadhaarVerified') ||
           _flag('aadhaarVerified') ||
           _statusVerified('aadhaar'));
 
   bool get isLicenceVerified =>
       !_awaitingAdmin('drivingLicence') &&
-      (hasStoredDocument('drivingLicence') ||
+      ((hasStoredDocument('drivingLicence') &&
+              _documentStatus['drivingLicenceVerified'] != false) ||
           _flag('surepassDrivingLicenceVerified') ||
           _flag('drivingLicenceVerified') ||
           _statusVerified('drivingLicence'));
@@ -667,6 +680,45 @@ class ProfileProvider extends ChangeNotifier {
     }
   }
 
+  /// Saves the verified Aadhaar name and date of birth on the profile. Never
+  /// fails the KYC step it runs in: a refused update is only logged.
+  Future<void> updateFromAadhaar(AadhaarDetails aadhaar) async {
+    // An all-capitals name is re-cased; mixed case ("D'Souza") is kept.
+    final name = aadhaar.name == aadhaar.name.toUpperCase()
+        ? aadhaar.name.toLowerCase()
+        : aadhaar.name;
+    final words = capitalizeName(name).split(' ');
+    final dob = aadhaar.dob == null
+        ? ''
+        : DateFormat('yyyy-MM-dd').format(aadhaar.dob!);
+    final changes = <String, dynamic>{
+      if (words.first.isNotEmpty) 'firstName': words.first,
+      if (words.length > 1) 'lastName': words.skip(1).join(' '),
+      if (dob.isNotEmpty) 'dateOfBirth': dob,
+    };
+    // Already saved: nothing to send.
+    changes.removeWhere((key, value) => _value(key).startsWith('$value'));
+    if (changes.isEmpty) return;
+    final session = AppPreferences.sessionEnded.value;
+    try {
+      await _apiService.patch(
+        ApiEndpoints.driverProfile,
+        changes,
+        requiresAuth: true,
+      );
+      final refreshed = await _apiService.get(
+        ApiEndpoints.driverProfile,
+        requiresAuth: true,
+      );
+      if (session != AppPreferences.sessionEnded.value) return;
+      _setUser(_responseData(refreshed));
+      await AppPreferences.saveUser(_user);
+      notifyListeners();
+    } catch (error) {
+      AppLog.error('Profile update from Aadhaar failed', error);
+    }
+  }
+
   Future<bool> updateProfile() async {
     _isSaving = true;
     _errorMessage = null;
@@ -814,6 +866,7 @@ class ProfileProvider extends ChangeNotifier {
     _storedDocuments = const [];
     _documentStatus = const {};
     _kycLoaded = false;
+    _loadAttempted = false;
     _errorMessage = null;
     _profileImage = null;
     vehicleCount = null;

@@ -309,7 +309,7 @@ class KycProvider extends ChangeNotifier {
       !_awaitingAdmin('aadhaar') &&
       (_aadhaarVerifiedByDigilocker ||
           _serverAadhaarVerified ||
-          _stored('aadhaar') ||
+          (_stored('aadhaar') && _statusFlags['aadhaarVerified'] != false) ||
           documentState('aadhaar') == KycDocumentState.verified);
 
   /// The licence is verified now or earlier, or its document is stored; its
@@ -319,7 +319,8 @@ class KycProvider extends ChangeNotifier {
       !_awaitingAdmin('drivingLicence') &&
       (_licenceVerifiedFor != null ||
           _serverLicenceVerified ||
-          _stored('drivingLicence') ||
+          (_stored('drivingLicence') &&
+              _statusFlags['drivingLicenceVerified'] != false) ||
           documentState('drivingLicence') == KycDocumentState.verified);
 
   /// The PAN is verified now or earlier, or its document is stored.
@@ -327,7 +328,7 @@ class KycProvider extends ChangeNotifier {
       !_awaitingAdmin('pan') &&
       (_panVerifiedFor != null ||
           _serverPanVerified ||
-          _stored('pan') ||
+          (_stored('pan') && _statusFlags['panVerified'] != false) ||
           documentState('pan') == KycDocumentState.verified);
 
   /// With an admin (or rejected): not verified, whatever else says so. A
@@ -715,9 +716,7 @@ class KycProvider extends ChangeNotifier {
       (isLicenceDone ||
           (drivingLicenceNumberController.text.trim().isNotEmpty &&
               drivingLicenceExpiryController.text.trim().isNotEmpty &&
-              _licenceTypes.isNotEmpty)) &&
-      nextOfKinNameController.text.trim().isNotEmpty &&
-      nextOfKinPhoneController.text.trim().isNotEmpty;
+              _licenceTypes.isNotEmpty));
 
   static String _licenceErrorKey(int statusCode) => switch (statusCode) {
     // The provider result did not match the saved licence number or DOB.
@@ -806,7 +805,17 @@ class KycProvider extends ChangeNotifier {
       'drivingLicenceVerified',
       _serverLicenceVerified,
     );
+    for (final key in const [
+      'aadhaarVerified',
+      'panVerified',
+      'drivingLicenceVerified',
+    ]) {
+      if (status[key] is bool) _statusFlags[key] = status[key] as bool;
+    }
+    final completion = status['kycCompletion'];
+    if (completion is Map) _completion = Map<String, dynamic>.from(completion);
     if (status['kycStatus'] != null) {
+      _aggregateStatus = status['kycStatus'].toString().toLowerCase();
       _kycApproved = const {
         'approved',
         'verified',
@@ -820,18 +829,104 @@ class KycProvider extends ChangeNotifier {
   bool _serverAadhaarVerified = false;
   bool _kycApproved = false;
 
+  /// From the status endpoint: the overall decision (`kycStatus`), each
+  /// document's flag and `kycCompletion`.
+  String? _aggregateStatus;
+  final Map<String, bool> _statusFlags = {};
+  Map<String, dynamic> _completion = const {};
+
+  /// What the server still needs, of the codes the app can act on. Next of
+  /// kin is never one.
+  List<String> get missingRequirements {
+    final missing = _completion['missingRequirements'];
+    if (missing is! List) return const [];
+    return [
+      for (final code in const [
+        'aadhaar_document',
+        'driving_licence_document',
+        'driving_licence_number',
+        'driving_licence_expiry_date',
+      ])
+        if (missing.contains(code)) code,
+    ];
+  }
+
+  /// Every check passed, yet the server has not approved the KYC.
+  bool get isAwaitingApproval =>
+      _aggregateStatus == 'pending' &&
+      _completion['documentsVerified'] == true &&
+      _completion['profileComplete'] == true;
+
+  String? _requirementError;
+  String? get requirementError => _requirementError;
+
+  /// Reads GET /users/me/kyc/digilocker/status again.
+  Future<bool> refreshAggregateStatus() async {
+    _requirementError = null;
+    try {
+      final status = await kycService.status();
+      if (_disposed) return false;
+      applyKycStatus(status);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Saves just the licence number and / or expiry the server is missing,
+  /// without asking for verified documents again.
+  Future<bool> saveMissingLicenceDetails({
+    required bool number,
+    required bool expiry,
+  }) async {
+    _requirementError =
+        (number ? drivingLicenceErrorKey : null) ??
+        (expiry ? drivingLicenceExpiryErrorKey : null);
+    if (_requirementError != null) return false;
+    try {
+      final response = await _apiService.multipartPatch(
+        ApiEndpoints.submitKyc,
+        requiresAuth: true,
+        fields: {
+          if (number)
+            'drivingLicenceNumber': normalizeDrivingLicence(
+              drivingLicenceNumberController.text,
+            ),
+          if (expiry)
+            'drivingLicenceExpiryDate': _apiDate(
+              drivingLicenceExpiryController.text.trim(),
+            ),
+        },
+        files: const {},
+      );
+      _validateResponse(response);
+    } on ApiException catch (error) {
+      _requirementError = error.message;
+      return false;
+    } catch (_) {
+      return false;
+    }
+    return refreshAggregateStatus();
+  }
+
   /// Aadhaar, PAN and licence are all verified (or KYC is approved): the
   /// KYC can no longer be edited and is shown read-only.
-  bool get isKycVerified =>
-      _kycApproved ||
-      // Stored is not approved: manual uploads are stored for review.
-      (allDocumentsStored && !KycStoredDocument.types.any(_awaitingAdmin)) ||
-      (_serverAadhaarVerified &&
-          _serverPanVerified &&
-          _serverLicenceVerified &&
-          !KycStoredDocument.types.any(_awaitingAdmin)) ||
-      // Each verified one way or another (DigiLocker, Surepass, admin).
-      (isAadhaarDone && isPanDone && isLicenceDone);
+  bool get isKycVerified {
+    // The server's overall decision, once read, is the only one.
+    final status = _aggregateStatus;
+    if (status != null) {
+      return const {'approved', 'verified'}.contains(status);
+    }
+    return _kycApproved ||
+        // Stored is not approved: manual uploads are stored for review.
+        (allDocumentsStored && !KycStoredDocument.types.any(_awaitingAdmin)) ||
+        (_serverAadhaarVerified &&
+            _serverPanVerified &&
+            _serverLicenceVerified &&
+            !KycStoredDocument.types.any(_awaitingAdmin)) ||
+        // Each verified one way or another (DigiLocker, Surepass, admin).
+        (isAadhaarDone && isPanDone && isLicenceDone);
+  }
 
   Map<String, KycStoredDocument> _storedDocuments = const {};
 
@@ -1168,7 +1263,9 @@ class KycProvider extends ChangeNotifier {
                   drivingLicenceTypesErrorKey ??
                   drivingLicenceExpiryErrorKey);
     if (identityError != null) return identityError;
-    if (!PhoneNumberUtils.isValidIndianMobile(nextOfKinPhoneController.text)) {
+    // Next of kin is optional; a number that is entered must be valid.
+    if (nextOfKinPhoneController.text.trim().isNotEmpty &&
+        !PhoneNumberUtils.isValidIndianMobile(nextOfKinPhoneController.text)) {
       return 'invalid_phone';
     }
     return null;
@@ -1256,6 +1353,9 @@ class KycProvider extends ChangeNotifier {
     _drivingLicenceFile = null;
     _termsAccepted = false;
     _aadhaarVerifiedByDigilocker = false;
+    _aggregateStatus = null;
+    _statusFlags.clear();
+    _completion = const {};
     _errorMessage = null;
     _existingKyc = const {};
     _hasExistingKyc = false;
@@ -1447,8 +1547,12 @@ class KycProvider extends ChangeNotifier {
           ),
           ..._licenceTypesField,
         },
-        'nextOfKinName': nextOfKinNameController.text.trim(),
-        'nextOfKinPhone': PhoneNumberUtils.toApi(nextOfKinPhoneController.text),
+        if (nextOfKinNameController.text.trim().isNotEmpty)
+          'nextOfKinName': nextOfKinNameController.text.trim(),
+        if (nextOfKinPhoneController.text.trim().isNotEmpty)
+          'nextOfKinPhone': PhoneNumberUtils.toApi(
+            nextOfKinPhoneController.text,
+          ),
       };
       final files = <String, String>{
         if (manualAadhaar && _aadhaarFrontFile != null)
@@ -1480,6 +1584,8 @@ class KycProvider extends ChangeNotifier {
       _validateResponse(response);
       _hasExistingKyc = true;
       if (!isLicenceDone) _rememberSavedLicenceTypes();
+      // The server decides approval again from what is now saved.
+      await refreshAggregateStatus();
       return true;
     } on ApiException catch (error) {
       _errorMessage = error.message;

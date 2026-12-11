@@ -543,6 +543,8 @@ class DriverSocketProvider extends ChangeNotifier {
   void disconnect() {
     _socketService.disconnect();
     shifting.reset();
+    // Offline: no delivery request is left waiting.
+    _offer = null;
     _isConnected = false;
     notifyListeners();
   }

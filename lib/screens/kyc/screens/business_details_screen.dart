@@ -1,3 +1,5 @@
+import '../../../core/utils/aadhaar_details.dart';
+import '../../../core/services/surepass_kyc_service.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -34,10 +36,26 @@ class _BusinessDetailsScreenState extends State<BusinessDetailsScreen> {
   Future<void> _load() async {
     final provider = context.read<BusinessDetailsProvider>();
     final loaded = await provider.load();
-    if (!mounted || loaded) return;
+    if (!mounted) return;
+    if (loaded) return _fillAddressFromAadhaar(provider);
     setState(() {
       _formError = (provider.errorMessage ?? 'network_error').tr();
     });
+  }
+
+  /// Sign-up only: starts the address with the verified Aadhaar one. It is
+  /// saved only when the driver submits.
+  Future<void> _fillAddressFromAadhaar(BusinessDetailsProvider provider) async {
+    final field = provider.shippingAddressController;
+    if (!widget.isOnboarding || field.text.isNotEmpty) return;
+    try {
+      final aadhaar = AadhaarDetails.fromXml(
+        await SurepassKycService().downloadAadhaar(),
+      );
+      if (mounted && field.text.isEmpty) field.text = aadhaar.address;
+    } catch (_) {
+      // No DigiLocker Aadhaar (manual KYC): the driver types it.
+    }
   }
 
   void _onChanged(String _) {
@@ -63,20 +81,27 @@ class _BusinessDetailsScreenState extends State<BusinessDetailsScreen> {
       return;
     }
     if (widget.isOnboarding) {
-      provider.resetForm();
-      // Last onboarding step: KYC now goes to review.
-      await showMovezoResultSheet(
-        context,
-        icon: Icons.hourglass_top_rounded,
-        iconColor: colorsecondary,
-        title: 'kyc_review_wait_title',
-        buttonLabel: 'kyc_review_wait_button',
-      );
-      if (!context.mounted) return;
-      AppNavigator.pushAndRemoveUntil(context, Routes.driverHome);
+      await _finishOnboarding(context, provider);
     } else {
       Navigator.pop(context, true);
     }
+  }
+
+  /// Last onboarding step, filled in or skipped: KYC now goes to review.
+  Future<void> _finishOnboarding(
+    BuildContext context,
+    BusinessDetailsProvider provider,
+  ) async {
+    provider.resetForm();
+    await showMovezoResultSheet(
+      context,
+      icon: Icons.hourglass_top_rounded,
+      iconColor: colorsecondary,
+      title: 'kyc_review_wait_title',
+      buttonLabel: 'kyc_review_wait_button',
+    );
+    if (!context.mounted) return;
+    AppNavigator.pushAndRemoveUntil(context, Routes.driverHome);
   }
 
   @override
@@ -91,6 +116,10 @@ class _BusinessDetailsScreenState extends State<BusinessDetailsScreen> {
       buttonLabel: provider.hasExistingDetails ? 'save_changes' : 'submit',
       onBack: provider.resetForm,
       onNext: () => _submit(context, provider),
+      // Optional during sign-up; it can be added later from Profile.
+      onSkip: widget.isOnboarding && !provider.isLoading
+          ? () => _finishOnboarding(context, provider)
+          : null,
       children: [
         KycTextField(
           label: 'company_trade_name',

@@ -411,7 +411,6 @@ class _VehicleManageScreenState extends State<VehicleManageScreen> {
     );
     if (formatError != null) {
       setState(() => _showValidation = true);
-      _message(_tr(formatError, 'registration_number')!, false);
       return;
     }
     final provider = context.read<VehicleProvider>();
@@ -554,11 +553,7 @@ class _VehicleManageScreenState extends State<VehicleManageScreen> {
 
   Future<void> _submit() async {
     setState(() => _showValidation = true);
-    final validationError = _validationError();
-    if (validationError != null) {
-      _message(validationError, false);
-      return;
-    }
+    if (_validationError() != null) return;
     final provider = context.read<VehicleProvider>();
     var success = _isNew
         ? await provider.addVehicle(fields: _fields, files: _files)

@@ -1,3 +1,4 @@
+import '../utils/app_log.dart';
 import 'package:flutter/foundation.dart';
 import 'dart:async';
 import 'package:socket_io_client/socket_io_client.dart' as io;
@@ -86,22 +87,27 @@ class DriverSocketService {
     );
     _socket = socket;
     socket.onAny((event, data) {
+      AppLog.socket('event $event: $data');
       _appEvents.add((event: event, data: _eventData(data)));
     });
     socket.onConnect((_) {
+      AppLog.socket('connected');
       onConnected();
       _shiftingEvents.add({'event': 'connect', 'data': <String, dynamic>{}});
       _chatEvents.add({'event': 'connect', 'data': <String, dynamic>{}});
       socket.emit('ping', <String, dynamic>{});
     });
     socket.onDisconnect((reason) {
+      AppLog.socket('disconnected: $reason');
       onDisconnected();
       _chatEvents.add({'event': 'disconnect', 'data': <String, dynamic>{}});
     });
     socket.onConnectError((error) {
+      AppLog.socket('connect error: $error');
       onError(_asPayload(error));
     });
     socket.onError((error) {
+      AppLog.socket('error: $error');
       onError(_asPayload(error));
     });
     socket.on('pong', (value) => onPong(_eventData(value)));

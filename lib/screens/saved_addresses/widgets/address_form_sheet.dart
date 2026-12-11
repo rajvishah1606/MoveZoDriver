@@ -142,6 +142,7 @@ class _AddressFormState extends State<_AddressForm> {
             controller: _line1,
             textCapitalization: TextCapitalization.sentences,
             errorText: _required(_line1),
+            onChanged: (_) => setState(() {}),
           ),
           const SizedBox(height: 12),
           KycTextField(
@@ -159,12 +160,14 @@ class _AddressFormState extends State<_AddressForm> {
                 controller: _city,
                 textCapitalization: TextCapitalization.words,
                 errorText: _required(_city, 'invalid_city'),
+                onChanged: (_) => setState(() {}),
               );
               final state = KycTextField(
                 label: 'lbl_state',
                 controller: _state,
                 textCapitalization: TextCapitalization.words,
                 errorText: _required(_state, 'invalid_state'),
+                onChanged: (_) => setState(() {}),
               );
               return constraints.maxWidth < 340
                   ? Column(children: [city, const SizedBox(height: 12), state])
@@ -187,6 +190,7 @@ class _AddressFormState extends State<_AddressForm> {
               LengthLimitingTextInputFormatter(6),
             ],
             errorText: _pincodeError,
+            onChanged: (_) => setState(() {}),
           ),
           CheckboxListTile(
             contentPadding: EdgeInsets.zero,

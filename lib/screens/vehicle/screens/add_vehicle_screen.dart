@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../../../core/constants/color_constant.dart';
 import '../../../core/constants/common_app_bar.dart';
 import '../../../core/constants/common_font.dart';
+import '../../../core/constants/common_images.dart';
 import '../../../core/routes/app_navigator.dart';
 import '../../../core/routes/app_pages.dart';
 import '../../../core/widgets/app_localized_text.dart';
@@ -355,7 +356,8 @@ class _AddVehicleScreenState extends State<AddVehicleScreen> {
     final blocker = _blocker;
     if (blocker != null) {
       setState(() => _showError = true);
-      _toast(blocker.tr());
+      // The number and RC photo show their error below the field.
+      if (_step != _Step.number && _step != _Step.rc) _toast(blocker.tr());
       return;
     }
     if (_step == _Step.review) return _submit();
@@ -528,12 +530,10 @@ class _AddVehicleScreenState extends State<AddVehicleScreen> {
         ),
         body: Column(
           children: [
-            LinearProgressIndicator(
+            VehicleStepBar(
               key: const ValueKey('add-vehicle-progress'),
-              value: (index + 1) / steps.length,
-              minHeight: 3,
-              color: colorsecondary,
-              backgroundColor: colorAppBarButtonBorder,
+              step: index + 1,
+              total: steps.length,
             ),
             Expanded(
               child: ListView(
@@ -559,7 +559,7 @@ class _AddVehicleScreenState extends State<AddVehicleScreen> {
                         minimumSize: const Size.fromHeight(48),
                         side: BorderSide(color: colorsecondary),
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(5),
+                          borderRadius: BorderRadius.circular(10),
                         ),
                       ),
                       child: AppLocalizedText('back'.tr()),
@@ -578,7 +578,7 @@ class _AddVehicleScreenState extends State<AddVehicleScreen> {
                       backgroundColor: colorsecondary,
                       minimumSize: const Size.fromHeight(48),
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(5),
+                        borderRadius: BorderRadius.circular(10),
                       ),
                     ),
                     child: provider.isSubmitting
@@ -674,7 +674,7 @@ class _AddVehicleScreenState extends State<AddVehicleScreen> {
     style: FilledButton.styleFrom(
       backgroundColor: colorsecondary,
       minimumSize: const Size.fromHeight(48),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
     ),
     child: provider.isSubmitting
         ? const SizedBox(
@@ -783,6 +783,7 @@ class _AddVehicleScreenState extends State<AddVehicleScreen> {
     _Step.rc when _isEdit => _editRcContent(provider),
     _Step.number => [
       VehicleFlowTitle('add_vehicle_number_title', 'add_vehicle_number_hint'),
+      VehiclePlatePreview(number: _number),
       KycTextField(
         label: 'registration_number',
         controller: _registration,
@@ -844,6 +845,11 @@ class _AddVehicleScreenState extends State<AddVehicleScreen> {
             VehicleCategory.threeWheeler => Icons.electric_rickshaw_rounded,
             VehicleCategory.truck => Icons.local_shipping_rounded,
           },
+          image: switch (category) {
+            VehicleCategory.twoWheeler => CommonImages.bike,
+            VehicleCategory.threeWheeler => CommonImages.threeWheeler,
+            VehicleCategory.truck => CommonImages.truck,
+          },
           label: AddVehicleTree.categoryLabel(category).tr(),
           selected: _category == category,
           onTap: _locked(_Step.category)
@@ -865,6 +871,19 @@ class _AddVehicleScreenState extends State<AddVehicleScreen> {
       for (final subType in AddVehicleTree.of(_category!))
         VehicleOptionCard(
           key: ValueKey('add-vehicle-sub-${subType.key}'),
+          image: switch (subType.category) {
+            VehicleCategory.twoWheeler =>
+              subType.key == 'scooter'
+                  ? CommonImages.scooter
+                  : CommonImages.bike,
+            VehicleCategory.threeWheeler => CommonImages.threeWheeler,
+            VehicleCategory.truck => CommonImages.truck,
+          },
+          icon: switch (subType.category) {
+            VehicleCategory.twoWheeler => Icons.two_wheeler_rounded,
+            VehicleCategory.threeWheeler => Icons.electric_rickshaw_rounded,
+            VehicleCategory.truck => Icons.local_shipping_rounded,
+          },
           label: subType.labelKey.tr(),
           selected: _subType == subType,
           onTap: _locked(_Step.subType)
@@ -1007,68 +1026,88 @@ class _RcVerifiedCard extends StatelessWidget {
       if (vehicleClass != null) ('add_vehicle_rc_class', vehicleClass),
       if (fuel != null) ('add_vehicle_fuel', fuel),
     ];
-    return Container(
+    return Column(
       key: const ValueKey('add-vehicle-rc-verified'),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: colorSurface,
-        borderRadius: BorderRadius.circular(5),
-        border: Border.all(color: colorStatusGreen),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+      children: [
+        const SizedBox(height: 8),
+        Container(
+          width: 84,
+          height: 84,
+          decoration: BoxDecoration(
+            color: colorStatusGreen.withValues(alpha: 0.12),
+            shape: BoxShape.circle,
+          ),
+          child: Icon(
+            Icons.verified_rounded,
+            size: 48,
+            color: colorStatusGreen,
+          ),
+        ),
+        const SizedBox(height: 12),
+        AppLocalizedText(
+          'add_vehicle_rc_verified'.tr(),
+          style: TextStyle(
+            fontFamily: Fonts.satoshiBold,
+            fontSize: 20,
+            fontWeight: FontWeight.w700,
+            color: colorregulartext,
+          ),
+        ),
+        const SizedBox(height: 4),
+        AppLocalizedText(
+          'add_vehicle_rc_autofill'.tr(),
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: Fonts.sizeRegular,
+            color: colorRegularSubText,
+          ),
+        ),
+        const SizedBox(height: 16),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+          decoration: BoxDecoration(
+            color: colorSurface,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: colorAppBarButtonBorder),
+          ),
+          child: Column(
             children: [
-              Icon(Icons.verified_rounded, color: colorStatusGreen),
-              const SizedBox(width: 8),
-              AppLocalizedText(
-                'add_vehicle_rc_verified'.tr(),
-                style: TextStyle(
-                  fontSize: Fonts.sizeBold,
-                  fontWeight: FontWeight.w700,
-                  color: colorStatusGreen,
+              for (final (i, (label, value)) in rows.indexed) ...[
+                if (i > 0) Divider(height: 1, color: colorAppBarButtonBorder),
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 11),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: AppLocalizedText(
+                          label.tr(),
+                          style: TextStyle(
+                            fontSize: Fonts.sizeRegular,
+                            color: colorRegularSubText,
+                          ),
+                        ),
+                      ),
+                      Flexible(
+                        child: AppLocalizedText(
+                          value,
+                          translate: false,
+                          textAlign: TextAlign.end,
+                          style: TextStyle(
+                            fontSize: Fonts.sizeRegular + 1,
+                            fontWeight: FontWeight.w700,
+                            color: colorregulartext,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
+              ],
             ],
           ),
-          const SizedBox(height: 4),
-          AppLocalizedText(
-            'add_vehicle_rc_autofill'.tr(),
-            style: TextStyle(
-              fontSize: Fonts.sizeRegular,
-              color: colorRegularSubText,
-            ),
-          ),
-          const SizedBox(height: 10),
-          for (final (label, value) in rows)
-            Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: AppLocalizedText(
-                      label.tr(),
-                      style: TextStyle(
-                        fontSize: Fonts.sizeRegular,
-                        color: colorRegularSubText,
-                      ),
-                    ),
-                  ),
-                  AppLocalizedText(
-                    value,
-                    translate: false,
-                    style: TextStyle(
-                      fontSize: Fonts.sizeRegular + 1,
-                      fontWeight: FontWeight.w600,
-                      color: colorregulartext,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
@@ -1085,7 +1124,7 @@ class _Summary extends StatelessWidget {
     key: const ValueKey('add-vehicle-summary'),
     decoration: BoxDecoration(
       color: colorSurface,
-      borderRadius: BorderRadius.circular(5),
+      borderRadius: BorderRadius.circular(12),
       border: Border.all(color: colorAppBarButtonBorder),
     ),
     child: Column(

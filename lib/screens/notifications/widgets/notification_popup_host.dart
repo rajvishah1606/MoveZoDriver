@@ -6,13 +6,13 @@ import 'package:flutter/material.dart';
 
 import '../../../core/constants/color_constant.dart';
 import '../../../core/constants/common_font.dart';
+import '../../../core/constants/common_images.dart';
 import '../../../core/routes/app_navigator.dart';
 import '../../../core/services/notification_router.dart';
 import '../../../core/services/push_notice.dart';
 import '../../../core/services/push_notification_service.dart';
 import '../../../core/services/shared_preferences.dart';
 import '../../../core/widgets/app_localized_text.dart';
-import '../../../core/widgets/movezo_primary_button.dart';
 import '../../driver/widgets/driver_request_overlay.dart';
 import '../../driver/widgets/request_closed_overlay.dart';
 
@@ -121,7 +121,9 @@ class _NotificationPopupHostState extends State<NotificationPopupHost> {
   Widget build(BuildContext context) => widget.child;
 }
 
-/// The popup: what the notification says, and OK to close it.
+/// The popup, styled like a lock-screen live card: MoveZo logo, a small
+/// heading, a big bold headline, the message and an illustration, with the
+/// actions on a grey strip underneath.
 class NotificationPopup extends StatelessWidget {
   const NotificationPopup({required this.notice, super.key});
 
@@ -130,78 +132,208 @@ class NotificationPopup extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final target = NotificationRouter.targetFor(notice.data);
-    final icon = switch (notice.category) {
-      'payout' => Icons.account_balance_wallet_rounded,
-      'promotion' => Icons.local_offer_rounded,
-      _ => Icons.notifications_active_rounded,
+    final canView = target != null && target != NotificationTarget.home;
+    final (label, art) = switch (notice.category) {
+      'payout' => ('Payout', CommonImages.rupees),
+      'promotion' => ('Offer', CommonImages.crew),
+      _ => ('Update', CommonImages.driver),
     };
+    final hasTitle = notice.title.isNotEmpty;
     return Dialog(
       key: const ValueKey('notification-popup'),
-      backgroundColor: colorSurface,
-      insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-        side: BorderSide(color: colorsecondary, width: 1.5),
-      ),
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 360),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+        constraints: const BoxConstraints(maxWidth: 380),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(28),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              CircleAvatar(
-                radius: 24,
-                backgroundColor: colorsecondary.withValues(alpha: 0.12),
-                child: Icon(icon, color: colorsecondary, size: 26),
+              Container(
+                color: colorSurface,
+                padding: const EdgeInsets.fromLTRB(20, 18, 16, 18),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(8),
+                                child: Image.asset(
+                                  CommonImages.movzologo,
+                                  width: 30,
+                                  height: 30,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                'MoveZo Partner',
+                                style: TextStyle(
+                                  fontSize: Fonts.sizeBold,
+                                  fontWeight: FontWeight.w800,
+                                  color: colorsecondary,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 14),
+                          Text(
+                            label,
+                            style: TextStyle(
+                              fontSize: Fonts.sizeRegular + 1,
+                              color: colorRegularSubText,
+                            ),
+                          ),
+                          if (hasTitle) ...[
+                            const SizedBox(height: 2),
+                            // The server's words, not translation keys.
+                            AppLocalizedText(
+                              notice.title,
+                              translate: false,
+                              style: TextStyle(
+                                fontSize: Fonts.sizeBold + 8,
+                                height: 1.15,
+                                fontWeight: FontWeight.w900,
+                                color: colorregulartext,
+                              ),
+                            ),
+                          ],
+                          if (notice.message.isNotEmpty) ...[
+                            const SizedBox(height: 6),
+                            AppLocalizedText(
+                              notice.message,
+                              translate: false,
+                              style: TextStyle(
+                                fontSize: Fonts.sizeRegular + 1,
+                                color: colorRegularSubText,
+                              ),
+                            ),
+                          ],
+                          const SizedBox(height: 14),
+                          // Brand track with the M marker, as on the live card.
+                          _BrandTrack(),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(20),
+                        child: Image.asset(art, width: 84, height: 84),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-              if (notice.title.isNotEmpty) ...[
-                const SizedBox(height: 12),
-                // The server's words, not translation keys.
-                AppLocalizedText(
-                  notice.title,
-                  translate: false,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: Fonts.sizeBold + 2,
-                    fontWeight: FontWeight.w700,
-                    color: colorregulartext,
-                  ),
+              Container(
+                color: colorSurface == Colors.white
+                    ? const Color(0xFFE9EAEE)
+                    : colorSurface.withValues(alpha: 0.9),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: TextButton(
+                        key: const ValueKey('notification-popup-ok'),
+                        style: TextButton.styleFrom(
+                          minimumSize: const Size.fromHeight(54),
+                          foregroundColor: colorregulartext,
+                          shape: const RoundedRectangleBorder(),
+                        ),
+                        onPressed: () => Navigator.pop(context),
+                        child: Text(
+                          'ok'.tr(),
+                          style: TextStyle(
+                            fontSize: Fonts.sizeBold + 1,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ),
+                    if (canView) ...[
+                      Container(
+                        width: 1,
+                        height: 28,
+                        color: colorRegularSubText.withValues(alpha: 0.3),
+                      ),
+                      Expanded(
+                        child: TextButton(
+                          key: const ValueKey('notification-popup-view'),
+                          style: TextButton.styleFrom(
+                            minimumSize: const Size.fromHeight(54),
+                            foregroundColor: colorsecondary,
+                            shape: const RoundedRectangleBorder(),
+                          ),
+                          // Opens the screen the notification is about.
+                          onPressed: () {
+                            Navigator.pop(context);
+                            NotificationRouter.open(notice.data);
+                          },
+                          child: AppLocalizedText(
+                            'view_notification'.tr(),
+                            style: const TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
-              ],
-              if (notice.message.isNotEmpty) ...[
-                const SizedBox(height: 6),
-                AppLocalizedText(
-                  notice.message,
-                  translate: false,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: Fonts.sizeRegular + 1,
-                    color: colorRegularSubText,
-                  ),
-                ),
-              ],
-              const SizedBox(height: 18),
-              MovezoPrimaryButton(
-                key: const ValueKey('notification-popup-ok'),
-                label: 'ok'.tr(),
-                icon: null,
-                height: 44,
-                onPressed: () => Navigator.pop(context),
               ),
-              // Opens the screen the notification is about.
-              if (target != null && target != NotificationTarget.home)
-                TextButton(
-                  key: const ValueKey('notification-popup-view'),
-                  onPressed: () {
-                    Navigator.pop(context);
-                    NotificationRouter.open(notice.data);
-                  },
-                  child: AppLocalizedText('view_notification'.tr()),
-                ),
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// A rounded track, filled in the brand colour up to the M marker.
+class _BrandTrack extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 24,
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final marker = box.maxWidth * 0.45;
+          return Stack(
+            alignment: Alignment.centerLeft,
+            children: [
+              Container(
+                height: 10,
+                decoration: BoxDecoration(
+                  color: colorRegularSubText.withValues(alpha: 0.18),
+                  borderRadius: BorderRadius.circular(5),
+                ),
+              ),
+              Container(
+                width: marker,
+                height: 10,
+                decoration: BoxDecoration(
+                  color: colorsecondary,
+                  borderRadius: BorderRadius.circular(5),
+                ),
+              ),
+              Positioned(
+                left: marker - 12,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(6),
+                  child: Image.asset(
+                    CommonImages.movzologo,
+                    width: 24,
+                    height: 24,
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }

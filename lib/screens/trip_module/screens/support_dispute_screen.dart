@@ -64,19 +64,7 @@ class _SupportDisputeScreenState extends State<SupportDisputeScreen> {
 
   Future<void> _submit() async {
     setState(() => _showErrors = true);
-    final error = _reasonError ?? _descriptionError;
-    if (error != null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          behavior: SnackBarBehavior.floating,
-          backgroundColor: Colors.red.shade700,
-          content: AppLocalizedText(
-            error.tr(args: ['${SupportDisputeScreen.minDescription}']),
-          ),
-        ),
-      );
-      return;
-    }
+    if (_reasonError != null || _descriptionError != null) return;
     setState(() => _sending = true);
     final sent = await widget.repository.raiseDispute(
       TripDispute(

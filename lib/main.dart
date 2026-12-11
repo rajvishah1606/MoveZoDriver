@@ -1,3 +1,5 @@
+import 'core/widgets/dismiss_keyboard_on_tap.dart';
+import 'core/services/live_trip_activity.dart';
 import 'screens/flex15/flex15_provider.dart';
 import 'package:movezodriver/core/theme/app_palette_scope.dart';
 import 'package:movezodriver/core/widgets/app_text_scale.dart';
@@ -7,7 +9,10 @@ import 'dart:ui' as ui;
 import 'package:easy_localization/easy_localization.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'dart:ui' show PlatformDispatcher;
+
 import 'package:flutter/material.dart';
+import 'core/utils/app_log.dart';
 import 'package:flutter/services.dart';
 import 'core/theme/app_theme.dart';
 import 'core/services/push_notification_service.dart';
@@ -35,7 +40,7 @@ import 'screens/wallet/provider/wallet_provider.dart';
 import 'screens/saved_addresses/provider/saved_addresses_provider.dart';
 import 'screens/team/provider/team_provider.dart';
 
-final ValueNotifier<ThemeMode> themeNotifier = ValueNotifier(ThemeMode.system);
+final ValueNotifier<ThemeMode> themeNotifier = ValueNotifier(ThemeMode.light);
 
 /// The popup drawn over other apps for a new request (flutter_overlay_window).
 @pragma('vm:entry-point')
@@ -46,6 +51,15 @@ void overlayMain() {
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  final previousOnError = FlutterError.onError;
+  FlutterError.onError = (details) {
+    AppLog.error('Flutter error', details.exception, details.stack);
+    previousOnError?.call(details);
+  };
+  PlatformDispatcher.instance.onError = (error, stack) {
+    AppLog.error('Unhandled', error, stack);
+    return false;
+  };
   await EasyLocalization.ensureInitialized();
 
   const supported = ['en', 'hi', 'gu'];
@@ -84,6 +98,10 @@ Future<void> main() async {
               final trips = context.read<TripProvider>();
               final home = DriverHomeProvider();
               void sync() {
+                final tripId = trips.trackableTripId;
+                unawaited(
+                  LiveTripActivity.instance.sync(tripId, trips.activeTrip),
+                );
                 final stop = trips.trackableDestination;
                 home.trackTrip(
                   trips.trackableTripId,
@@ -151,6 +169,7 @@ class MyApp extends StatelessWidget {
             child: NotificationPopupHost(
               child: MaterialApp(
                 navigatorKey: AppNavigator.navigatorKey,
+                navigatorObservers: [AppLogNavigatorObserver()],
                 debugShowCheckedModeBanner: false,
                 title: "Flutter Demo",
 
@@ -158,7 +177,7 @@ class MyApp extends StatelessWidget {
                 supportedLocales: context.supportedLocales,
                 localizationsDelegates: context.localizationDelegates,
 
-                // Follows the phone's light/dark setting (see AppPalette).
+                // Always light, whatever the phone's light/dark setting is.
                 theme: MovezoTheme.light,
                 darkTheme: MovezoTheme.dark,
                 themeMode: mode,
@@ -171,7 +190,9 @@ class MyApp extends StatelessWidget {
                       value: AppPaletteScope.overlayStyle,
                       child: AppTextScale(
                         child: AppLocaleRefresh(
-                          child: child ?? const SizedBox.shrink(),
+                          child: DismissKeyboardOnTap(
+                            child: child ?? const SizedBox.shrink(),
+                          ),
                         ),
                       ),
                     ),

@@ -106,7 +106,7 @@ class _InAppCameraScreenState extends State<InAppCameraScreen>
     await _open();
   }
 
-  Future<void> _open() async {
+  Future<void> _open({bool retry = true}) async {
     if (_cameras.isEmpty) return;
     final previous = _controller;
     _controller = null;
@@ -124,6 +124,14 @@ class _InAppCameraScreenState extends State<InAppCameraScreen>
     } catch (error) {
       await controller.dispose();
       if (!mounted) return;
+      // The first open can fail while the permission prompt is on screen;
+      // one more try after a moment usually works.
+      if (retry &&
+          !(error is CameraException && error.code.contains('AccessDenied'))) {
+        await Future<void>.delayed(const Duration(milliseconds: 600));
+        if (mounted && _controller == null) return _open(retry: false);
+        return;
+      }
       setState(
         () => _error =
             error is CameraException && error.code.contains('AccessDenied')

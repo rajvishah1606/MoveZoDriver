@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:movezodriver/core/constants/color_constant.dart';
 import 'package:movezodriver/core/constants/common_font.dart';
@@ -12,6 +13,7 @@ import '../../trip_module/models/trip_offer_data.dart';
 import '../../trip_module/widgets/payment_fare_card.dart';
 import '../../trip_module/widgets/trip_components.dart';
 import '../models/driver_order.dart';
+import '../models/order_goods.dart';
 import 'order_navigation.dart';
 
 /// Read-only details for an order from My Orders: the history row, completed
@@ -98,6 +100,14 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
     final trip = [
       (CommonImages.Box, 'Booking type', _words(offer.raw['type'])),
       (CommonImages.Payment_Tyoe, 'Payment type', offer.paymentMethod),
+      (
+        CommonImages.Clock_Circle,
+        'order_scheduled_for'.tr(),
+        offer.isScheduled && offer.scheduledAt != null
+            ? '${offer.scheduledDateLabel}, ${offer.scheduledSlotLabel}'
+            : '',
+      ),
+      (CommonImages.Document, 'order_distance'.tr(), offer.tripDistance),
     ].where((row) => _known(row.$3)).toList();
     final hasBreakdown = offer.fareLines.isNotEmpty;
     final vehicleRows = [
@@ -115,10 +125,18 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
       ),
     ].where((row) => _known(row.$3)).toList();
     final shipment = [
-      (CommonImages.goods_Box, 'Goods', offer.goodsType),
-      (CommonImages.Weigher, 'Weight', offer.weight),
-      (CommonImages.Document, 'Instructions', offer.instructions),
-    ].where((row) => _known(row.$3)).toList();
+      for (final (key, value) in orderGoodsRows(offer))
+        (
+          key == 'order_goods_weight'
+              ? CommonImages.Weigher
+              : CommonImages.goods_Box,
+          key.tr(),
+          value,
+        ),
+      if (_known(offer.instructions))
+        (CommonImages.Document, 'Instructions', offer.instructions),
+    ];
+    final stops = offer.deliveryStops;
     // Contacts are only shown while the job is live.
     final receiver = [
       (CommonImages.User, 'Receiver name', offer.receiverName),
@@ -193,9 +211,28 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
             ],
             if (shipment.isNotEmpty) ...[
               gap,
-              _section('Shipment details', [
-                for (final (image, label, value) in shipment)
-                  _row(image, label, value),
+              _section(
+                'Shipment details',
+                key: const ValueKey('order-shipment-details'),
+                [
+                  for (final (image, label, value) in shipment)
+                    _row(image, label, value),
+                ],
+              ),
+            ],
+            for (final (index, stop) in stops.indexed) ...[
+              gap,
+              _section('trip_stop_label'.tr(args: ['${index + 1}']), [
+                for (final (image, label, value) in [
+                  (CommonImages.Box, 'trip_stop_address'.tr(), stop.address),
+                  (CommonImages.User, 'Receiver name', stop.receiverName),
+                  // Contacts are only shown while the job is live.
+                  if (order.isActive)
+                    (CommonImages.Phone, 'Receiver phone', stop.receiverPhone),
+                  (CommonImages.Box, 'trip_stop_floor'.tr(), stop.floor),
+                  (CommonImages.Document, 'Instructions', stop.instructions),
+                ])
+                  if (_known(value)) _row(image, label, value),
               ]),
             ],
             if (receiver.isNotEmpty) ...[
@@ -325,7 +362,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
       else
         Image.asset(image, width: 18, height: 18),
       const SizedBox(width: 10),
-      AppLocalizedText(label, style: _regular),
+      Flexible(child: AppLocalizedText(label, style: _regular)),
       const SizedBox(width: 16),
       Expanded(
         child: AppLocalizedText(

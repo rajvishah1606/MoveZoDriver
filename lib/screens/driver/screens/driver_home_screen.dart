@@ -19,6 +19,7 @@ import '../widgets/next_scheduled_job_card.dart';
 import '../widgets/next_trip_card.dart';
 import '../../trip_module/screens/new_request_screen.dart';
 import '../../../core/widgets/movezo_primary_button.dart';
+import '../../../core/services/background_location_service.dart';
 import '../../../core/services/shared_preferences.dart';
 import '../../../core/widgets/movezo_confirm_sheet.dart';
 import '../../profile/provider/profile_provider.dart';
@@ -29,11 +30,13 @@ import '../provider/daily_performance_provider.dart';
 import '../provider/driver_home_provider.dart';
 import '../provider/driver_socket_provider.dart';
 import '../driver_availability.dart';
+import '../widgets/online_vehicle_sheet.dart';
 import '../../shifting/widgets/shifting_jobs_section.dart';
 import '../../orders/models/order_tabs.dart';
 import '../../orders/screens/order_navigation.dart';
 import '../../wallet/provider/wallet_provider.dart';
 import '../../vehicle/provider/vehicle_provider.dart';
+import '../../vehicle/vehicle_image.dart';
 import '../../wallet/screens/my_wallet_screen.dart';
 import '../../wallet/screens/outstanding_dues_screen.dart';
 // import '../../wallet/screens/withdraw_money_screen.dart';
@@ -259,6 +262,8 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
     _syncEligibility();
     final storedOnline = await AppPreferences.getDriverOnline();
     if (!mounted) return;
+    await home.loadOnlineVehicle();
+    if (!mounted) return;
     home.setInitialOnline(storedOnline ?? profile.user['isOnline']);
     if (home.canGoOnline && home.isOnline) {
       await home.refreshOnlineLocation();
@@ -275,6 +280,24 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
     if (profile.errorMessage != null) {
       _showMessage(profile.errorMessage!);
     }
+    _recheckIncompleteSetup(profile);
+  }
+
+  /// Arriving here straight after finishing KYC, the server may not show the
+  /// new status yet: look again shortly (twice) instead of keeping the
+  /// "Complete your KYC" banner and the locked Online switch until a restart.
+  void _recheckIncompleteSetup(ProfileProvider profile, {int attempt = 0}) {
+    final incomplete =
+        profile.kycLoaded &&
+        (!profile.isKycComplete || !(_home?.canGoOnline ?? true));
+    if (!incomplete || attempt >= 2) return;
+    Future.delayed(const Duration(seconds: 5), () async {
+      if (!mounted) return;
+      await profile.load();
+      if (!mounted) return;
+      _syncEligibility();
+      _recheckIncompleteSetup(profile, attempt: attempt + 1);
+    });
   }
 
   /// Opens KYC to finish it, then reloads the profile for the new status.
@@ -370,16 +393,27 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
     return true;
   }
 
-  Future<void> _updateOnline(bool value) async {
+  /// The server refused the vehicle (unverified, inactive or not theirs).
+  static bool _needsAnotherVehicle(String? message) =>
+      message?.toLowerCase().contains('rc-verified vehicle') ?? false;
+
+  Future<void> _updateOnline(bool value, {bool pickAgain = false}) async {
     if (value && await _blockedByFrozenAccount()) return;
     if (!mounted) return;
     final home = context.read<DriverHomeProvider>();
-    final success = await home.updateOnline(value);
+    String? vehicleId;
+    if (value && home.canGoOnline && !home.isSuspended) {
+      final choice = await _chooseVehicle(home, always: pickAgain);
+      if (!mounted || choice.cancelled) return;
+      vehicleId = choice.id;
+    }
+    final success = await home.updateOnline(value, vehicleId: vehicleId);
     if (!mounted) return;
     if (success) {
       if (home.canGoOnline && home.isOnline) {
         await _socketProvider?.connect();
         _startLocationHeartbeat();
+        unawaited(_askForAlwaysLocation());
       } else {
         _stopLocationHeartbeat();
         _socketProvider?.disconnect();
@@ -388,7 +422,98 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
       _showSuspended(home);
     } else if (home.errorMessage != null) {
       _showMessage(home.errorMessage!);
+      // Ask once more, from a fresh vehicle list.
+      if (value && !pickAgain && _needsAnotherVehicle(home.errorMessage)) {
+        await _updateOnline(true, pickAgain: true);
+      }
     }
+  }
+
+  /// iPhone: with "While Using" access the location stops when the app is
+  /// closed; asks the driver to choose "Always" in Settings.
+  Future<void> _askForAlwaysLocation() async {
+    if (!await BackgroundLocationService.shouldAskForAlways() || !mounted) {
+      return;
+    }
+    final open = await showMovezoConfirmSheet(
+      context,
+      title: 'location_always_title',
+      message: 'location_always_body',
+      confirmLabel: 'location_always_open_settings',
+      cancelLabel: 'location_always_later',
+    );
+    if (open) await BackgroundLocationService.openSettings();
+  }
+
+  /// Changes the vehicle while online.
+  Future<void> _changeVehicle() async {
+    final home = context.read<DriverHomeProvider>();
+    final choice = await _chooseVehicle(home);
+    final id = choice.id;
+    if (!mounted || id == null || id == home.onlineVehicleId) return;
+    final success = await home.switchVehicle(id);
+    if (!mounted) return;
+    if (success) {
+      // A request for the old vehicle can no longer be accepted.
+      _socketProvider?.clearOffer();
+    } else if (home.errorMessage != null) {
+      _showMessage(home.errorMessage!);
+    }
+  }
+
+  /// The vehicle the driver is online with; null while it isn't known.
+  Map<String, dynamic>? _onlineVehicle(String? id) {
+    final vehicles = context.watch<VehicleProvider?>()?.vehicles ?? const [];
+    return vehicles.where((item) => item['id']?.toString() == id).firstOrNull ??
+        (vehicles.length == 1 ? vehicles.single : null);
+  }
+
+  /// The picture of that vehicle (bike, scooter…), when its type is known.
+  String? _onlineVehicleImage(String? id) {
+    final vehicle = _onlineVehicle(id);
+    if (vehicle == null) return null;
+    final code = vehicle['vehicleClass']?.toString() ?? '';
+    final name = context.watch<VehicleProvider?>()?.vehicleClassName(code);
+    return vehicleImageFor(
+      '$name $code',
+      subType: vehicle['vehicleSubType']?.toString() ?? '',
+    );
+  }
+
+  /// "GJ01AB1234 · Two Wheeler" for that vehicle.
+  String? _onlineVehicleLabel(String? id) {
+    final garage = context.watch<VehicleProvider?>();
+    final vehicle = _onlineVehicle(id);
+    if (garage == null || vehicle == null) return null;
+    final parts = [
+      vehicle['registrationNumber']?.toString() ?? '',
+      garage.vehicleClassName(vehicle['vehicleClass']?.toString() ?? ''),
+    ].where((part) => part.isNotEmpty);
+    return parts.isEmpty ? null : parts.join(' · ');
+  }
+
+  /// With several vehicles the driver picks one; dismissing stays offline.
+  Future<({String? id, bool cancelled})> _chooseVehicle(
+    DriverHomeProvider home, {
+    bool always = false,
+  }) async {
+    final garage = context.read<VehicleProvider?>();
+    if (garage == null) return (id: null, cancelled: false);
+    await Future.wait([garage.loadVehicles(), garage.loadVehicleClasses()]);
+    await home.loadOnlineVehicle();
+    if (!mounted) return (id: null, cancelled: true);
+    final vehicles = garage.vehicles;
+    // One vehicle (or none known): nothing to ask.
+    if (vehicles.length < 2 && !(always && vehicles.isNotEmpty)) {
+      final only = vehicles.firstOrNull?['id']?.toString();
+      return (id: only, cancelled: false);
+    }
+    final id = await showOnlineVehicleSheet(
+      context,
+      garage: garage,
+      selectedId: home.onlineVehicleId,
+    );
+    return (id: id, cancelled: id == null);
   }
 
   void _showSuspended(DriverHomeProvider home) => _showMessage(
@@ -403,6 +528,11 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state != AppLifecycleState.resumed || !mounted) return;
     _refreshStats();
+    // Back in the app after finishing KYC elsewhere: refresh the status.
+    final profile = _profile;
+    if (profile != null && profile.kycLoaded && !profile.isKycComplete) {
+      unawaited(profile.load());
+    }
     final home = _home;
     if (home == null || !home.isOnline || !home.canGoOnline) return;
     unawaited(home.refreshOnlineLocation());
@@ -501,6 +631,18 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
                   availability == DriverAvailability.onJob && home.stopAfterJob,
               enabled: home.canGoOnline,
               isLoading: home.isUpdatingLocation,
+              vehicle: availability == DriverAvailability.offline
+                  ? null
+                  : _onlineVehicleLabel(home.onlineVehicleId),
+              vehicleImage: _onlineVehicleImage(home.onlineVehicleId),
+              // Not during a job: that one is tied to its vehicle.
+              onChangeVehicle:
+                  availability == DriverAvailability.online &&
+                      (context.watch<VehicleProvider?>()?.vehicles.length ??
+                              0) >
+                          1
+                  ? _changeVehicle
+                  : null,
               // DA-06: on a job the toggle stays on until the job is done.
               onChanged: !home.canGoOnline
                   ? null
@@ -587,11 +729,16 @@ Future<void> showDriverRequestPopup(
         final tripProvider = context.read<TripProvider>();
         final success = await tripProvider.acceptLoad(
           loadId: offer.loadId,
-          vehicleId: offer.vehicleId,
+          vehicleId: offer.vehicleIdFor(
+            context.read<DriverHomeProvider>().onlineVehicleId,
+          ),
           scheduled: offer.isScheduled,
         );
         if (success && context.mounted) {
           context.read<DriverSocketProvider>().clearOffer();
+        } else if (context.mounted) {
+          // The selection may have changed on the server: read it again.
+          unawaited(context.read<DriverHomeProvider>().refreshOnlineLocation());
         }
         if (!success) onAcceptanceChanged?.call(false);
         return success;
@@ -912,8 +1059,16 @@ class _OnlineCard extends StatelessWidget {
     required this.isLoading,
     required this.onChanged,
     required this.onDisabledTap,
+    this.vehicle,
+    this.vehicleImage,
+    this.onChangeVehicle,
   });
   final DriverAvailability availability;
+  final VoidCallback? onChangeVehicle;
+
+  /// The vehicle the driver is online with.
+  final String? vehicle;
+  final String? vehicleImage;
 
   /// On a job with no new requests after it: the switch shows off.
   final bool stopping;
@@ -957,7 +1112,10 @@ class _OnlineCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(11),
         child: Container(
           constraints: const BoxConstraints(minHeight: 50),
-          padding: const EdgeInsets.symmetric(horizontal: 12),
+          padding: EdgeInsets.symmetric(
+            horizontal: 12,
+            vertical: vehicle == null ? 0 : 8,
+          ),
           child: Row(
             children: [
               const _CircleIcon(icon: CommonImages.User, size: 20),
@@ -995,6 +1153,58 @@ class _OnlineCard extends StatelessWidget {
                         fontWeight: FontWeight.w500,
                       ),
                     ),
+                    if (vehicle != null) ...[
+                      const SizedBox(height: 4),
+                      InkWell(
+                        onTap: onChangeVehicle,
+                        child: Row(
+                          key: const ValueKey('online-card-vehicle'),
+                          children: [
+                            if (vehicleImage case final image?)
+                              Image.asset(
+                                image,
+                                key: const ValueKey(
+                                  'online-card-vehicle-image',
+                                ),
+                                width: 36,
+                                height: 28,
+                                fit: BoxFit.contain,
+                              )
+                            else
+                              AppIcon(
+                                CommonImages.tabler_truck,
+                                size: 14,
+                                color: accent,
+                              ),
+                            const SizedBox(width: 5),
+                            Flexible(
+                              child: AppLocalizedText(
+                                vehicle!,
+                                translate: false,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: colorregulartext,
+                                  fontSize: Fonts.sizeRegular,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                            if (onChangeVehicle != null) ...[
+                              const SizedBox(width: 8),
+                              AppLocalizedText(
+                                'online_vehicle_change'.tr(),
+                                style: TextStyle(
+                                  color: colorsecondary,
+                                  fontSize: Fonts.sizeRegular,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),

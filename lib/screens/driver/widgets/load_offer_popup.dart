@@ -273,6 +273,11 @@ class _LoadOfferPopupState extends State<LoadOfferPopup> {
                                       .tr(),
                               errorText: _bidError?.tr(),
                             ),
+                            onChanged: (_) {
+                              if (_bidError != null) {
+                                setState(() => _bidError = null);
+                              }
+                            },
                           ),
                           const SizedBox(height: 10),
                         ],
@@ -457,7 +462,10 @@ class _Summary extends StatelessWidget {
         offer.queuedBehindTripId.isEmpty
             ? 'next_trip_after_current'.tr()
             : 'next_trip_after_current_id'.tr(args: [offer.queuedBehindTripId]),
-      if (offer.isScheduled) 'request_type_scheduled'.tr(),
+      if (offer.isScheduled)
+        'request_type_scheduled'.tr()
+      else
+        'Shipment Type Instant',
       if (offer.isOfficeShifting) 'request_type_office'.tr(),
       if (loaders > 0)
         (loaders == 1 ? 'request_loader_one' : 'request_loaders').tr(
@@ -601,8 +609,9 @@ class _Stats extends StatelessWidget {
   }
 }
 
-/// One end of the route: its side label and dot, the place with its
-/// distance, and the address. A line joins the pickup dot to the drop dot.
+/// One end of the route, as in the request design: the dot (a line joins
+/// the pickup dot to the drop dot), a small label and the place name. A
+/// divider separates pickup from drop.
 class _Stop extends StatelessWidget {
   const _Stop({
     required this.label,
@@ -624,8 +633,8 @@ class _Stop extends StatelessWidget {
   Widget build(BuildContext context) {
     final name = place.isEmpty || place == '—' ? address : place;
     final dot = Container(
-      width: 8,
-      height: 8,
+      width: 12,
+      height: 12,
       decoration: BoxDecoration(color: color, shape: BoxShape.circle),
     );
     final line = Expanded(
@@ -636,59 +645,45 @@ class _Stop extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SizedBox(
-            width: 16,
-            child: Center(
-              child: RotatedBox(
-                quarterTurns: 3,
-                child: AppLocalizedText(
-                  label,
-                  translate: false,
-                  maxLines: 1,
-                  style: TextStyle(
-                    fontSize: 8,
-                    fontWeight: FontWeight.w600,
-                    color: colorRegularSubText,
-                  ),
-                ),
-              ),
+            width: 12,
+            child: Column(
+              children: first
+                  ? [const SizedBox(height: 4), dot, line]
+                  : [line, dot, const SizedBox(height: 4)],
             ),
           ),
-          const SizedBox(width: 4),
-          // The pickup dot sits at the top, the drop dot at the bottom.
-          Column(
-            children: first
-                ? [const SizedBox(height: 5), dot, line]
-                : [line, dot, const SizedBox(height: 5)],
-          ),
-          const SizedBox(width: 10),
+          const SizedBox(width: 14),
           Expanded(
             child: Padding(
-              padding: EdgeInsets.only(bottom: first ? 12 : 0),
+              padding: EdgeInsets.only(bottom: first ? 0 : 0),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  if (!first)
+                    Divider(height: 22, color: themed(0xFFE3E3E3))
+                  else
+                    const SizedBox.shrink(),
+                  AppLocalizedText(
+                    label,
+                    translate: false,
+                    style: TextStyle(
+                      fontSize: Fonts.sizeRegular,
+                      color: colorRegularSubText,
+                    ),
+                  ),
                   AppLocalizedText(
                     km == null ? name : '$name (${TripOfferData.kmLabel(km!)})',
                     translate: false,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: Fonts.sizeBold,
-                      fontWeight: FontWeight.w600,
+                      fontSize: 18,
+                      height: 1.25,
+                      fontWeight: FontWeight.w500,
                       color: colorregulartext,
                     ),
                   ),
-                  const SizedBox(height: 3),
-                  AppLocalizedText(
-                    address,
-                    translate: false,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: Fonts.sizeRegular,
-                      color: colorRegularSubText,
-                    ),
-                  ),
+                  if (first) const SizedBox(height: 12),
                 ],
               ),
             ),

@@ -35,7 +35,36 @@ class ActiveSearchProvider extends ChangeNotifier {
   Timer? _timer;
   bool _disposed = false;
 
-  List<ActiveSearchJob> get jobs => _jobs;
+  /// The jobs still open: an instant request leaves the list at the server's
+  /// deadline.
+  List<ActiveSearchJob> get jobs =>
+      List.unmodifiable(_jobs.where((job) => !_hasExpired(job)));
+
+  static bool _hasExpired(ActiveSearchJob job) =>
+      !job.isFutureJob &&
+      job.deadline != null &&
+      !job.deadline!.isAfter(DateTime.now());
+
+  Timer? _expiryTimer;
+
+  /// Redraws the list when the next instant request expires.
+  void _watchExpiry() {
+    _expiryTimer?.cancel();
+    final now = DateTime.now();
+    DateTime? next;
+    for (final job in _jobs) {
+      final at = job.deadline;
+      if (job.isFutureJob || at == null || !at.isAfter(now)) continue;
+      if (next == null || at.isBefore(next)) next = at;
+    }
+    if (next == null) return;
+    _expiryTimer = Timer(next.difference(now), () {
+      if (_disposed) return;
+      notifyListeners();
+      _watchExpiry();
+    });
+  }
+
   bool get isLoading => _loading;
 
   /// A first load finished (with jobs, none, or an error).
@@ -116,6 +145,7 @@ class ActiveSearchProvider extends ChangeNotifier {
   void stop() {
     _timer?.cancel();
     _timer = null;
+    _expiryTimer?.cancel();
   }
 
   /// DA-01: the radius follows the driver's vehicle class.
@@ -161,6 +191,7 @@ class ActiveSearchProvider extends ChangeNotifier {
         );
       }
       _jobs = ActiveSearchJob.listFrom(response);
+      _watchExpiry();
       _suspendedUntil = suspensionEndIn(response);
       _error = null;
       _updatedAt = DateTime.now();
@@ -182,6 +213,11 @@ class ActiveSearchProvider extends ChangeNotifier {
   /// key or the server's message. The list is refreshed either way.
   Future<String?> accept(ActiveSearchJob job, String vehicleId) async {
     if (_acceptingKey != null) return null;
+    // Never sent once the request has expired.
+    if (_hasExpired(job)) {
+      notifyListeners();
+      return 'active_search_offer_expired';
+    }
     _acceptingKey = job.key;
     _acceptedTripId = null;
     notifyListeners();

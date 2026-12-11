@@ -58,6 +58,21 @@ const _eventTexts = <String, (String, String)>{
     'This shifting job has been cancelled.',
   ),
   'shifting_status': ('Shifting update', 'Your shifting job has been updated.'),
+  'vehicle_rc_approved': ('RC approved', 'Your vehicle RC has been approved.'),
+  'vehicle_rc_rejected': (
+    'RC rejected',
+    'Your vehicle RC was rejected. Open it to see why.',
+  ),
+  'driver_kyc_approved': ('KYC approved', 'Your KYC has been approved.'),
+  'driver_kyc_rejected': (
+    'KYC rejected',
+    'Your KYC was rejected. Update your details and submit again.',
+  ),
+  // The push never carries the text, so the popup only points to the chat.
+  'chat_message': (
+    'New message from your customer',
+    'Open the trip chat to read it.',
+  ),
 };
 
 /// A known server event, with what identifies one occurrence of it.
@@ -108,6 +123,8 @@ class DriverEvent {
 
     final id = first(const [
       'bidId',
+      'vehicleId',
+      'messageId',
       'tripId',
       'payoutId',
       'paymentId',

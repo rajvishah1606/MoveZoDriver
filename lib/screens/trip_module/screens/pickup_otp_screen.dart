@@ -1,3 +1,4 @@
+import '../../../core/widgets/field_error_text.dart';
 import 'package:movezodriver/core/widgets/app_localized_text.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
@@ -5,8 +6,12 @@ import 'package:provider/provider.dart';
 
 import '../../../core/constants/color_constant.dart';
 import '../../../core/constants/common_font.dart';
+import '../../../core/constants/common_images.dart';
 import '../models/trip_offer_data.dart';
 import '../provider/trip_provider.dart';
+import '../widgets/auto_pickup_waiting_card.dart';
+import '../widgets/cancel_job_sheet.dart';
+import '../widgets/customer_dialer.dart';
 import '../widgets/trip_components.dart';
 import '../widgets/pickup_otp_help_sheet.dart';
 import 'loading_checklist_screen.dart';
@@ -29,10 +34,8 @@ class _PickupOtpScreenState extends State<PickupOtpScreen> {
   @override
   void initState() {
     super.initState();
-    // After reopening the app: the saved arrival time for the waiting timer.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
-        context.read<TripProvider>().loadPickupArrivedAt(widget.tripId);
         context.read<TripProvider>().loadOtpAttempts(widget.tripId);
       }
     });
@@ -43,12 +46,29 @@ class _PickupOtpScreenState extends State<PickupOtpScreen> {
 
   /// DA-17: matched: green tick, then on to the Loading Checklist.
   bool _verified = false;
+  String? _otpError;
 
   Future<void> _verify() async {
     if (_otp.length != 5) {
-      return _error('Enter the complete 5 digit OTP');
+      setState(() => _otpError = 'trip_stop_otp_incomplete'.tr());
+      return;
     }
     final provider = context.read<TripProvider>();
+    // A Scheduled trip starts from the slot's start, not before.
+    final offer = TripOfferData(
+      provider.dataForTrip(widget.tripId, widget.offerData),
+    );
+    final slotStart = offer.scheduledAt;
+    if (offer.isScheduled &&
+        slotStart != null &&
+        DateTime.now().isBefore(slotStart)) {
+      setState(
+        () => _otpError = 'pickup_otp_too_early'.tr(
+          args: [TripOfferData.clockLabel(slotStart)],
+        ),
+      );
+      return;
+    }
     final success = await provider.verifyPickupOtp(
       tripId: widget.tripId,
       otp: _otp,
@@ -58,31 +78,17 @@ class _PickupOtpScreenState extends State<PickupOtpScreen> {
     if (success) {
       setState(() => _verified = true);
       await Future<void>.delayed(const Duration(milliseconds: 900));
-      if (mounted) _openChecklist();
+      if (!mounted) return;
+      _openChecklist();
       return;
     }
     if (provider.pickupOtpWrong || provider.isPickupOtpLocked(widget.tripId)) {
       setState(() => _wrong = true);
       return;
     }
-    _error(provider.errorMessage ?? 'OTP verification failed');
-  }
-
-  Future<void> _resend() async {
-    final provider = context.read<TripProvider>();
-    final ok = await provider.resendPickupOtp(widget.tripId);
-    if (!mounted) return;
-    if (ok) {
-      setState(() => _wrong = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          behavior: SnackBarBehavior.floating,
-          content: AppLocalizedText('pickup_help_resend_requested'.tr()),
-        ),
-      );
-    } else {
-      _error(provider.errorMessage ?? 'Unable to resend OTP. Try again.');
-    }
+    setState(
+      () => _otpError = provider.errorMessage ?? 'OTP verification failed',
+    );
   }
 
   void _openChecklist() {
@@ -116,11 +122,9 @@ class _PickupOtpScreenState extends State<PickupOtpScreen> {
     final locked = provider.isPickupOtpLocked(widget.tripId);
     final attemptsLeft = provider.pickupOtpAttemptsLeft(widget.tripId);
     // Waiting time runs from arrival at the pickup (server time if sent).
-    final arrivedAt =
-        TripOfferData(
-          provider.dataForTrip(widget.tripId, widget.offerData),
-        ).pickupArrivedAt ??
-        provider.pickupArrivedAt(widget.tripId);
+    final offer = TripOfferData(
+      provider.dataForTrip(widget.tripId, widget.offerData),
+    );
     return TripFlowLock(
       tripId: widget.tripId,
       loadId: TripOfferData(widget.offerData).loadId,
@@ -130,10 +134,7 @@ class _PickupOtpScreenState extends State<PickupOtpScreen> {
             ? null
             : TripBottomBar(
                 children: [
-                  PickupWaitingCard(
-                    arrivedAt: arrivedAt,
-                    tripId: widget.tripId,
-                  ),
+                  AutoPickupWaitingCard(tripId: widget.tripId, offer: offer),
                 ],
               ),
         body: SafeArea(
@@ -142,7 +143,7 @@ class _PickupOtpScreenState extends State<PickupOtpScreen> {
             child: SingleChildScrollView(
               child: Column(
                 children: [
-                  const TripPageHeader(
+                  TripPageHeader(
                     showBack: false,
                     title: 'Verify Trip',
                     subtitle: 'Shipment in Progress',
@@ -157,6 +158,10 @@ class _PickupOtpScreenState extends State<PickupOtpScreen> {
                     ),
                     child: Column(
                       children: [
+                        if (locked && !_verified) ...[
+                          const _LockedBanner(),
+                          const SizedBox(height: 20),
+                        ],
                         AppLocalizedText(
                           'Enter the 5 Digit OTP',
                           style: TextStyle(
@@ -179,16 +184,22 @@ class _PickupOtpScreenState extends State<PickupOtpScreen> {
                         TripOtpFields(
                           key: const ValueKey('pickup-otp-fields'),
                           length: 5,
-                          hasError: _wrong && !locked,
+                          hasError: _wrong || locked,
                           success: _verified,
                           enabled: !locked && !_verified,
                           onChanged: (value) {
                             _otp = value;
-                            if (_wrong && value.isNotEmpty) {
-                              setState(() => _wrong = false);
+                            if (value.isNotEmpty &&
+                                (_wrong || _otpError != null)) {
+                              setState(() {
+                                _wrong = false;
+                                _otpError = null;
+                              });
                             }
                           },
                         ),
+                        if (_otpError != null)
+                          Center(child: FieldErrorText(_otpError!)),
                         if (_wrong && !locked) ...[
                           const SizedBox(height: 10),
                           AppLocalizedText(
@@ -232,8 +243,11 @@ class _PickupOtpScreenState extends State<PickupOtpScreen> {
                           )
                         else if (locked)
                           _LockedOtp(
-                            loading: provider.isLoading,
-                            onResend: _resend,
+                            onCall: () => dialCustomer(
+                              context,
+                              tripId: widget.tripId,
+                              offerData: widget.offerData,
+                            ),
                           )
                         else
                           TripPrimaryButton(
@@ -246,31 +260,77 @@ class _PickupOtpScreenState extends State<PickupOtpScreen> {
                     ),
                   ),
                   const SizedBox(height: 18),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 48,
-                    child: OutlinedButton(
-                      style: ButtonStyle(
-                        side: WidgetStateProperty.all(
-                          BorderSide(color: themed(0xFF262AC1), width: 1),
+                  if (locked && !_verified)
+                    TextButton(
+                      onPressed: provider.isLoading ? null : _help,
+                      child: AppLocalizedText(
+                        'Unable to verify?',
+                        style: TextStyle(
+                          color: themed(0xFF262AC1),
+                          fontSize: Fonts.sizeRegular,
+                          fontWeight: FontWeight.w600,
+                          decoration: TextDecoration.underline,
+                          decorationColor: themed(0xFF262AC1),
                         ),
-                        shape: WidgetStateProperty.all(
-                          RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(5),
+                      ),
+                    )
+                  else
+                    SizedBox(
+                      width: double.infinity,
+                      height: 48,
+                      child: OutlinedButton(
+                        style: ButtonStyle(
+                          side: WidgetStateProperty.all(
+                            BorderSide(color: themed(0xFF262AC1), width: 1),
+                          ),
+                          shape: WidgetStateProperty.all(
+                            RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(5),
+                            ),
+                          ),
+                        ),
+                        onPressed: provider.isLoading || _verified
+                            ? null
+                            : _help,
+                        child: AppLocalizedText(
+                          'Unable to Verify?',
+                          style: TextStyle(
+                            color: colorregulartext,
+                            fontSize: Fonts.sizeRegular,
+                            fontWeight: FontWeight.w500,
                           ),
                         ),
                       ),
-                      onPressed: provider.isLoading || _verified ? null : _help,
+                    ),
+                  // DA-22: the driver is at the pickup, so cancelling here
+                  // pauses the account (the sheet warns first).
+                  if (!_verified) ...[
+                    const SizedBox(height: 6),
+                    TextButton(
+                      key: const ValueKey('pickup-otp-cancel'),
+                      onPressed: provider.isLoading
+                          ? null
+                          : () => CancelJobSheet.show(
+                              context,
+                              tripId: widget.tripId,
+                              offer: TripOfferData(
+                                provider.dataForTrip(
+                                  widget.tripId,
+                                  widget.offerData,
+                                ),
+                              ),
+                              reachedPickup: true,
+                            ),
                       child: AppLocalizedText(
-                        'Unable to Verify?',
+                        'cancel_job_button'.tr(),
                         style: TextStyle(
-                          color: colorregulartext,
+                          color: themed(0xFFC62828),
                           fontSize: Fonts.sizeRegular,
-                          fontWeight: FontWeight.w500,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ),
-                  ),
+                  ],
                 ],
               ),
             ),
@@ -279,62 +339,96 @@ class _PickupOtpScreenState extends State<PickupOtpScreen> {
       ),
     );
   }
-
-  void _error(String message) => ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(
-      content: AppLocalizedText(message),
-      behavior: SnackBarBehavior.floating,
-      backgroundColor: Colors.red.shade700,
-    ),
-  );
 }
 
-/// DA-17: too many wrong OTPs. Only a resent OTP (or the help options)
-/// can continue.
-class _LockedOtp extends StatelessWidget {
-  const _LockedOtp({required this.loading, required this.onResend});
-
-  final bool loading;
-  final VoidCallback onResend;
+/// DA-17: too many wrong OTPs: red banner with the lock icon.
+class _LockedBanner extends StatelessWidget {
+  const _LockedBanner();
 
   @override
   Widget build(BuildContext context) => Container(
     key: const ValueKey('pickup-otp-locked'),
     width: double.infinity,
-    padding: const EdgeInsets.all(14),
+    padding: const EdgeInsets.all(10),
     decoration: BoxDecoration(
       color: themed(0xFFFDECEA),
-      borderRadius: BorderRadius.circular(10),
-      border: Border.all(color: themed(0xFFD32F2F)),
+      borderRadius: BorderRadius.circular(8),
+      border: Border.all(color: themed(0xFFF5C2BE)),
     ),
-    child: Column(
+    child: Row(
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.lock_rounded, color: themed(0xFFB71C1C), size: 20),
-            const SizedBox(width: 6),
-            Flexible(
-              child: AppLocalizedText(
-                'pickup_otp_locked'.tr(),
-                textAlign: TextAlign.center,
+        Container(
+          width: 32,
+          height: 32,
+          decoration: BoxDecoration(
+            color: themed(0xFFE53935),
+            shape: BoxShape.circle,
+          ),
+          alignment: Alignment.center,
+          child: Image.asset(
+            CommonImages.lock,
+            color: Colors.white,
+            width: 16,
+            height: 16,
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              AppLocalizedText(
+                'pickup_otp_locked'.tr(
+                  args: ['${TripProvider.pickupOtpMaxAttempts}'],
+                ),
+                translate: false,
                 style: TextStyle(
-                  color: themed(0xFFB71C1C),
-                  fontSize: Fonts.sizeBold,
+                  color: themed(0xFFD32F2F),
+                  fontSize: Fonts.sizeRegular,
                   fontWeight: FontWeight.w700,
                 ),
               ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 10),
-        TripPrimaryButton(
-          label: 'pickup_help_resend'.tr(),
-          height: 44,
-          loading: loading,
-          onPressed: onResend,
+              const SizedBox(height: 2),
+              AppLocalizedText(
+                'pickup_otp_locked_sub'.tr(),
+                translate: false,
+                style: TextStyle(
+                  color: themed(0xFFD32F2F),
+                  fontSize: Fonts.sizeRegular - 2,
+                ),
+              ),
+            ],
+          ),
         ),
       ],
     ),
+  );
+}
+
+/// DA-17 locked footer: hint + Call Customer.
+class _LockedOtp extends StatelessWidget {
+  const _LockedOtp({required this.onCall});
+
+  final VoidCallback onCall;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    children: [
+      AppLocalizedText(
+        'pickup_otp_locked_hint'.tr(),
+        translate: false,
+        textAlign: TextAlign.center,
+        style: TextStyle(
+          fontSize: Fonts.sizeRegular - 1,
+          color: colorRegularSubText,
+        ),
+      ),
+      const SizedBox(height: 16),
+      TripPrimaryButton(
+        label: 'pickup_otp_call_customer'.tr(),
+        height: 48,
+        onPressed: onCall,
+      ),
+    ],
   );
 }

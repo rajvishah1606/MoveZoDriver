@@ -12,6 +12,14 @@ import java.io.File
 class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "movezo/device")
+            .setMethodCallHandler { call, result ->
+                if (call.method == "sdkInt") {
+                    result.success(android.os.Build.VERSION.SDK_INT)
+                } else {
+                    result.notImplemented()
+                }
+            }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "movezo/face_check")
             .setMethodCallHandler { call, result ->
                 val path = call.argument<String>("path")

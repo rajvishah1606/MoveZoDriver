@@ -45,7 +45,7 @@
 	<key>NSCameraUsageDescription</key>
 	<string>Movezo needs camera access to capture KYC and vehicle documents.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>Movezo keeps sharing your location while you are online, even when the app is in the background, so nearby trips can reach you.</string>
+	<string>Movezo keeps sharing your location while you are online, even when the app is in the background or closed, so nearby trips can reach you and your active trip can be tracked.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Movezo uses your location while you are online to find nearby delivery requests.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
@@ -73,6 +73,8 @@
 			</array>
 		</dict>
 	</dict>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
 	<key>UIBackgroundModes</key>
@@ -97,5 +99,7 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>UIUserInterfaceStyle</key>
+	<string>Light</string>
 </dict>
 </plist>

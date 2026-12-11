@@ -57,7 +57,11 @@ class LoginScreen extends StatelessWidget {
                 child: Column(
                   children: [
                     // Custom Text Field Form Component
-                    MovezoMobileNumberField(controller: provider.loginInput),
+                    MovezoMobileNumberField(
+                      controller: provider.loginInput,
+                      errorText: provider.error,
+                      onChanged: (_) => provider.clearError(),
+                    ),
                     const SizedBox(height: 15),
 
                     // Login Action trigger
@@ -79,7 +83,10 @@ class LoginScreen extends StatelessWidget {
                 padding: const EdgeInsets.only(top: 15.0),
                 child: Center(
                   child: GestureDetector(
-                    onTap: () => AppNavigator.push(context, Routes.signup),
+                    onTap: () {
+                      provider.clearError();
+                      AppNavigator.push(context, Routes.signup);
+                    },
                     // "Don't have an account? " in grey, "SignUp" in the
                     // primary colour.
                     child: Text.rich(

@@ -8,7 +8,7 @@ import '../models/trip_offer_data.dart';
 import '../provider/trip_provider.dart';
 import '../widgets/arrival_gate.dart';
 import '../widgets/trip_components.dart';
-import '../widgets/trip_stops_card.dart';
+import '../widgets/stop_step_view.dart';
 import '../widgets/trip_swipe_button.dart';
 import '../widgets/customer_notified_toast.dart';
 import '../../driver/provider/driver_home_provider.dart';
@@ -58,9 +58,46 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
     final currentStep = socket.stepForTrip(widget.tripId) ?? 2;
     // Multi-stop: each stop is delivered, in order, before the final drop.
     final stops = context.watch<TripProvider>().stopsFor(widget.tripId, offer);
-    final nextStop = stops
-        .where((stop) => stop.id.isNotEmpty && !stop.isDone)
-        .firstOrNull;
+    // A stop without an id still blocks the drop: it can't be skipped.
+    final nextStop = stops.where((stop) => !stop.isDone).firstOrNull;
+    // After a refresh nothing is known about the stops until the server
+    // answers; the drop must not open (and skip them) before that.
+    final trips = context.watch<TripProvider>();
+    if (!trips.stopsLoaded(widget.tripId)) {
+      return Scaffold(
+        backgroundColor: colorbackground,
+        body: SafeArea(
+          child: Center(
+            child: trips.stopsLoadFailed(widget.tripId)
+                ? Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      AppLocalizedText('trip_stop_refresh'.tr()),
+                      const SizedBox(height: 12),
+                      TripPrimaryButton(
+                        label: 'Try Again',
+                        onPressed: () => context
+                            .read<TripProvider>()
+                            .loadTripStops(widget.tripId),
+                      ),
+                    ],
+                  )
+                : const CircularProgressIndicator(),
+          ),
+        ),
+      );
+    }
+    // A stop still to do: the screen of its kind (pickup or drop). The final
+    // drop below only comes once every stop is done.
+    if (nextStop != null && nextStop.id.isNotEmpty) {
+      return StopStepView(
+        key: ValueKey('stop-step-${nextStop.id}'),
+        tripId: widget.tripId,
+        tripData: tripData,
+        stops: stops,
+        stop: nextStop,
+      );
+    }
     return TripFlowLock(
       tripId: widget.tripId,
       loadId: TripOfferData(widget.offerData).loadId,
@@ -110,10 +147,6 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
                 showTimeAndStatus: false,
               ),
               const SizedBox(height: 12),
-              if (stops.any((stop) => stop.id.isNotEmpty)) ...[
-                TripStopsCard(tripId: widget.tripId, stops: stops),
-                const SizedBox(height: 12),
-              ],
               TripReceiverDetails(offer: offer),
               if (offer.addressChangeRequest.isNotEmpty) ...[
                 const SizedBox(height: 16),

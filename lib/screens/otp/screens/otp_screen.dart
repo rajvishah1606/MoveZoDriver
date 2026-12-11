@@ -1,3 +1,4 @@
+import '../../../core/widgets/field_error_text.dart';
 import 'package:movezodriver/core/widgets/app_localized_text.dart';
 
 import 'package:easy_localization/easy_localization.dart';
@@ -26,7 +27,7 @@ class OtpScreen extends StatefulWidget {
 }
 
 class _OtpScreenState extends State<OtpScreen> {
-  bool _showError = false;
+  String? _otpError;
   bool _didInitializeOtp = false;
   late final OtpProvider _otp;
   String _phone = '';
@@ -219,8 +220,8 @@ class _OtpScreenState extends State<OtpScreen> {
                                     provider.otpFocusNodes[index - 1],
                                   );
                                 }
-                                if (_showError) {
-                                  setState(() => _showError = false);
+                                if (_otpError != null) {
+                                  setState(() => _otpError = null);
                                 }
                               },
                             ),
@@ -229,6 +230,7 @@ class _OtpScreenState extends State<OtpScreen> {
                       );
                     }),
                   ),
+                  if (_otpError != null) FieldErrorText(_otpError!),
                   const SizedBox(height: 16),
                   MovezoPrimaryButton(
                     label: provider.isLoading
@@ -260,8 +262,7 @@ class _OtpScreenState extends State<OtpScreen> {
   Future<void> _verifyOtp() async {
     final provider = context.read<OtpProvider>();
     if (!provider.isOtpComplete) {
-      setState(() => _showError = true);
-      _showErrorSnackBar('otp_incomplete'.tr());
+      setState(() => _otpError = 'otp_incomplete'.tr());
       final emptyIndex = provider.otpControllers.indexWhere(
         (controller) => controller.text.isEmpty,
       );
@@ -270,7 +271,7 @@ class _OtpScreenState extends State<OtpScreen> {
     }
     FocusScope.of(context).unfocus();
     if (_phone.isEmpty) {
-      _showErrorSnackBar('phone_missing'.tr());
+      setState(() => _otpError = 'phone_missing'.tr());
       return;
     }
     final success = await provider.verifyOtp(phone: _phone, otp: provider.otp);
@@ -281,29 +282,15 @@ class _OtpScreenState extends State<OtpScreen> {
         _origin.requiresKyc ? Routes.kycOnboarding : Routes.driverHome,
       );
     } else {
-      setState(() => _showError = true);
-      _showErrorSnackBar(provider.errorMessage ?? 'network_error'.tr());
+      setState(() => _otpError = provider.errorMessage ?? 'network_error'.tr());
     }
-  }
-
-  void _showErrorSnackBar(String message) {
-    final messenger = ScaffoldMessenger.of(context);
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: AppLocalizedText(message),
-          behavior: SnackBarBehavior.floating,
-          backgroundColor: Colors.redAccent,
-        ),
-      );
   }
 
   Future<void> _resendOtp() async {
     final provider = context.read<OtpProvider>();
     if (!provider.canResend) return;
     if (_phone.isEmpty) {
-      _showErrorSnackBar('phone_missing'.tr());
+      setState(() => _otpError = 'phone_missing'.tr());
       return;
     }
     final sent = await provider.resendOtp(
@@ -313,7 +300,7 @@ class _OtpScreenState extends State<OtpScreen> {
     );
     if (!mounted) return;
     if (sent) {
-      setState(() => _showError = false);
+      setState(() => _otpError = null);
       provider.otpFocusNodes.first.requestFocus();
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
@@ -324,7 +311,7 @@ class _OtpScreenState extends State<OtpScreen> {
           ),
         );
     } else {
-      _showErrorSnackBar(provider.errorMessage ?? 'network_error'.tr());
+      setState(() => _otpError = provider.errorMessage ?? 'network_error'.tr());
     }
   }
 

@@ -30,10 +30,10 @@ class TripChatScreen extends StatelessWidget {
     final order = orderId?.trim() ?? '';
     final showOrder = order.isNotEmpty && order != '—';
     return ChangeNotifierProvider(
-      create: (_) => TripChatProvider(
-        context.read<DriverSocketProvider>().chatSocket,
-        tripId,
-      ),
+      create: (_) {
+        final live = context.read<DriverSocketProvider>();
+        return TripChatProvider(live.chatSocket, tripId, connect: live.connect);
+      },
       child: Scaffold(
         backgroundColor: colorbackground,
         body: SafeArea(

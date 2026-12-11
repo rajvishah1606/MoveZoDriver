@@ -1,4 +1,5 @@
 import 'package:movezodriver/core/widgets/app_localized_text.dart';
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:movezodriver/core/constants/color_constant.dart';
 import 'package:movezodriver/core/constants/common_font.dart';
@@ -15,9 +16,13 @@ class OrderRouteAddresses extends StatelessWidget {
     required this.drop,
     this.fontWeight = FontWeight.w600,
     this.maxLines = 2,
+    this.stops = const [],
   });
   final String pickup;
   final String drop;
+
+  /// The stops between the pickup and the drop, in order.
+  final List<String> stops;
   final FontWeight fontWeight;
 
   /// Lines per address before it is cut with "…".
@@ -51,54 +56,54 @@ class OrderRouteAddresses extends StatelessWidget {
       height: _dot,
       decoration: BoxDecoration(color: color, shape: BoxShape.circle),
     );
-    // Addresses wrap up to [maxLines]; the dashed line runs from the pickup dot down
-    // to the drop dot however tall the pickup address is.
+    // Pickup, every stop in order, then the drop: one dashed line through
+    // all of them, however tall each address is.
+    final rows = <(Color, String)>[
+      (_pickupColor, pickup),
+      for (final (index, stop) in stops.indexed)
+        (themed(0xFFF2A100), 'trip_stop_line'.tr(args: ['${index + 1}', stop])),
+      (_dropColor, drop),
+    ];
     return Column(
       children: [
-        IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              SizedBox(
-                width: _dot,
-                child: Column(
-                  children: [
-                    SizedBox(height: dotInset),
-                    dot(_pickupColor),
-                    const Expanded(
-                      child: _DashedConnector(
-                        key: ValueKey('order-route-connector'),
-                      ),
+        for (final (index, row) in rows.indexed)
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SizedBox(
+                  width: _dot,
+                  child: Column(
+                    children: [
+                      if (index == 0)
+                        SizedBox(height: dotInset)
+                      else
+                        SizedBox(
+                          height: dotInset,
+                          child: const _DashedConnector(),
+                        ),
+                      dot(row.$1),
+                      if (index < rows.length - 1)
+                        const Expanded(
+                          child: _DashedConnector(
+                            key: ValueKey('order-route-connector'),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: _dotGap),
+                Expanded(
+                  child: Padding(
+                    padding: EdgeInsets.only(
+                      bottom: index < rows.length - 1 ? _lineGap : 0,
                     ),
-                  ],
+                    child: _text(row.$2),
+                  ),
                 ),
-              ),
-              const SizedBox(width: _dotGap),
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.only(bottom: _lineGap),
-                  child: _text(pickup),
-                ),
-              ),
-            ],
-          ),
-        ),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SizedBox(
-              width: _dot,
-              child: Column(
-                children: [
-                  SizedBox(height: dotInset, child: const _DashedConnector()),
-                  dot(_dropColor),
-                ],
-              ),
+              ],
             ),
-            const SizedBox(width: _dotGap),
-            Expanded(child: _text(drop)),
-          ],
-        ),
+          ),
       ],
     );
   }

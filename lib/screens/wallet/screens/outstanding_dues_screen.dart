@@ -1,3 +1,4 @@
+import '../../../core/widgets/field_error_text.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -605,64 +606,76 @@ class WalletAmountField extends StatelessWidget {
     required this.controller,
     required this.onChanged,
     this.trailing,
+    this.errorText,
   });
+  final String? errorText;
   final TextEditingController controller;
   final VoidCallback onChanged;
   final Widget? trailing;
 
   @override
-  Widget build(BuildContext context) => Container(
-    height: 46,
-    padding: const EdgeInsets.symmetric(horizontal: 12),
-    decoration: BoxDecoration(
-      color: colorSurface,
-      borderRadius: BorderRadius.circular(8),
-      border: Border.all(color: themed(0xFFB7CCFB)),
-    ),
-    child: Row(
-      children: [
-        AppLocalizedText(
-          '₹',
-          translate: false,
-          style: TextStyle(
-            fontSize: 20,
-            fontWeight: FontWeight.w700,
-            color: colorsecondary,
-          ),
+  Widget build(BuildContext context) {
+    final box = Container(
+      height: 46,
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      decoration: BoxDecoration(
+        color: colorSurface,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(
+          color: errorText == null ? themed(0xFFB7CCFB) : error,
         ),
-        Container(
-          width: 1,
-          height: 22,
-          margin: const EdgeInsets.symmetric(horizontal: 9),
-          color: themed(0xFFDADADA),
-        ),
-        Expanded(
-          child: TextField(
-            controller: controller,
-            onChanged: (_) => onChanged(),
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            inputFormatters: [
-              FilteringTextInputFormatter.allow(
-                RegExp(r'^\d{0,7}(\.\d{0,2})?'),
-              ),
-            ],
-            style: TextStyle(fontSize: 18, color: colorregulartext),
-            // Plain field: the outer box is the border (the app theme
-            // would add its own).
-            decoration: InputDecoration(
-              border: InputBorder.none,
-              enabledBorder: InputBorder.none,
-              focusedBorder: InputBorder.none,
-              filled: false,
-              contentPadding: EdgeInsets.zero,
-              isDense: true,
-              hintText: '250',
-              hintStyle: TextStyle(fontSize: 18, color: themed(0xFFB8BFCF)),
+      ),
+      child: Row(
+        children: [
+          AppLocalizedText(
+            '₹',
+            translate: false,
+            style: TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.w700,
+              color: colorsecondary,
             ),
           ),
-        ),
-        ?trailing,
-      ],
-    ),
-  );
+          Container(
+            width: 1,
+            height: 22,
+            margin: const EdgeInsets.symmetric(horizontal: 9),
+            color: themed(0xFFDADADA),
+          ),
+          Expanded(
+            child: TextField(
+              controller: controller,
+              onChanged: (_) => onChanged(),
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              inputFormatters: [
+                FilteringTextInputFormatter.allow(
+                  RegExp(r'^\d{0,7}(\.\d{0,2})?'),
+                ),
+              ],
+              style: TextStyle(fontSize: 18, color: colorregulartext),
+              // Plain field: the outer box is the border (the app theme
+              // would add its own).
+              decoration: InputDecoration(
+                border: InputBorder.none,
+                enabledBorder: InputBorder.none,
+                focusedBorder: InputBorder.none,
+                filled: false,
+                contentPadding: EdgeInsets.zero,
+                isDense: true,
+                hintText: '250',
+                hintStyle: TextStyle(fontSize: 18, color: themed(0xFFB8BFCF)),
+              ),
+            ),
+          ),
+          ?trailing,
+        ],
+      ),
+    );
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [box, if (errorText != null) FieldErrorText(errorText!)],
+    );
+  }
 }

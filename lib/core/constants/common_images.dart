@@ -2,6 +2,7 @@ class CommonImages {
   static const assets = "assets/images";
 
   static const homeSchedule = "$assets/home_schedule.png";
+  static const homeScheduleBike = "$assets/home_schedule_bike.png";
   static const newScheduleRequest = "$assets/new_schedule_request.png";
   static const ss1 = "$assets/ss1.png";
   static const ss2 = "$assets/ss2.png";
@@ -22,6 +23,7 @@ class CommonImages {
   static const banner3 = "$assets/banner3.png";
 
   static const arrow_Right_Up = "$assets/Arrow_Right_Up.png";
+  static const lock = "$assets/lock.png";
   static const Clock_Circle = "$assets/Clock_Circle.png";
   static const Box = "$assets/Box.png";
   static const Home = "$assets/Home.png";
@@ -56,6 +58,7 @@ class CommonImages {
   /// Vehicle list photos: 2 wheelers, and 3 wheelers / trucks.
   static const scooter = "$assets/scooter.png";
   static const bike = "$assets/bike.png";
+  static const threeWheeler = "$assets/3_Wheeler.png";
 
   /// DA-15: the partner on the "request closed" popups.
   static const partnerJobTaken = "$assets/Partner_Job_taken_sad.png";

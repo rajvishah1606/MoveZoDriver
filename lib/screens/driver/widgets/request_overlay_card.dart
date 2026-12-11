@@ -146,34 +146,57 @@ class _RequestOverlayCardState extends State<RequestOverlayCard> {
     ),
   );
 
-  Widget _stop(Color dot, String label, String place) => Row(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Padding(
-        padding: const EdgeInsets.only(top: 5),
-        child: CircleAvatar(radius: 5, backgroundColor: dot),
-      ),
-      const SizedBox(width: 12),
-      Expanded(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(label, style: const TextStyle(fontSize: 13, color: _grey)),
-            Text(
-              place.isEmpty ? '—' : place,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 18,
-                height: 1.2,
-                color: _ink,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ],
+  Widget _stop(
+    Color dot,
+    String label,
+    String place, {
+    required bool first,
+  }) => IntrinsicHeight(
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // The line joins the pickup dot to the drop dot.
+        SizedBox(
+          width: 12,
+          child: Column(
+            children: [
+              if (first) const SizedBox(height: 5),
+              if (!first)
+                Expanded(
+                  child: Container(width: 1.5, color: const Color(0xFFE3E3E3)),
+                ),
+              CircleAvatar(radius: 6, backgroundColor: dot),
+              if (first)
+                Expanded(
+                  child: Container(width: 1.5, color: const Color(0xFFE3E3E3)),
+                ),
+              if (!first) const SizedBox(height: 5),
+            ],
+          ),
         ),
-      ),
-    ],
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (!first) const Divider(height: 22),
+              Text(label, style: const TextStyle(fontSize: 13, color: _grey)),
+              Text(
+                place.isEmpty ? '—' : place,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 18,
+                  height: 1.2,
+                  color: _ink,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    ),
   );
 
   @override
@@ -323,9 +346,13 @@ class _RequestOverlayCardState extends State<RequestOverlayCard> {
               padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
               child: Column(
                 children: [
-                  _stop(_blue, 'Pickup', _text('pickup')),
-                  const Divider(height: 22),
-                  _stop(const Color(0xFFB3261E), 'Drop-off', _text('drop')),
+                  _stop(_blue, 'Pickup', _text('pickup'), first: true),
+                  _stop(
+                    const Color(0xFFB3261E),
+                    'Drop-off',
+                    _text('drop'),
+                    first: false,
+                  ),
                 ],
               ),
             ),

@@ -19,6 +19,7 @@ class AppPreferences {
 
   static const String userKey = "user_data";
   static const String driverOnlineKey = "driver_is_online";
+  static const String onlineVehicleKey = "driver_online_vehicle_id";
   static const String stopAfterJobKey = "driver_stop_after_job";
   static const String driverSuspendedUntilKey = "driver_suspended_until";
   static const String awaitingVehicleKey = "driver_awaiting_vehicle";
@@ -128,6 +129,69 @@ class AppPreferences {
   // ---------------------------------------------------------------------------
   // Driver availability
   // ---------------------------------------------------------------------------
+
+  static const _trackedTripKey = 'tracked_trip_id';
+  static const _driverSendKey = 'location_sent_at';
+  static const _tripSendKey = 'trip_location_sent_at';
+
+  /// The trip whose live location is being shared; null when there is none.
+  static Future<void> setTrackedTripId(String? id) async {
+    final prefs = await SharedPreferences.getInstance();
+    id == null
+        ? await prefs.remove(_trackedTripKey)
+        : await prefs.setString(_trackedTripKey, id);
+  }
+
+  /// When the open app last sent a location (see BackgroundLocationService).
+  static Future<void> markLocationSent({bool trip = false}) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt(
+      trip ? _tripSendKey : _driverSendKey,
+      DateTime.now().millisecondsSinceEpoch,
+    );
+  }
+
+  /// Read fresh from disk: it is used outside the app's own isolate.
+  static Future<
+    ({
+      bool online,
+      bool signedIn,
+      String? vehicleId,
+      String? tripId,
+      DateTime? lastDriverSend,
+      DateTime? lastTripSend,
+    })
+  >
+  getBackgroundLocationState() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.reload();
+    DateTime? time(String key) {
+      final value = prefs.getInt(key);
+      return value == null ? null : DateTime.fromMillisecondsSinceEpoch(value);
+    }
+
+    return (
+      online: prefs.getBool(driverOnlineKey) ?? false,
+      signedIn: (prefs.getString(accessTokenKey) ?? '').isNotEmpty,
+      vehicleId: prefs.getString(onlineVehicleKey),
+      tripId: prefs.getString(_trackedTripKey),
+      lastDriverSend: time(_driverSendKey),
+      lastTripSend: time(_tripSendKey),
+    );
+  }
+
+  /// The vehicle the driver last went online with.
+  static Future<void> setOnlineVehicleId(String? id) async {
+    final prefs = await SharedPreferences.getInstance();
+    id == null
+        ? await prefs.remove(onlineVehicleKey)
+        : await prefs.setString(onlineVehicleKey, id);
+  }
+
+  static Future<String?> getOnlineVehicleId() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(onlineVehicleKey);
+  }
 
   static Future<void> setDriverOnline(bool isOnline) async {
     final prefs = await SharedPreferences.getInstance();
@@ -634,6 +698,8 @@ class AppPreferences {
     await prefs.remove(refreshTokenKey);
     await prefs.remove(userKey);
     await prefs.remove(driverOnlineKey);
+    await prefs.remove(onlineVehicleKey);
+    await prefs.remove(_trackedTripKey);
     await prefs.remove(driverSuspendedUntilKey);
     await prefs.remove(tripProgressKey);
     await prefs.remove(nextTripKey);

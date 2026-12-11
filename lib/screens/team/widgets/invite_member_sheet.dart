@@ -84,6 +84,7 @@ class _InviteFormState extends State<_InviteForm> {
           KycTextField(
             label: 'member_name',
             controller: _name,
+            onChanged: (_) => setState(() {}),
             textCapitalization: TextCapitalization.words,
             errorText:
                 _showErrors &&
@@ -94,9 +95,11 @@ class _InviteFormState extends State<_InviteForm> {
           const SizedBox(height: 12),
           MovezoMobileNumberField(
             controller: _phone,
-            hasError:
+            errorText:
                 _showErrors &&
-                !PhoneNumberUtils.isValidIndianMobile(_phone.text),
+                    !PhoneNumberUtils.isValidIndianMobile(_phone.text)
+                ? 'invalid_phone'.tr()
+                : null,
             onChanged: (_) => setState(() {}),
           ),
           const SizedBox(height: 14),

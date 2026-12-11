@@ -1,3 +1,4 @@
+import '../../../core/utlis/input_validators.dart';
 import 'package:movezodriver/core/widgets/app_localized_text.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
@@ -16,6 +17,18 @@ class EditProfileScreen extends StatefulWidget {
 }
 
 class _EditProfileScreenState extends State<EditProfileScreen> {
+  bool _showErrors = false;
+
+  String? _nameError(ProfileProvider profile, String value, String invalidKey) {
+    if (!_showErrors || profile.identityLocked) return null;
+    if (value.trim().isEmpty) return 'field_required'.tr();
+    return InputValidators.isValidPersonName(value) ? null : invalidKey.tr();
+  }
+
+  void _onChanged(String _) {
+    if (_showErrors) setState(() {});
+  }
+
   @override
   void initState() {
     super.initState();
@@ -35,16 +48,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     );
   Future<void> _submit(ProfileProvider provider) async {
     FocusScope.of(context).unfocus();
-    if (!provider.isEditValid) {
-      _error('complete_required_fields'.tr());
-      return;
-    }
-    if (provider.editFieldErrorKey case final fieldError?) {
-      _error(fieldError.tr());
-      return;
-    }
-    if (provider.dateOfBirthErrorKey() case final dobError?) {
-      _error(dobError.tr());
+    // Field errors show below their fields.
+    setState(() => _showErrors = true);
+    if (!provider.isEditValid ||
+        provider.editFieldErrorKey != null ||
+        provider.dateOfBirthErrorKey() != null) {
       return;
     }
     final success = await provider.updateProfile();
@@ -105,11 +113,18 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       child: Column(
                         children: [
                           Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Expanded(
                                 child: KycTextField(
                                   label: 'first_name',
                                   controller: profile.firstNameController,
+                                  onChanged: _onChanged,
+                                  errorText: _nameError(
+                                    profile,
+                                    profile.firstNameController.text,
+                                    'invalid_first_name',
+                                  ),
                                   lockedNote: profile.identityLocked
                                       ? 'name_locked_after_kyc'
                                       : null,
@@ -122,6 +137,12 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                                 child: KycTextField(
                                   label: 'last_name',
                                   controller: profile.lastNameController,
+                                  onChanged: _onChanged,
+                                  errorText: _nameError(
+                                    profile,
+                                    profile.lastNameController.text,
+                                    'invalid_last_name',
+                                  ),
                                   lockedNote: profile.identityLocked
                                       ? 'name_locked_after_kyc'
                                       : null,
@@ -143,6 +164,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                           KycTextField(
                             label: 'dob',
                             controller: profile.dateOfBirthController,
+                            onChanged: _onChanged,
+                            errorText: _showErrors
+                                ? profile.dateOfBirthErrorKey()?.tr()
+                                : null,
                             icon: Icons.calendar_today_outlined,
                             birthDate: true,
                             lockedNote:
@@ -154,6 +179,13 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                           KycTextField(
                             label: 'email_optional',
                             controller: profile.emailController,
+                            onChanged: _onChanged,
+                            errorText: _showErrors
+                                ? InputValidators.optionalEmail(
+                                    profile.emailController.text,
+                                    'invalid_email',
+                                  )?.tr()
+                                : null,
                             keyboardType: TextInputType.emailAddress,
                           ),
                         ],

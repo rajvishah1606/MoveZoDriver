@@ -1,3 +1,4 @@
+import '../../../core/services/background_location_service.dart';
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -5,6 +6,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../../../core/constants/api_endpoints.dart';
+import '../../../core/services/live_trip_activity.dart';
 import '../../../core/services/road_route_service.dart';
 import '../../../core/services/api_service.dart';
 import '../../../core/services/shared_preferences.dart';
@@ -43,6 +45,7 @@ class DriverHomeProvider extends ChangeNotifier {
     _lastPosition = null;
     _lastSentPosition = null;
     _lastSentAt = null;
+    _onlineVehicleId = null;
     _isOnline = false;
     _isKycVerified = false;
     _isVehicleAdded = false;
@@ -91,6 +94,66 @@ class DriverHomeProvider extends ChangeNotifier {
   Timer? _suspensionTicker;
 
   bool get isOnline => _isOnline;
+
+  String? _onlineVehicleId;
+
+  /// The vehicle the driver is online with, as the server last confirmed it;
+  /// null while offline.
+  String? get onlineVehicleId => _onlineVehicleId;
+
+  /// Grows on each new choice, so a slower reply can't bring the old one back.
+  int _vehicleChoice = 0;
+
+  Future<void> loadOnlineVehicle() async =>
+      _onlineVehicleId ??= await AppPreferences.getOnlineVehicleId();
+
+  Future<void> _setOnlineVehicle(String? id) async {
+    final changed = id != _onlineVehicleId;
+    _onlineVehicleId = id;
+    await AppPreferences.setOnlineVehicleId(id);
+    if (changed) notifyListeners();
+  }
+
+  /// Sends the location, with the selected vehicle while online: the server
+  /// only offers deliveries of that vehicle's category. [vehicleId] is a new
+  /// choice, kept only if the server accepts it.
+  Future<dynamic> _postLocation(
+    Map<String, dynamic> body, {
+    String? vehicleId,
+  }) async {
+    final choice = _vehicleChoice;
+    final session = AppPreferences.sessionEnded.value;
+    final online = body['isOnline'] == true;
+    final id = online ? vehicleId ?? _onlineVehicleId : null;
+    final response = await _apiService.post(ApiEndpoints.driverLocation, {
+      ...body,
+      if (id != null) 'vehicleId': int.tryParse(id) ?? id,
+    }, requiresAuth: true);
+    if (choice == _vehicleChoice &&
+        session == AppPreferences.sessionEnded.value) {
+      final data = response is Map ? response['data'] : null;
+      final stillOnline = online && !(data is Map && data['isOnline'] == false);
+      await _setOnlineVehicle(
+        stillOnline
+            ? (data is Map ? data['activeVehicleId']?.toString() : null) ?? id
+            : null,
+      );
+    }
+    return response;
+  }
+
+  /// Changes the vehicle without going offline. On failure the previous one
+  /// stays selected and [errorMessage] says why.
+  Future<bool> switchVehicle(String vehicleId) async {
+    if (!_isOnline) return false;
+    if (_isUpdatingLocation) {
+      _errorMessage = 'Unable to update your online status';
+      return false;
+    }
+    _vehicleChoice++;
+    return _sendLocation(true, vehicleId: vehicleId);
+  }
+
   bool get canGoOnline =>
       _isKycVerified && _isVehicleAdded && _isBankDetailsAdded;
   bool get isUpdatingLocation => _isUpdatingLocation;
@@ -261,7 +324,7 @@ class DriverHomeProvider extends ChangeNotifier {
     AppPreferences.sessionEnded.removeListener(_reset);
     _onboardingSubscription.cancel();
     _suspensionTicker?.cancel();
-    stopTracking();
+    stopTracking(keepBackground: true);
     super.dispose();
   }
 
@@ -293,7 +356,7 @@ class DriverHomeProvider extends ChangeNotifier {
     await AppPreferences.setStopAfterJob(value);
   }
 
-  Future<bool> updateOnline(bool value) async {
+  Future<bool> updateOnline(bool value, {String? vehicleId}) async {
     if (_isUpdatingLocation) return false;
     if (value && !canGoOnline) {
       _isOnline = false;
@@ -308,7 +371,8 @@ class DriverHomeProvider extends ChangeNotifier {
       notifyListeners();
       return false;
     }
-    final sent = await _sendLocation(value);
+    _vehicleChoice++;
+    final sent = await _sendLocation(value, vehicleId: vehicleId);
     // Offline now: nothing left to stop.
     if (sent && !value) await setStopAfterJob(false);
     return sent;
@@ -340,6 +404,7 @@ class DriverHomeProvider extends ChangeNotifier {
     final id = (tripId?.trim().isEmpty ?? true) ? null : tripId!.trim();
     _tripDestination = id == null ? null : destination;
     if (id == _trackedTripId) return;
+    unawaited(AppPreferences.setTrackedTripId(id));
     _trackedTripId = id;
     _restartTripTracking();
   }
@@ -390,6 +455,7 @@ class DriverHomeProvider extends ChangeNotifier {
         if (position.accuracy > 0)
           'accuracyMeters': double.parse(position.accuracy.toStringAsFixed(1)),
       }, requiresAuth: true);
+      unawaited(AppPreferences.markLocationSent(trip: true));
       return true;
     } on ApiException catch (error) {
       if (reportErrors) {
@@ -421,7 +487,9 @@ class DriverHomeProvider extends ChangeNotifier {
       route = null;
     }
     route ??= RoadRouteService.straightLine(source, destination);
-    return (route.durationSeconds / 60).ceil();
+    final minutes = (route.durationSeconds / 60).ceil();
+    unawaited(LiveTripActivity.instance.setEta(minutes));
+    return minutes;
   }
 
   Future<bool> refreshOnlineLocation() async {
@@ -431,7 +499,11 @@ class DriverHomeProvider extends ChangeNotifier {
     return _sendLocation(true, notifyStart: false);
   }
 
-  Future<bool> _sendLocation(bool value, {bool notifyStart = true}) async {
+  Future<bool> _sendLocation(
+    bool value, {
+    bool notifyStart = true,
+    String? vehicleId,
+  }) async {
     _isUpdatingLocation = true;
     _errorMessage = null;
     if (notifyStart) notifyListeners();
@@ -440,12 +512,12 @@ class DriverHomeProvider extends ChangeNotifier {
       final position = await _currentPosition();
       _lastPosition = position;
       final heading = normalizeHeading(position.heading);
-      final response = await _apiService.post(ApiEndpoints.driverLocation, {
+      final response = await _postLocation({
         'lat': position.latitude,
         'lng': position.longitude,
         'heading': heading,
         'isOnline': value,
-      }, requiresAuth: true);
+      }, vehicleId: vehicleId);
       // Logged out while sending: stay offline.
       if (session != AppPreferences.sessionEnded.value) return false;
       final data = response is Map ? response['data'] : null;
@@ -521,6 +593,7 @@ class DriverHomeProvider extends ChangeNotifier {
   /// Starts continuous tracking while online (no-op if already running).
   void startTracking() {
     if (_trackingSubscription != null || !_isOnline) return;
+    unawaited(BackgroundLocationService.start());
     _trackingSubscription = _positionStream(trackingSettings()).listen(
       _onTrackedPosition,
       onError: (Object error) {
@@ -545,6 +618,8 @@ class DriverHomeProvider extends ChangeNotifier {
   Future<void> goOfflineLocally() async {
     await setStopAfterJob(false);
     stopTracking();
+    _vehicleChoice++;
+    await _setOnlineVehicle(null);
     if (_isOnline) {
       _isOnline = false;
       notifyListeners();
@@ -553,7 +628,10 @@ class DriverHomeProvider extends ChangeNotifier {
   }
 
   /// Stops tracking and the Android foreground-service notification.
-  void stopTracking() {
+  /// [keepBackground] leaves the closed-app service running: the provider
+  /// going away is not the driver going offline.
+  void stopTracking({bool keepBackground = false}) {
+    if (!keepBackground) unawaited(BackgroundLocationService.stop());
     final wasTracking = _trackingSubscription != null;
     unawaited(_trackingSubscription?.cancel());
     _trackingSubscription = null;
@@ -567,6 +645,7 @@ class DriverHomeProvider extends ChangeNotifier {
   void _markSent(Position position) {
     _lastSentPosition = position;
     _lastSentAt = DateTime.now();
+    unawaited(AppPreferences.markLocationSent());
   }
 
   /// Whether a new fix is worth sending: far enough from the last sent one,
@@ -596,12 +675,12 @@ class DriverHomeProvider extends ChangeNotifier {
     }
     _isPostingTrackedLocation = true;
     try {
-      final response = await _apiService.post(ApiEndpoints.driverLocation, {
+      final response = await _postLocation({
         'lat': position.latitude,
         'lng': position.longitude,
         'heading': normalizeHeading(position.heading),
         'isOnline': true,
-      }, requiresAuth: true);
+      });
       _markSent(position);
       final data = response is Map ? response['data'] : null;
       if (data is Map && data['isOnline'] == false) {

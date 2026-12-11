@@ -73,6 +73,7 @@ abstract final class MovezoTheme {
         filled: true,
         fillColor: colorbackgroundForBox,
         isDense: true,
+        errorMaxLines: 3,
         floatingLabelBehavior: FloatingLabelBehavior.auto,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: DesignMetrics.fieldHorizontalPadding,

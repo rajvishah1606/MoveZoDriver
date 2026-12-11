@@ -1,3 +1,4 @@
+import '../../../core/widgets/field_error_text.dart';
 import 'package:movezodriver/core/widgets/app_localized_text.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
@@ -466,6 +467,7 @@ class _AddGstinSheetState extends State<_AddGstinSheet> {
   final _controller = TextEditingController();
   bool _showError = false;
   bool _busy = false;
+  String? _verifyError;
 
   bool get _isValid => _gstinPattern.hasMatch(_controller.text.trim());
 
@@ -483,7 +485,10 @@ class _AddGstinSheetState extends State<_AddGstinSheet> {
       setState(() => _showError = true);
       return;
     }
-    setState(() => _busy = true);
+    setState(() {
+      _busy = true;
+      _verifyError = null;
+    });
     final business = context.read<BusinessDetailsProvider>();
     await business.load();
     business.gstinController.text = _controller.text.trim().toUpperCase();
@@ -497,21 +502,11 @@ class _AddGstinSheetState extends State<_AddGstinSheet> {
     if (!verified) {
       setState(() => _busy = false);
       final status = business.gstVerificationStatus;
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: AppLocalizedText(
-              (business.gstVerificationError ??
-                      (status == null
-                          ? 'gst_verify_failed'
-                          : 'gst_result_$status'))
-                  .tr(),
-            ),
-            behavior: SnackBarBehavior.floating,
-            backgroundColor: Colors.red.shade700,
-          ),
-        );
+      setState(
+        () => _verifyError =
+            business.gstVerificationError ??
+            (status == null ? 'gst_verify_failed' : 'gst_result_$status'),
+      );
       return;
     }
     // GST filled the name and address when empty; save complete details.
@@ -602,7 +597,7 @@ class _AddGstinSheetState extends State<_AddGstinSheet> {
                   color: themed(0xFFF7F9FC),
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
-                    color: _showError && !_isValid
+                    color: (_showError && !_isValid) || _verifyError != null
                         ? Colors.red.shade400
                         : themed(0xFFE7EBF1),
                   ),
@@ -634,24 +629,17 @@ class _AddGstinSheetState extends State<_AddGstinSheet> {
                     fontSize: Fonts.sizeRegular,
                     color: colorregulartext,
                   ),
-                  onChanged: (_) => setState(() => _showError = false),
+                  onChanged: (_) => setState(() {
+                    _showError = false;
+                    _verifyError = null;
+                  }),
                   onFieldSubmitted: (_) => _submit(),
                 ),
               ),
-              if (_showError && !_isValid) ...[
-                const SizedBox(height: 7),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: AppLocalizedText(
-                    'invalid_gstin'.tr(),
-                    style: TextStyle(
-                      fontFamily: Fonts.satoshiRegular,
-                      fontSize: Fonts.sizeRegular,
-                      color: Colors.red.shade700,
-                    ),
-                  ),
-                ),
-              ],
+              if (_showError && !_isValid)
+                FieldErrorText('invalid_gstin'.tr())
+              else if (_verifyError != null)
+                FieldErrorText(_verifyError!.tr()),
               const SizedBox(height: 24),
               MovezoPrimaryButton(
                 label: _busy ? 'gst_verifying'.tr() : 'confirm'.tr(),

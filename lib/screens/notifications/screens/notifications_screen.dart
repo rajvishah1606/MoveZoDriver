@@ -48,6 +48,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   /// The last page asked for.
   int _page = 1;
 
+  /// The server's unread count, across all pages.
+  int _unread = 0;
+  bool _markingAll = false;
+
   /// Grows on every full reload, so a late next page is thrown away.
   int _generation = 0;
 
@@ -75,6 +79,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       if (!mounted || generation != _generation) return;
       setState(() {
         _items = page.items;
+        _unread =
+            page.unread ?? page.items.where((item) => !item.isRead).length;
         _hasMore = page.hasMore;
         _page = 1;
         _loadingMore = false;
@@ -111,11 +117,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       _loadMoreFailed = false;
     });
     try {
-      // Only unread ones are listed, so each one read moves the later ones
-      // up a place: count what is still unread to find the next page, so
-      // none is skipped.
-      final unread = items.where((item) => !item.isRead).length;
-      var number = unread ~/ NotificationRepository.pageSize + 1;
+      var number = _page + 1;
       final seen = {for (final item in items) item.id};
       var fresh = <AppNotification>[];
       var more = true;
@@ -127,8 +129,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             if (seen.add(item.id)) item,
         ];
         more = page.hasMore;
-        // A page with nothing new: look further on.
-        if (fresh.isEmpty) number = number <= _page ? _page + 1 : number + 1;
+        // A page with nothing new (rows moved down): look further on.
+        if (fresh.isEmpty && more) number++;
       }
       setState(() {
         _items = [..._items!, ...fresh];
@@ -150,6 +152,14 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     _read(notification);
     if (notification.isBid) {
       Navigator.push<void>(context, ActiveJobSearchScreen.myBidsRoute());
+      return;
+    }
+    // Vehicle, KYC and chat notifications open their own screen over this one.
+    final target = NotificationRouter.targetFor(notification.data);
+    if (target == NotificationTarget.vehicles ||
+        target == NotificationTarget.kyc ||
+        target == NotificationTarget.chat) {
+      NotificationRouter.open(notification.data);
       return;
     }
     // Any other: the screen it is about (Jobs, Wallet or Home).
@@ -176,9 +186,26 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     }
   }
 
+  Future<void> _readAll() async {
+    if (_markingAll) return;
+    setState(() => _markingAll = true);
+    try {
+      await _repository.markAllRead();
+      if (mounted) await _load();
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: AppLocalizedText('network_error'.tr())),
+        );
+      }
+    }
+    if (mounted) setState(() => _markingAll = false);
+  }
+
   void _setRead(String id, bool read) => setState(() {
     final items = _items;
     if (items == null) return;
+    _unread = (_unread + (read ? -1 : 1)).clamp(0, 1 << 31);
     _items = [
       for (final item in items) item.id == id ? item.withRead(read) : item,
     ];
@@ -232,6 +259,33 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 ),
               ),
             ),
+            if (_unread > 0)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 25),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: AppLocalizedText(
+                        'notifications_unread_count'.tr(args: ['$_unread']),
+                        key: const ValueKey('notifications-unread-count'),
+                        translate: false,
+                        style: TextStyle(
+                          fontSize: Fonts.sizeRegular,
+                          color: colorRegularSubText,
+                        ),
+                      ),
+                    ),
+                    TextButton(
+                      key: const ValueKey('notifications-read-all'),
+                      onPressed: _markingAll ? null : _readAll,
+                      child: AppLocalizedText(
+                        'notifications_mark_all_read'.tr(),
+                        translate: false,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             Expanded(
               child: RefreshIndicator(
                 onRefresh: _load,

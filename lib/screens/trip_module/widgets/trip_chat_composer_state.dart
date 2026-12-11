@@ -88,23 +88,25 @@ class _TripChatComposerState extends State<TripChatComposer> {
                 ),
               ),
               const SizedBox(width: 8),
-              SizedBox(
-                width: 44,
-                height: 44,
-                child: FilledButton(
-                  onPressed: canSend ? () => _send(chat) : null,
-                  style: FilledButton.styleFrom(
-                    padding: EdgeInsets.zero,
-                    backgroundColor: colorsecondary,
-                    disabledBackgroundColor: themed(0xFFDADCE3),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(5),
+              TextFieldTapRegion(
+                child: SizedBox(
+                  width: 44,
+                  height: 44,
+                  child: FilledButton(
+                    onPressed: canSend ? () => _send(chat) : null,
+                    style: FilledButton.styleFrom(
+                      padding: EdgeInsets.zero,
+                      backgroundColor: colorsecondary,
+                      disabledBackgroundColor: themed(0xFFDADCE3),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(5),
+                      ),
                     ),
-                  ),
-                  child: const Icon(
-                    Icons.send_rounded,
-                    size: 20,
-                    color: Colors.white,
+                    child: const Icon(
+                      Icons.send_rounded,
+                      size: 20,
+                      color: Colors.white,
+                    ),
                   ),
                 ),
               ),

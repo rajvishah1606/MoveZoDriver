@@ -25,6 +25,7 @@ class ActiveSearchJob {
     this.vehicleClass = '',
     this.deadline,
     this.fare,
+    this.earning,
     this.pickupFare,
     this.dropFare,
     this.pickupArea = '',
@@ -74,6 +75,10 @@ class ActiveSearchJob {
 
   /// Estimated fare in rupees, when the feed has one.
   final num? fare;
+
+  /// What the partner earns on it, when the feed says (not the customer's
+  /// total).
+  final num? earning;
 
   /// Booked for later (not "Available Now"). DA-06: still open to a driver
   /// who is on a job.
@@ -200,6 +205,16 @@ class ActiveSearchJob {
             json['fare'] ??
             json['price'] ??
             json['amount'],
+      ),
+      earning: _number(
+        json['estimatedEarning'] ??
+            json['partnerEarning'] ??
+            json['partnerAmount'] ??
+            json['driverEarning'] ??
+            json['estimatedPartnerAmount'] ??
+            (json['fareSnapshot'] is Map
+                ? (json['fareSnapshot'] as Map)['partnerAmount']
+                : null),
       ),
       pickupFare: _number(
         json['pickupAmount'] ?? json['pickupFare'] ?? json['pickupEarning'],

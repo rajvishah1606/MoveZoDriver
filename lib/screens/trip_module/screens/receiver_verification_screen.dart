@@ -108,7 +108,7 @@ class _ReceiverVerificationScreenState
           child: ListView(
             padding: const EdgeInsets.fromLTRB(25, 4, 25, 20),
             children: [
-              const TripPageHeader(
+              TripPageHeader(
                 showBack: false,
                 title: 'Receiver Verification',
                 subtitle: 'Shipment in Progress',
@@ -168,8 +168,24 @@ class _ReceiverVerificationScreenState
                         enabled: !context
                             .watch<TripProvider>()
                             .isDeliveryOtpLocked(widget.tripId),
-                        onChanged: (value) => otp = value,
+                        onChanged: (value) {
+                          otp = value;
+                          if (_validationMessage != null) {
+                            setState(() => _validationMessage = null);
+                          }
+                        },
                       ),
+                      if (_validationMessage != null) ...[
+                        const SizedBox(height: 9),
+                        AppLocalizedText(
+                          _validationMessage!,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: error,
+                            fontSize: Fonts.sizeRegular,
+                          ),
+                        ),
+                      ],
                       const SizedBox(height: 14),
                       if (context.watch<TripProvider>().isDeliveryOtpLocked(
                         widget.tripId,
@@ -241,17 +257,6 @@ class _ReceiverVerificationScreenState
                                 );
                               },
                       ),
-                      if (_validationMessage != null) ...[
-                        const SizedBox(height: 9),
-                        AppLocalizedText(
-                          _validationMessage!,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: error,
-                            fontSize: Fonts.sizeRegular,
-                          ),
-                        ),
-                      ],
                       const SizedBox(height: 12),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.center,

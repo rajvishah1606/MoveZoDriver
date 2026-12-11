@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/constants/color_constant.dart';
 import '../../../core/constants/common_font.dart';
+import '../../../core/constants/common_images.dart';
 import '../../../core/widgets/app_localized_text.dart';
 import '../screens/trip_chat_screen.dart';
 import 'customer_dialer.dart';
@@ -115,7 +116,7 @@ class _CantReachCustomerSheetState extends State<CantReachCustomerSheet> {
             ),
             const SizedBox(height: 16),
             _OptionTile(
-              icon: Icons.call_outlined,
+              icon: CommonImages.Phone,
               title: 'cant_reach_call'.tr(),
               subtitle: 'cant_reach_call_sub'.tr(),
               loading: _calling,
@@ -123,7 +124,7 @@ class _CantReachCustomerSheetState extends State<CantReachCustomerSheet> {
             ),
             const SizedBox(height: 10),
             _OptionTile(
-              icon: Icons.chat_bubble_outline_rounded,
+              icon: CommonImages.Chat_Dots,
               title: 'cant_reach_message'.tr(),
               subtitle: 'cant_reach_message_sub'.tr(),
               onTap: _message,
@@ -144,7 +145,7 @@ class _OptionTile extends StatelessWidget {
     this.loading = false,
   });
 
-  final IconData icon;
+  final String icon;
   final String title;
   final String subtitle;
   final VoidCallback? onTap;
@@ -162,7 +163,7 @@ class _OptionTile extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Icon(icon, color: colorsecondary, size: 22),
+          Image.asset(icon, color: colorsecondary, width: 22, height: 22),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -193,7 +194,12 @@ class _OptionTile extends StatelessWidget {
               child: CircularProgressIndicator(strokeWidth: 2),
             )
           else
-            Icon(Icons.chevron_right_rounded, color: colorRegularSubText),
+            Image.asset(
+              CommonImages.Arrow_right,
+              color: colorRegularSubText,
+              width: 20,
+              height: 20,
+            ),
         ],
       ),
     ),

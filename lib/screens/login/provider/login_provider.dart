@@ -1,4 +1,3 @@
-import 'package:movezodriver/core/widgets/app_localized_text.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import '../../../core/constants/api_endpoints.dart';
@@ -18,6 +17,16 @@ class LoginProvider extends ChangeNotifier {
   bool _isLoading = false;
   bool get isLoading => _isLoading;
 
+  /// Shown below the phone field.
+  String? _error;
+  String? get error => _error;
+
+  void clearError() {
+    if (_error == null) return;
+    _error = null;
+    notifyListeners();
+  }
+
   String _getLanguageParam(BuildContext context) {
     final languageCode = context.locale.languageCode;
     switch (languageCode) {
@@ -36,11 +45,13 @@ class LoginProvider extends ChangeNotifier {
     final input = loginInput.text.trim();
 
     if (!PhoneNumberUtils.isValidIndianMobile(input)) {
-      _showSnackBar(context, 'invalid_phone'.tr());
+      _error = 'invalid_phone'.tr();
+      notifyListeners();
       return;
     }
 
     _isLoading = true;
+    _error = null;
     notifyListeners();
 
     try {
@@ -84,23 +95,16 @@ class LoginProvider extends ChangeNotifier {
       //   arguments: {'phone': "+91$input"},
       // );
     } catch (e) {
-      if (context.mounted) {
-        _showSnackBar(context, e.toString().replaceAll("Exception: ", ""));
-      }
+      _error = e.toString().replaceAll("Exception: ", "");
     } finally {
       _isLoading = false;
       notifyListeners();
     }
   }
 
-  void _showSnackBar(BuildContext context, String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: AppLocalizedText(message), backgroundColor: Colors.red),
-    );
-  }
-
   void clearInputs() {
     loginInput.clear();
+    _error = null;
     notifyListeners();
   }
 

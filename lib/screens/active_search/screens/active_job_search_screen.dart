@@ -9,6 +9,7 @@ import '../../../core/constants/color_constant.dart';
 import '../../../core/constants/common_app_bar.dart';
 import '../../../core/constants/common_font.dart';
 import '../../../core/widgets/app_localized_text.dart';
+import '../../../core/widgets/movezo_confirm_sheet.dart';
 import '../../driver/driver_availability.dart';
 import '../../driver/provider/driver_home_provider.dart';
 import '../../orders/models/driver_bid.dart';
@@ -193,6 +194,57 @@ class _ActiveJobSearchViewState extends State<_ActiveJobSearchView>
   /// An accepted job's trip is loading before its screen opens.
   bool _openingTrip = false;
 
+  /// The accept sheet for a scheduled job: slot, route, earning and whether
+  /// it overlaps a job already accepted.
+  Future<bool> _confirmScheduled(ActiveSearchJob job, TripProvider? trips) {
+    final slot = job.scheduledAt;
+    final end = TripOfferData(job.raw).scheduledWindowEnd;
+    final clash = slot == null
+        ? null
+        : _clashWith(trips?.upcomingOrders ?? const [], slot, end);
+    final lines = [
+      if (slot != null) _JobCard._slotText(job, slot),
+      [job.pickupArea, job.dropArea].where((p) => p.isNotEmpty).join(' → '),
+      if (job.earning != null)
+        '${'next_job_you_earn'.tr()} ${_FareLine._rupees(job.earning!)}',
+      clash == null
+          ? 'sched_accept_no_clash'.tr()
+          : 'sched_accept_clash'.tr(args: [clash]),
+    ].where((line) => line.isNotEmpty).join('\n');
+    return showMovezoConfirmSheet(
+      context,
+      title: 'sched_accept_title',
+      message: lines,
+      confirmLabel: 'sched_accept_confirm',
+      cancelLabel: 'sched_accept_back',
+    );
+  }
+
+  /// The accepted job whose slot overlaps [start]–[end] (a job with no
+  /// window counts as two hours), "10:00 AM", or null.
+  static String? _clashWith(
+    List<Map<String, dynamic>> accepted,
+    DateTime start,
+    DateTime? end,
+  ) {
+    final stop = end != null && end.isAfter(start)
+        ? end
+        : start.add(const Duration(hours: 2));
+    for (final data in accepted) {
+      final offer = TripOfferData(data);
+      final other = offer.scheduledAt;
+      if (other == null) continue;
+      final otherEnd = offer.scheduledWindowEnd;
+      final otherStop = otherEnd != null && otherEnd.isAfter(other)
+          ? otherEnd
+          : other.add(const Duration(hours: 2));
+      if (start.isBefore(otherStop) && other.isBefore(stop)) {
+        return TripOfferData.clockLabel(other);
+      }
+    }
+    return null;
+  }
+
   Future<void> _accept(ActiveSearchJob job) async {
     final garage = context.read<VehicleProvider?>();
     if (garage != null && garage.awaitingVehicleVerification) {
@@ -204,23 +256,37 @@ class _ActiveJobSearchViewState extends State<_ActiveJobSearchView>
         return;
       }
     }
-    final vehicles = _vehiclesFor(job);
-    if (vehicles.isEmpty) {
-      _message('active_search_no_vehicle'.tr());
-      return;
+    // A delivery is taken with the vehicle the driver is online with;
+    // shifting jobs are matched separately.
+    final home = context.read<DriverHomeProvider?>();
+    var vehicleId = '';
+    if (!job.isShifting && home != null) {
+      if (!home.isOnline) {
+        _message('go_online_to_receive_jobs'.tr());
+        return;
+      }
+      vehicleId = home.onlineVehicleId ?? '';
     }
-    // One usable vehicle: it is the one; else the driver picks.
-    final vehicle = vehicles.length == 1
-        ? vehicles.single
-        : await showModalBottomSheet<Map<String, dynamic>>(
-            context: context,
-            backgroundColor: colorSurface,
-            shape: const RoundedRectangleBorder(
-              borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
-            ),
-            builder: (_) => _VehiclePicker(vehicles: vehicles),
-          );
-    if (vehicle == null || !mounted) return;
+    if (vehicleId.isEmpty) {
+      final vehicles = _vehiclesFor(job);
+      if (vehicles.isEmpty) {
+        _message('active_search_no_vehicle'.tr());
+        return;
+      }
+      // One usable vehicle: it is the one; else the driver picks.
+      final vehicle = vehicles.length == 1
+          ? vehicles.single
+          : await showModalBottomSheet<Map<String, dynamic>>(
+              context: context,
+              backgroundColor: colorSurface,
+              shape: const RoundedRectangleBorder(
+                borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
+              ),
+              builder: (_) => _VehiclePicker(vehicles: vehicles),
+            );
+      if (vehicle == null || !mounted) return;
+      vehicleId = vehicle['id']?.toString() ?? '';
+    }
     // Read before accepting: an Available Now job's time may pass meanwhile.
     final availableNow = !job.isFutureJob;
     final search = context.read<ActiveSearchProvider>();
@@ -233,9 +299,17 @@ class _ActiveJobSearchViewState extends State<_ActiveJobSearchView>
       _message(ScheduledJobLimit.message());
       return;
     }
-    final error = await search.accept(job, vehicle['id']?.toString() ?? '');
+    // A scheduled job: confirm the slot, the earning and any clash first.
+    if (job.isFutureJob && !job.isShifting) {
+      final confirmed = await _confirmScheduled(job, trips);
+      if (!confirmed || !mounted) return;
+    }
+    final error = await search.accept(job, vehicleId);
     if (!mounted) return;
     if (error != null) {
+      unawaited(home?.refreshOnlineLocation() ?? Future.value(false));
+      // Refused: the accepted jobs are read again too.
+      if (trips != null) unawaited(trips.loadOrders());
       _message(error.tr());
       return;
     }
@@ -386,8 +460,9 @@ class _ActiveJobSearchViewState extends State<_ActiveJobSearchView>
               // DA-06: instant jobs wait until the current job is done.
               blocked:
                   _openingTrip || search.isBusy || (onJob && !job.isFutureJob),
-              // Available Now shows no offer time.
-              showOfferTime: !instant,
+              // No offer countdown on either tab; only an ended offer is
+              // marked.
+              showOfferTime: false,
               onAccept: () => _accept(job),
             ),
             const SizedBox(height: 12),
@@ -472,6 +547,14 @@ class _JobCard extends StatelessWidget {
     if (vehicleTypeKey(code) != null) return vehicleTypeLabel(code);
     final name = vehicles?.vehicleClassName(code) ?? code;
     return vehicleTypeLabel(name);
+  }
+
+  static String _slotText(ActiveSearchJob job, DateTime at) {
+    final end = TripOfferData(job.raw).scheduledWindowEnd;
+    final day = DateFormat('d MMM').format(at);
+    return end == null || !end.isAfter(at)
+        ? DateFormat('d MMM, h:mm a').format(at)
+        : '$day, ${TripOfferData.clockLabel(at)} – ${TripOfferData.clockLabel(end)}';
   }
 
   /// "Offer ends in 4:32", or the date when further than an hour away. Null
@@ -609,7 +692,12 @@ class _JobCard extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(14, 6, 14, 0),
           ),
           // DA-01: Pickup ₹X + Drop ₹Y = Total ₹Z.
-          if (job.fare != null)
+          if (job.earning != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 10, 14, 0),
+              child: _EarningLine(job: job),
+            )
+          else if (job.fare != null)
             Padding(
               padding: const EdgeInsets.fromLTRB(14, 10, 14, 0),
               child: _FareLine(job: job),
@@ -633,7 +721,8 @@ class _JobCard extends StatelessWidget {
                 if (job.scheduledAt case final at?)
                   _Badge(
                     icon: Icons.calendar_month_rounded,
-                    text: DateFormat('d MMM, h:mm a').format(at),
+                    // "9 Dec, 6:00 PM – 8:00 PM" when the booking has a slot.
+                    text: _slotText(job, at),
                     color: themed(0xFF7C3AED),
                   ),
                 if (vehicleName.isNotEmpty)
@@ -1104,4 +1193,43 @@ class _FareLine extends StatelessWidget {
       ),
     );
   }
+}
+
+/// "You will earn ₹X": the partner's share, not the customer's total.
+class _EarningLine extends StatelessWidget {
+  const _EarningLine({required this.job});
+  final ActiveSearchJob job;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    key: ValueKey('job-earning-${job.key}'),
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+    decoration: BoxDecoration(
+      color: themed(0xFFF3FAF5),
+      borderRadius: BorderRadius.circular(10),
+    ),
+    child: Row(
+      children: [
+        Expanded(
+          child: AppLocalizedText(
+            'next_job_you_earn'.tr(),
+            style: TextStyle(
+              fontSize: Fonts.sizeRegular + 1,
+              fontWeight: FontWeight.w600,
+              color: colorregulartext,
+            ),
+          ),
+        ),
+        AppLocalizedText(
+          _FareLine._rupees(job.earning!),
+          translate: false,
+          style: TextStyle(
+            fontSize: 22,
+            fontWeight: FontWeight.w800,
+            color: colorStatusGreen,
+          ),
+        ),
+      ],
+    ),
+  );
 }

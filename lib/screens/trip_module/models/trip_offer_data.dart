@@ -20,6 +20,11 @@ class TripStop {
     required this.address,
     this.status = '',
     this.point,
+    this.action = '',
+    this.receiverName = '',
+    this.receiverPhone = '',
+    this.floor = '',
+    this.instructions = '',
   });
 
   /// The server's stop id; empty when it sent none (nothing to update).
@@ -31,11 +36,29 @@ class TripStop {
   final String status;
   final TripGeoPoint? point;
 
+  /// `load`/`pickup`, `unload`/`drop`, or `load_unload`.
+  final String action;
+
+  /// This stop's own contact and handover details; empty when not sent.
+  final String receiverName;
+  final String receiverPhone;
+  final String floor;
+  final String instructions;
+
   bool get isDone => status == 'completed' || status == 'skipped';
   bool get isArrived => status == 'arrived' || status == 'servicing';
 
-  TripStop withStatus(String status) =>
-      TripStop(id: id, address: address, status: status, point: point);
+  TripStop withStatus(String status) => TripStop(
+    id: id,
+    address: address,
+    status: status,
+    point: point,
+    action: action,
+    receiverName: receiverName,
+    receiverPhone: receiverPhone,
+    floor: floor,
+    instructions: instructions,
+  );
 }
 
 class TripOfferData {
@@ -159,16 +182,64 @@ class TripOfferData {
           'drop',
           'dropoff',
         }.contains(text(stop['type'] ?? stop['stopType']).toLowerCase()))
-          if (text(stop['address'] ?? stop['formattedAddress'] ?? stop['name'])
+          if (text(
+                stop['address'] ??
+                    stop['formattedAddress'] ??
+                    stop['name'] ??
+                    _map(stop['location'])['address'],
+              )
               case final address
               when address.isNotEmpty && !ends.contains(address))
             TripStop(
-              id: text(stop['stopId'] ?? stop['id']),
+              id: text(
+                stop['stopId'] ??
+                    stop['id'] ??
+                    stop['tripStopId'] ??
+                    stop['stop_id'] ??
+                    stop['_id'] ??
+                    stop['uuid'],
+              ),
               address: address,
               status: text(stop['status'] ?? stop['stopStatus']).toLowerCase(),
               point: _geoPoint(stop),
+              action: text(stop['action']).toLowerCase(),
+              receiverName: _stopField(
+                stop,
+                const ['receiverName', 'recipientName', 'contactName'],
+                const ['fullName', 'name'],
+              ),
+              receiverPhone: _stopField(
+                stop,
+                const ['receiverPhone', 'recipientPhone', 'contactPhone'],
+                const ['phone', 'phoneNumber', 'mobileNumber'],
+              ),
+              floor: _stopField(stop, const ['floor', 'floorNumber']),
+              instructions: _stopField(stop, const ['instructions', 'notes']),
             ),
     ];
+  }
+
+  /// The first of [keys] on the stop or its `location`, else the first of
+  /// [contactKeys] on its receiver. Never the booking's own receiver.
+  static String _stopField(
+    Map<String, dynamic> stop,
+    List<String> keys, [
+    List<String> contactKeys = const [],
+  ]) {
+    Map<dynamic, dynamic> map(dynamic value) => value is Map ? value : const {};
+    final contact = map(
+      stop['receiver'] ?? stop['recipient'] ?? stop['contact'],
+    );
+    for (final value in [
+      for (final key in keys) stop[key],
+      for (final key in contactKeys) contact[key],
+      for (final key in keys) contact[key],
+      for (final key in keys) map(stop['location'])[key],
+    ]) {
+      final text = value?.toString().trim() ?? '';
+      if (text.isNotEmpty) return text;
+    }
+    return '';
   }
 
   List<String> get stopAddresses => [
@@ -460,6 +531,35 @@ class TripOfferData {
   DateTime? get startedAt => timestamp('startedAt');
   DateTime? get completedAt => timestamp('completedAt');
 
+  /// The server's trip duration: from `startedAt` to the trip's end (elapsed
+  /// until now while active). Null before the trip started. A scheduled
+  /// pickup time is not part of it.
+  int? get serverDurationMinutes {
+    final value = num.tryParse('${raw['durationMinutes'] ?? ''}');
+    return value == null || value < 0 ? null : value.round();
+  }
+
+  /// The server's estimated arrival, from the remaining `etaMinutes`.
+  DateTime? get estimatedArrivalAt => timestamp('estimatedArrivalAt');
+
+  /// The driver has reached the pickup (at pickup or later): cancelling now
+  /// suspends the account, before that it does not.
+  bool get reachedPickup {
+    if (pickupArrivedAt != null) return true;
+    final status = '${raw['tripStatus'] ?? raw['status'] ?? ''}'
+        .toLowerCase()
+        .replaceAll(RegExp(r'[\s-]+'), '_');
+    return const {
+      'at_pickup',
+      'arrived_pickup',
+      'pickup_arrived',
+      'picked_up',
+      'in_transit',
+      'at_drop',
+      'at_destination',
+    }.contains(status);
+  }
+
   /// When the driver arrived at the pickup, if the server sent it.
   DateTime? get pickupArrivedAt => DateTime.tryParse(
     (raw['arrivedAtPickup'] ??
@@ -634,13 +734,27 @@ class TripOfferData {
 
   /// The end of the pickup slot, when the booking has a window.
   DateTime? get scheduledWindowEnd {
-    final slot = _map(raw['timeSlot'] ?? raw['pickupSlot'] ?? pickup['slot']);
+    final slot = _map(
+      raw['timeSlot'] ??
+          raw['pickupSlot'] ??
+          raw['pickupWindow'] ??
+          raw['slot'] ??
+          pickup['slot'] ??
+          schedule['slot'],
+    );
     final value =
         raw['pickupWindowEnd'] ??
         raw['scheduledEndAt'] ??
         raw['slotEnd'] ??
+        raw['slotEndAt'] ??
         pickup['windowEnd'] ??
+        schedule['pickupWindowEnd'] ??
+        schedule['windowEnd'] ??
+        schedule['slotEnd'] ??
+        schedule['endAt'] ??
         slot['end'] ??
+        slot['endAt'] ??
+        slot['endTime'] ??
         slot['to'];
     return value == null
         ? null
@@ -944,17 +1058,32 @@ class TripOfferData {
 
   /// DA-21: what the driver earns on this trip (formatted, no ₹): the
   /// receivable from the fare breakdown or payout, else the fare.
-  String get driverEarning {
+  String get driverEarning => earningOrNull ?? fare;
+
+  /// What the partner earns, when the server says (never the customer's
+  /// total); null otherwise. Scheduled jobs carry it as the partner share of
+  /// the fare snapshot.
+  String? get earningOrNull {
     final fareData = _map(raw['fare']);
     final breakdown = _map(raw['fareBreakdown'] ?? fareData['breakdown']);
     final payout = _map(raw['payout'] ?? raw['driverPayout']);
+    final snapshot = _map(
+      raw['fareSnapshot'] ?? fareData['snapshot'] ?? fareData['fareSnapshot'],
+    );
     final value =
         breakdown['driverReceivableAmount'] ??
         raw['driverEarning'] ??
         raw['driverReceivableAmount'] ??
+        raw['partnerEarning'] ??
+        raw['partnerAmount'] ??
+        raw['estimatedEarning'] ??
+        raw['estimatedPartnerAmount'] ??
+        fareData['partnerAmount'] ??
+        snapshot['partnerAmount'] ??
+        snapshot['driverEarning'] ??
         payout['amount'];
     final amount = num.tryParse('${value ?? ''}');
-    if (amount == null) return fare;
+    if (amount == null) return null;
     final minor =
         fareData['unit'] == 'minor' ||
         raw['amountUnit'] == 'minor' ||
@@ -1091,6 +1220,24 @@ class TripOfferData {
     return sent ?? (isScheduled ? scheduledResponseSeconds : 22);
   }
 
+  /// The vehicle to accept with: always the one the driver is online with,
+  /// never one picked from the request. [vehicleId] only while none is known.
+  String vehicleIdFor(String? onlineVehicleId) =>
+      onlineVehicleId == null || onlineVehicleId.isEmpty
+      ? vehicleId
+      : onlineVehicleId;
+
+  /// The request lists vehicles that can take it, and [id] isn't one.
+  bool excludesVehicle(String? id) {
+    final eligible = raw['eligibleVehicles'];
+    return id != null &&
+        eligible is List &&
+        eligible.isNotEmpty &&
+        !eligible.any(
+          (vehicle) => vehicle is Map && vehicle['id']?.toString() == id,
+        );
+  }
+
   String get vehicleId {
     final recommended = raw['recommendedVehicleId']?.toString() ?? '';
     if (recommended.isNotEmpty) return recommended;
@@ -1122,6 +1269,13 @@ class TripOfferData {
             : breakdownTotal,
       );
     }
+    // The driver trip's own total (already after any coupon).
+    final fareTotal = num.tryParse('${fareData['totalAmount']}');
+    if (fareTotal != null) {
+      return _formatAmount(
+        fareData['unit'] == 'minor' ? fareTotal / 100 : fareTotal,
+      );
+    }
     final details = _fareDetails;
     final detailsTotal = num.tryParse('${details['totalFare']}');
     if (detailsTotal != null) {
@@ -1136,6 +1290,7 @@ class TripOfferData {
     final explicitAmount =
         raw['amount'] ??
         raw['totalAmount'] ??
+        raw['totalFare'] ??
         raw['estimatedAmount'] ??
         raw['driverAmount'] ??
         payout['amount'] ??
@@ -1148,7 +1303,8 @@ class TripOfferData {
         (raw['amountUnit'] ??
                 payout['unit'] ??
                 payment['unit'] ??
-                pricing['unit'])
+                pricing['unit'] ??
+                fare['unit'])
             ?.toString()
             .toLowerCase();
     final display = unit == 'minor' ? amount / 100 : amount;
@@ -1175,6 +1331,14 @@ class TripOfferData {
     'goodsHandlingCharge': 'Goods Handling',
     'fragileHandlingCharge': 'Fragile Handling',
     'loaderCharge': 'Loader Charge',
+    'extraStopCharge': 'Extra Stops',
+    'extraStopsCharge': 'Extra Stops',
+    'additionalStopCharge': 'Extra Stops',
+    'multiStopCharge': 'Extra Stops',
+    'stopCharge': 'Extra Stops',
+    'stopsCharge': 'Extra Stops',
+    'extra_stop_charge': 'Extra Stops',
+    'extra_stops': 'Extra Stops',
     'protectionCharge': 'Protection Charge',
     'insuranceCharge': 'Protection Charge',
     'commission': 'Platform',
@@ -1209,6 +1373,104 @@ class TripOfferData {
   /// breakdown or fare snapshot. Empty when the server sent none; nothing is
   /// calculated on the device.
   List<({String label, num amount})> get fareLines {
+    final lines = _withStopCharge(_fareLinesWithoutCoupon);
+    final discount = couponDiscount;
+    if (lines.isEmpty || discount <= 0) return lines;
+    // The server's own coupon row is kept; else one is added.
+    if (lines.any((line) => line.label.toLowerCase().contains('coupon'))) {
+      return lines;
+    }
+    final code = couponCode;
+    return [
+      ...lines,
+      (label: code.isEmpty ? 'Coupon' : 'Coupon $code', amount: -discount),
+    ];
+  }
+
+  /// Adds the extra-stop charge as its own row when the server sent it
+  /// outside the listed rows (and none of them is a stop row), just before
+  /// the platform and tax rows. Nothing is calculated on the device.
+  List<({String label, num amount})> _withStopCharge(
+    List<({String label, num amount})> lines,
+  ) {
+    if (lines.isEmpty ||
+        lines.any((line) => line.label.toLowerCase().contains('stop'))) {
+      return lines;
+    }
+    final fareData = _map(raw['fare']);
+    final minor = fareData['unit'] == 'minor' || raw['amountUnit'] == 'minor';
+    num? charge;
+    for (final source in [
+      _map(raw['fareBreakdown']),
+      _map(fareData['breakdown']),
+      _fareDetails,
+      fareData,
+      _map(raw['pricing']),
+      _map(raw['fareSnapshot'] ?? fareData['snapshot']),
+    ]) {
+      for (final key in const [
+        'extraStopCharge',
+        'extraStopsCharge',
+        'additionalStopCharge',
+        'multiStopCharge',
+        'stopCharge',
+        'stopsCharge',
+        'extraStopChargePaise',
+        'stopChargePaise',
+      ]) {
+        final value = num.tryParse('${source[key] ?? ''}');
+        if (value == null || value <= 0) continue;
+        charge = key.endsWith('Paise')
+            ? value / 100
+            : (minor ? value / 100 : value);
+        break;
+      }
+      if (charge != null) break;
+    }
+    if (charge == null) return lines;
+    final at = lines.indexWhere((line) {
+      final label = line.label.toLowerCase();
+      return label.contains('platform') ||
+          label.contains('gst') ||
+          label.contains('fee');
+    });
+    return [...lines]..insert(at < 0 ? lines.length : at, (
+      label: 'Extra Stops',
+      amount: charge,
+    ));
+  }
+
+  /// The coupon the trip was booked with (`fare.promoCode`).
+  Map<String, dynamic> get _promo {
+    final fareData = _map(raw['fare']);
+    final promo = _map(fareData['promoCode'] ?? raw['promoCode']);
+    return promo['applied'] == false ? const {} : promo;
+  }
+
+  String get couponCode => _text(_promo['code'], '');
+
+  /// Coupon savings in rupees; 0 when no coupon applies. The total is
+  /// already after it: it is shown as its own row, never taken off again.
+  num get couponDiscount {
+    final fareData = _map(raw['fare']);
+    final value = num.tryParse(
+      '${_promo['discountAmount'] ?? fareData['discountAmount'] ?? raw['discountAmount'] ?? ''}',
+    );
+    if (value == null || value <= 0) return 0;
+    return fareData['unit'] == 'minor' ? value / 100 : value;
+  }
+
+  /// The total before the coupon (`fare.totalAmountBeforePromo`), when a
+  /// coupon applies.
+  String? get fareBeforePromo {
+    if (couponDiscount <= 0) return null;
+    final fareData = _map(raw['fare']);
+    final value = num.tryParse('${fareData['totalAmountBeforePromo'] ?? ''}');
+    if (value == null) return null;
+    return _formatAmount(fareData['unit'] == 'minor' ? value / 100 : value);
+  }
+
+  List<({String label, num amount})> get _fareLinesWithoutCoupon {
     final fareData = _map(raw['fare']);
     final pricing = _map(raw['pricing']);
     final details = _fareDetails;

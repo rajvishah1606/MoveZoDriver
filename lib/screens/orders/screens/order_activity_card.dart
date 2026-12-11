@@ -117,6 +117,7 @@ class OrderActivityCard extends StatelessWidget {
                       OrderRouteAddresses(
                         pickup: offer.pickupAddress,
                         drop: offer.dropAddress,
+                        stops: offer.stopAddresses,
                         fontWeight: FontWeight.w700,
                         maxLines: addressLines,
                       ),

@@ -61,7 +61,6 @@ part 'request_metric.dart';
 part 'trip_media_gallery.dart';
 part 'trip_map_panel.dart';
 part 'trip_map_panel_state.dart';
-part 'trip_map_style.dart';
 part 'map_unavailable.dart';
 part 'map_badge.dart';
 part 'trip_customer_card.dart';

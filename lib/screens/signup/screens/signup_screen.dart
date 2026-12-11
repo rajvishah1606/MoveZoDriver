@@ -1,3 +1,4 @@
+import '../../../core/widgets/field_error_text.dart';
 import 'package:movezodriver/core/widgets/app_localized_text.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
@@ -35,6 +36,10 @@ class _SignupScreenState extends State<SignupScreen> {
   bool _showErrors = false;
   bool _acceptedTerms = false;
 
+  /// What the server said, shown below the field it is about.
+  String? _serverError;
+  TextEditingController? _serverErrorField;
+
   @override
   void dispose() {
     for (final controller in [
@@ -71,17 +76,14 @@ class _SignupScreenState extends State<SignupScreen> {
                   child: Column(
                     children: [
                       Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Expanded(
                             child: _field(
                               _firstName,
                               'first_name',
                               maxLength: 30,
-                              invalid:
-                                  _firstName.text.trim().isNotEmpty &&
-                                  !InputValidators.isValidPersonName(
-                                    _firstName.text,
-                                  ),
+                              error: _firstNameError,
                             ),
                           ),
                           const SizedBox(width: 14),
@@ -90,8 +92,7 @@ class _SignupScreenState extends State<SignupScreen> {
                               _lastName,
                               'last_name',
                               maxLength: 30,
-                              required: false,
-                              invalid: _lastNameInvalid,
+                              error: _lastNameError,
                             ),
                           ),
                         ],
@@ -104,16 +105,11 @@ class _SignupScreenState extends State<SignupScreen> {
                         _email,
                         'email_optional',
                         keyboardType: TextInputType.emailAddress,
-                        required: false,
-                        invalid: _emailInvalid,
+                        error: _emailError,
                         maxLength: InputValidators.maxEmailLength,
                       ),
                       const SizedBox(height: 15),
-                      _field(
-                        _referral,
-                        'referral_code_question',
-                        required: false,
-                      ),
+                      _field(_referral, 'referral_code_question'),
                       const SizedBox(height: 15),
                       Row(
                         children: [
@@ -150,6 +146,10 @@ class _SignupScreenState extends State<SignupScreen> {
                         hasError: _showErrors,
                         onChanged: (v) => setState(() => _acceptedTerms = v),
                       ),
+                      if (_showErrors && !_acceptedTerms)
+                        FieldErrorText('consent_required'.tr()),
+                      if (_serverErrorFor(null) case final message?)
+                        FieldErrorText(message),
                       const SizedBox(height: 15),
                       MovezoPrimaryButton(
                         label: signupProvider.isLoading
@@ -194,33 +194,17 @@ class _SignupScreenState extends State<SignupScreen> {
   Future<void> _submitRegistration() async {
     setState(() {
       _showErrors = true;
+      _serverError = null;
     });
-    if (!PhoneNumberUtils.isValidIndianMobile(_phone.text)) {
-      _showErrorSnackBar('invalid_phone'.tr());
+    // Field errors show below their fields.
+    if (_phoneError != null ||
+        _firstNameError != null ||
+        _lastNameError != null ||
+        _emailError != null) {
       return;
     }
-    if (!_acceptedTerms) {
-      _showErrorSnackBar('consent_required'.tr());
-      return;
-    }
-    if (_firstName.text.trim().isEmpty) {
-      _showErrorSnackBar('complete_required_fields'.tr());
-      return;
-    }
-    if (!InputValidators.isValidPersonName(_firstName.text)) {
-      _showErrorSnackBar('invalid_first_name'.tr());
-      return;
-    }
-    if (_lastNameInvalid) {
-      _showErrorSnackBar('invalid_last_name'.tr());
-      return;
-    }
-    // Email is optional: nothing typed is fine, but an email that is typed
-    // must be valid.
-    if (_emailInvalid) {
-      _showErrorSnackBar('invalid_email'.tr());
-      return;
-    }
+    // Its error shows below the checkbox.
+    if (!_acceptedTerms) return;
 
     final phone = '+91${_phone.text.trim()}';
     final provider = context.read<SignupProvider>();
@@ -248,57 +232,79 @@ class _SignupScreenState extends State<SignupScreen> {
         arguments: {'phone': phone, 'origin': OtpOrigin.registration},
       );
     } else {
-      _showErrorSnackBar(provider.errorMessage ?? 'network_error'.tr());
+      _showServerError(provider.errorMessage ?? 'network_error'.tr());
     }
   }
 
-  void _showErrorSnackBar(String message) {
-    final messenger = ScaffoldMessenger.of(context);
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: AppLocalizedText(message),
-          behavior: SnackBarBehavior.floating,
-          backgroundColor: Colors.redAccent,
-        ),
-      );
+  /// A message that names no field shows above the Sign Up button.
+  void _showServerError(String message) {
+    final text = message.toLowerCase();
+    setState(() {
+      _serverError = message;
+      _serverErrorField = text.contains('email')
+          ? _email
+          : text.contains('referral')
+          ? _referral
+          : text.contains('phone') ||
+                text.contains('mobile') ||
+                text.contains('number')
+          ? _phone
+          : null;
+    });
   }
 
-  /// The last name is optional; a typed one must be a name.
-  bool get _lastNameInvalid =>
-      _lastName.text.trim().isNotEmpty &&
-      !InputValidators.isValidPersonName(_lastName.text, min: 1);
+  String? _serverErrorFor(TextEditingController? field) =>
+      _serverErrorField == field ? _serverError : null;
 
-  /// An email was typed and it is not valid (an empty email is fine).
-  bool get _emailInvalid =>
-      InputValidators.optionalEmail(_email.text, 'invalid') != null;
+  void _onFieldChanged(String _) {
+    if (_showErrors) setState(() => _serverError = null);
+  }
+
+  String? get _phoneError => PhoneNumberUtils.isValidIndianMobile(_phone.text)
+      ? null
+      : 'invalid_phone';
+
+  String? get _firstNameError => _firstName.text.trim().isEmpty
+      ? 'field_required'
+      : InputValidators.isValidPersonName(_firstName.text)
+      ? null
+      : 'invalid_first_name';
+
+  /// The last name is optional; a typed one must be a name.
+  String? get _lastNameError =>
+      _lastName.text.trim().isNotEmpty &&
+          !InputValidators.isValidPersonName(_lastName.text, min: 1)
+      ? 'invalid_last_name'
+      : null;
+
+  /// Email is optional; a typed one must be valid.
+  String? get _emailError =>
+      InputValidators.optionalEmail(_email.text, 'invalid_email');
 
   Widget _mobileField() => MovezoMobileNumberField(
     controller: _phone,
-    hasError: _showErrors && !PhoneNumberUtils.isValidIndianMobile(_phone.text),
-    onChanged: (_) {
-      if (_showErrors) setState(() {});
-    },
+    errorText: _showErrors
+        ? _phoneError?.tr() ?? _serverErrorFor(_phone)
+        : null,
+    onChanged: _onFieldChanged,
   );
 
   Widget _field(
     TextEditingController controller,
     String label, {
     TextInputType? keyboardType,
-    bool required = true,
-    bool invalid = false,
+    String? error,
     int? maxLength,
   }) {
-    final hasError =
-        _showErrors &&
-        ((required && controller.text.trim().isEmpty) || invalid);
+    final message = _showErrors
+        ? error?.tr() ?? _serverErrorFor(controller)
+        : null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Container(
           height: 50,
-          decoration: _fieldDecoration(hasError: hasError),
+          decoration: _fieldDecoration(hasError: message != null),
           child: TextFormField(
             controller: controller,
             keyboardType: keyboardType,
@@ -313,12 +319,11 @@ class _SignupScreenState extends State<SignupScreen> {
               fontSize: Fonts.sizeRegular,
               fontWeight: FontWeight.w400,
             ),
-            onChanged: (_) {
-              if (_showErrors) setState(() {});
-            },
+            onChanged: _onFieldChanged,
             decoration: _decoration(label),
           ),
         ),
+        if (message != null) FieldErrorText(message),
       ],
     );
   }

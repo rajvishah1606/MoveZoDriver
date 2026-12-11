@@ -9,6 +9,7 @@ import '../../../core/constants/common_font.dart';
 import '../../../core/constants/common_images.dart';
 import '../../../core/services/head_out.dart';
 import '../../../core/services/scheduled_job_reminders.dart';
+import '../../../core/utils/vehicle_type_label.dart';
 import '../../../core/widgets/app_localized_text.dart';
 import '../../orders/models/driver_order.dart';
 import '../../trip_module/models/scheduled_start.dart';
@@ -17,6 +18,7 @@ import '../../trip_module/provider/trip_provider.dart';
 import '../../trip_module/screens/pickup_direction_screen.dart';
 import '../../trip_module/screens/scheduled_trip_ready_screen.dart';
 import '../../trip_module/widgets/head_out_line.dart';
+import '../../vehicle/vehicle_image.dart';
 
 /// DA-20: the next accepted scheduled job on Home. It counts down to the
 /// pickup; from 30 minutes before it, or from the head-out time if earlier,
@@ -53,14 +55,13 @@ class NextScheduledJobCard extends StatefulWidget {
     return '${left.inDays}d ${left.inHours % 24}h';
   }
 
-  /// "10:00–11:00 AM": the period is written once when both share it.
+  /// "10AM to 12PM" ("10:30AM" off the hour); just the start without an end.
   static String slotRange(DateTime start, DateTime? end) {
-    final from = TripOfferData.clockLabel(start);
-    if (end == null || !end.isAfter(start)) return from;
-    final to = TripOfferData.clockLabel(end);
-    final samePeriod =
-        from.substring(from.length - 2) == to.substring(to.length - 2);
-    return '${samePeriod ? from.substring(0, from.length - 3) : from}–$to';
+    String time(DateTime at) => TripOfferData.clockLabel(
+      at,
+    ).replaceFirst(':00', '').replaceFirst(' ', '');
+    if (end == null || !end.isAfter(start)) return time(start);
+    return 'next_job_slot_range'.tr(args: [time(start), time(end)]);
   }
 
   @override
@@ -190,7 +191,10 @@ class _NextScheduledJobCardState extends State<NextScheduledJobCard> {
 /// The background art (assets/images/home_schedule.png) is the whole card at
 /// 2x, with its shadow around it: this places the card part over the widget.
 class _CardArt extends StatelessWidget {
-  const _CardArt();
+  const _CardArt({required this.twoWheeler});
+
+  /// A two-wheeler job shows the bike art in place of the truck.
+  final bool twoWheeler;
 
   /// The image, and the card within it, in its own pixels.
   static const _image = Size(768, 582);
@@ -208,7 +212,12 @@ class _CardArt extends StatelessWidget {
             top: -_card.top * y,
             width: _image.width * x,
             height: _image.height * y,
-            child: Image.asset(CommonImages.homeSchedule, fit: BoxFit.fill),
+            child: Image.asset(
+              twoWheeler
+                  ? CommonImages.homeScheduleBike
+                  : CommonImages.homeSchedule,
+              fit: BoxFit.fill,
+            ),
           ),
         ],
       );
@@ -242,8 +251,6 @@ class _Card extends StatelessWidget {
 
   /// The corner of the card drawn in the art.
   static const _radius = 14.0;
-
-  static String _short(String address) => address.split(',').first.trim();
 
   String _day() {
     final today = DateUtils.dateOnly(DateTime.now());
@@ -318,15 +325,17 @@ class _Card extends StatelessWidget {
   );
 
   Widget _place(String address, Color dot) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Icon(Icons.circle, size: 6, color: dot),
+      Padding(
+        padding: const EdgeInsets.only(top: 5),
+        child: Icon(Icons.circle, size: 6, color: dot),
+      ),
       const SizedBox(width: 10),
       Expanded(
         child: AppLocalizedText(
-          _short(address),
+          address.trim(),
           translate: false,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
           style: _bold(11.5, _ink),
         ),
       ),
@@ -367,7 +376,10 @@ class _Card extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.local_shipping_outlined, size: 14, color: _blue),
+          if (vehicleImageFor(offer.vehicleClass) case final image?)
+            Image.asset(image, width: 22, height: 18, fit: BoxFit.contain)
+          else
+            const Icon(Icons.local_shipping_outlined, size: 14, color: _blue),
           const SizedBox(width: 5),
           Flexible(
             child: AppLocalizedText(
@@ -414,7 +426,7 @@ class _Card extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       AppLocalizedText(
-                        '${_day()} • ${TripOfferData.clockLabel(at)}',
+                        '${_day()} • ${offer.scheduledSlotLabel ?? TripOfferData.clockLabel(at)}',
                         translate: false,
                         style: const TextStyle(fontSize: 9, color: _muted),
                       ),
@@ -481,7 +493,13 @@ class _Card extends StatelessWidget {
       onTap: onTap,
       child: Stack(
         children: [
-          const Positioned.fill(child: _CardArt()),
+          Positioned.fill(
+            child: _CardArt(
+              twoWheeler:
+                  vehicleTypeKey(offer.vehicleClass) ==
+                  'vehicle_type_two_wheeler',
+            ),
+          ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 15, 16, 16),
             child: Column(
@@ -515,13 +533,24 @@ class _Card extends StatelessWidget {
                       child: _figure('next_job_in'.tr(), countdown, _blue),
                     ),
                     const SizedBox(width: 12),
-                    Flexible(
-                      child: _figure(
-                        'next_job_you_earn'.tr(),
-                        '₹${offer.fare}',
-                        _green,
+                    // The partner's earning; without one, the trip's fare,
+                    // labelled as such.
+                    if (offer.earningOrNull case final earning?)
+                      Flexible(
+                        child: _figure(
+                          'next_job_you_earn'.tr(),
+                          '₹$earning',
+                          _green,
+                        ),
+                      )
+                    else if (offer.fare != '—')
+                      Flexible(
+                        child: _figure(
+                          'next_job_fare'.tr(),
+                          '₹${offer.fare}',
+                          _green,
+                        ),
                       ),
-                    ),
                   ],
                 ),
                 const SizedBox(height: 13),

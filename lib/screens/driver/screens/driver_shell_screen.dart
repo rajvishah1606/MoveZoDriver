@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:movezodriver/core/widgets/app_localized_text.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
@@ -62,6 +64,10 @@ class _DriverShellScreenState extends State<DriverShellScreen> {
   void initState() {
     super.initState();
     DriverShellScreen._shown = this;
+    // Never hold the loader longer than this if the profile cannot load.
+    _loaderTimeout = Timer(const Duration(seconds: 15), () {
+      if (mounted) setState(() => _loaderTimedOut = true);
+    });
     // A notification tapped while the app was starting is opened now.
     WidgetsBinding.instance.addPostFrameCallback(
       (_) => NotificationRouter.flush(),
@@ -70,6 +76,7 @@ class _DriverShellScreenState extends State<DriverShellScreen> {
 
   @override
   void dispose() {
+    _loaderTimeout?.cancel();
     if (identical(DriverShellScreen._shown, this)) {
       DriverShellScreen._shown = null;
     }
@@ -78,6 +85,9 @@ class _DriverShellScreenState extends State<DriverShellScreen> {
 
   /// The driver tapped Next on Complete Your Profile (all verified).
   bool _profileGatePassed = false;
+
+  Timer? _loaderTimeout;
+  bool _loaderTimedOut = false;
 
   @override
   Widget build(BuildContext context) {
@@ -101,8 +111,9 @@ class _DriverShellScreenState extends State<DriverShellScreen> {
     // again if a document later stops being verified.
     if (_profileGatePassed &&
         profile != null &&
-        CompleteProfileGate.stepsOf(profile) != null &&
-        !CompleteProfileGate.allVerified(profile)) {
+        ((CompleteProfileGate.stepsOf(profile) != null &&
+                !CompleteProfileGate.allVerified(profile)) ||
+            (profile.kycLoaded && !profile.isKycComplete))) {
       _profileGatePassed = false;
     }
     final blocked = _blocked =
@@ -110,10 +121,27 @@ class _DriverShellScreenState extends State<DriverShellScreen> {
         profile != null &&
         home != null &&
         CompleteProfileGate.isBlocking(profile, home);
+    // Until the profile has loaded nobody knows whether it is complete: show a
+    // loader instead of Home, so an incomplete profile goes straight to
+    // Complete Your Profile without Home flashing first.
+    final checking =
+        !blocked &&
+        !_loaderTimedOut &&
+        !_profileGatePassed &&
+        profile != null &&
+        !profile.loadAttempted;
+    _blocked = blocked || checking;
     return Scaffold(
       body: Stack(
         children: [
           IndexedStack(index: _index, children: pages),
+          if (checking)
+            Positioned.fill(
+              child: ColoredBox(
+                color: colorbackground,
+                child: const Center(child: CircularProgressIndicator()),
+              ),
+            ),
           if (blocked)
             Positioned.fill(
               child: CompleteProfileGate(
@@ -125,7 +153,7 @@ class _DriverShellScreenState extends State<DriverShellScreen> {
             ),
         ],
       ),
-      bottomNavigationBar: blocked
+      bottomNavigationBar: blocked || checking
           ? null
           : Container(
               height: 66 + systemBottomInset,

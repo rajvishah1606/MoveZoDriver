@@ -60,7 +60,11 @@ class _DriverOrdersScreenState extends State<DriverOrdersScreen> {
   /// Loads the next page when the end is near, including when a short list
   /// does not fill the screen. A failed page waits for "Try Again".
   Future<void> _loadMoreIfNeeded({bool retry = false}) async {
-    if (!mounted || !_scroll.hasClients) return;
+    if (!mounted ||
+        !_scroll.hasClients ||
+        !_scroll.position.hasContentDimensions) {
+      return;
+    }
     final provider = context.read<TripProvider>();
     if (provider.isLoadingOrders ||
         provider.isLoadingMoreOrders ||

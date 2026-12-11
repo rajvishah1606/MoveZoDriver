@@ -273,6 +273,7 @@ class _DriverPaymentScreenState extends State<DriverPaymentScreen> {
   }
 
   Widget _fareBreakdown(DriverDelivery delivery) {
+    // A charge the trip doesn't have (no fuel charge, no coupon) has no row.
     final rows = [
       ('Base Fare', delivery.baseFare, false),
       ('Fuel Charge', delivery.fuelCharge, false),
@@ -280,7 +281,9 @@ class _DriverPaymentScreenState extends State<DriverPaymentScreen> {
       ('Platform', delivery.platformFee, false),
       ('GST (18%)', delivery.gst, false),
       ('Smart Return Saver', delivery.smartReturnSaving, true),
-    ];
+      ('Wait & Save (15% Off)', delivery.waitAndSave, true),
+      ('Coupon', delivery.coupon, true),
+    ].where((row) => row.$2 != 0).toList();
 
     return Container(
       width: double.infinity,

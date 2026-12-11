@@ -4,12 +4,17 @@ import 'package:flutter/foundation.dart';
 import '../../../core/services/driver_socket_service.dart';
 
 class TripChatProvider extends ChangeNotifier {
-  TripChatProvider(this.socket, this.tripId) {
+  TripChatProvider(this.socket, this.tripId, {this.connect}) {
     _subscription = socket.chatEvents.listen(_event);
     join();
   }
   final DriverSocketService socket;
   final String tripId;
+
+  /// Opens the live connection: nothing else does when the driver reaches a
+  /// chat while it is closed (e.g. a trip resumed after reopening the app).
+  final Future<void> Function()? connect;
+  bool _connecting = false;
   StreamSubscription<Map<String, dynamic>>? _subscription;
   final List<Map<String, dynamic>> messages = [];
   final Set<String> _mine = {};
@@ -75,8 +80,28 @@ class TripChatProvider extends ChangeNotifier {
     return _payload(ack);
   }
 
+  /// Opens the connection; its `connect` event then joins the chat.
+  Future<void> _reconnect() async {
+    if (_connecting) return;
+    _connecting = true;
+    try {
+      final connected = socket.chatEvents
+          .firstWhere((event) => event['event'] == 'connect')
+          .timeout(const Duration(seconds: 12));
+      await Future.wait([connect!(), connected]);
+    } catch (_) {
+      if (!socket.isConnected) {
+        error = 'Chat is disconnected. Please reconnect.';
+        _notify();
+      }
+    } finally {
+      _connecting = false;
+    }
+  }
+
   Future<void> join() async {
     if (closed || _disposed) return;
+    if (connect != null && !socket.isConnected) return _reconnect();
     try {
       final data = await _emit('chat:join', {'tripId': _id});
       if (_disposed) return;

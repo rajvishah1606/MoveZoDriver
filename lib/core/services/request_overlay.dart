@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_overlay_window/flutter_overlay_window.dart';
 
+import '../utils/app_log.dart';
 import 'request_notification.dart';
 import 'shared_preferences.dart';
 
@@ -48,7 +49,10 @@ abstract final class RequestOverlay {
       return false;
     }
     try {
-      if (!await permitted()) return false;
+      if (!await permitted()) {
+        AppLog.push('overlay: permission not granted');
+        return false;
+      }
       if (await FlutterOverlayWindow.isActive()) {
         await FlutterOverlayWindow.closeOverlay();
       }
@@ -68,8 +72,11 @@ abstract final class RequestOverlay {
       );
       // From a closed app the plugin may accept the call and show nothing:
       // only a popup that is really up counts, else the banner stays.
-      return await FlutterOverlayWindow.isActive();
+      final active = await FlutterOverlayWindow.isActive();
+      AppLog.push('overlay shown: $active');
+      return active;
     } catch (error) {
+      AppLog.error('overlay failed', error);
       return false;
     }
   }

@@ -1,7 +1,9 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/widgets.dart' show NavigatorState;
+import 'package:flutter/material.dart' show MaterialPageRoute, NavigatorState;
 
 import '../../screens/driver/screens/driver_shell_screen.dart';
+import '../../screens/trip_module/screens/trip_chat_screen.dart';
+import '../../screens/vehicle/screens/vehicle_list_screen.dart';
 import '../routes/app_navigator.dart';
 import '../routes/app_pages.dart';
 import 'push_notice.dart';
@@ -21,6 +23,15 @@ enum NotificationTarget {
 
   /// The notifications list.
   list,
+
+  /// The vehicle list (an RC review), reloaded on open.
+  vehicles,
+
+  /// The KYC screen (a KYC review), reloaded on open.
+  kyc,
+
+  /// The trip's chat; needs the notification's `tripId`.
+  chat,
 }
 
 /// Opens the screen a notification is about, whether it was tapped in the
@@ -47,6 +58,16 @@ abstract final class NotificationRouter {
       case 'shifting_cancelled':
       case 'shifting_unavailable':
         return NotificationTarget.home;
+      case 'vehicle_rc_approved':
+      case 'vehicle_rc_rejected':
+        return NotificationTarget.vehicles;
+      case 'driver_kyc_approved':
+      case 'driver_kyc_rejected':
+        return NotificationTarget.kyc;
+      case 'chat_message':
+        return _tripId(values).isEmpty
+            ? NotificationTarget.list
+            : NotificationTarget.chat;
       case 'payment_collected':
       case 'payout_update':
       case 'dues_cleared':
@@ -70,6 +91,9 @@ abstract final class NotificationRouter {
     };
   }
 
+  static String _tripId(Map<String, dynamic> values) =>
+      values['tripId']?.toString().trim() ?? '';
+
   /// Opens the screen for [data] now, or as soon as the app is ready (it
   /// may still be starting, or signed out).
   static void open(Map<String, dynamic> data) {
@@ -79,7 +103,7 @@ abstract final class NotificationRouter {
       _listening = true;
       AppPreferences.sessionEnded.addListener(() => _pending = null);
     }
-    if (!_go(target)) _pending = data;
+    if (!_go(target, data)) _pending = data;
   }
 
   /// Opens a notification tapped before the app was ready.
@@ -88,10 +112,10 @@ abstract final class NotificationRouter {
     if (data == null) return;
     final target = targetFor(data);
     _pending = null;
-    if (target != null && !_go(target)) _pending = data;
+    if (target != null && !_go(target, data)) _pending = data;
   }
 
-  static bool _go(NotificationTarget target) {
+  static bool _go(NotificationTarget target, Map<String, dynamic> data) {
     final navigator = AppNavigator.navigatorKey.currentState;
     if (navigator == null || !DriverShellScreen.isShown) return false;
     switch (target) {
@@ -103,6 +127,17 @@ abstract final class NotificationRouter {
         _tabOrList(navigator, 2);
       case NotificationTarget.list:
         navigator.pushNamed(Routes.notifications);
+      case NotificationTarget.vehicles:
+        navigator.push<void>(
+          MaterialPageRoute(builder: (_) => const VehicleListScreen()),
+        );
+      case NotificationTarget.kyc:
+        navigator.pushNamed(Routes.kycOnboarding);
+      case NotificationTarget.chat:
+        final tripId = _tripId(PushNotificationPayload.normalize(data));
+        navigator.push<void>(
+          MaterialPageRoute(builder: (_) => TripChatScreen(tripId: tripId)),
+        );
     }
     return true;
   }

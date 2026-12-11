@@ -45,10 +45,7 @@ class _BankDetailsScreenState extends State<BankDetailsScreen> {
     BankDetailsProvider provider,
   ) async {
     setState(() => _showValidation = true);
-    if (provider.firstError case (final key, final label)?) {
-      _error(context, key.tr(args: [label.tr()]));
-      return;
-    }
+    if (provider.firstError != null) return;
     final success = await provider.submit();
     if (!context.mounted) return;
     if (!success) {

@@ -2,6 +2,7 @@ import 'package:movezodriver/core/widgets/app_localized_text.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/services/head_out.dart';
@@ -10,6 +11,7 @@ import '../../../core/services/push_notification_payload.dart';
 import '../../../core/services/push_notification_service.dart';
 import '../../../core/services/shared_preferences.dart';
 import '../provider/driver_home_provider.dart';
+import '../../trip_module/provider/trip_provider.dart';
 import '../provider/driver_socket_provider.dart';
 import 'load_offer_popup.dart';
 import 'request_closed_overlay.dart';
@@ -133,6 +135,7 @@ class _DriverRequestOverlayState extends State<DriverRequestOverlay> {
   void dispose() {
     AppPreferences.sessionEnded.removeListener(_forgetSignedOutUser);
     if (_open) DriverRequestOverlay.requestOnScreen.value = false;
+    _dropWatch?.cancel();
     _pushSubscription?.cancel();
     _provider?.removeListener(_handleSocketUpdate);
     super.dispose();
@@ -156,6 +159,64 @@ class _DriverRequestOverlayState extends State<DriverRequestOverlay> {
       _answer.value = (loadId: loadId, accept: action == acceptRequestAction);
     }
     provider.handlePushOffer(offer);
+  }
+
+  /// A request is shown mid-trip only within this distance of the final drop.
+  static const _nextOrderRadius = 100.0;
+
+  /// A fix vaguer than this can't be trusted to open the popup.
+  static const _nextOrderMaxAccuracy = 50.0;
+
+  Timer? _dropWatch;
+  Position? _dropFix;
+
+  /// True while a trip is in progress and the driver is not yet within
+  /// [_nextOrderRadius] of its final drop, or the next-trip slot is taken.
+  bool _holdForDrop() {
+    final trips = context.read<TripProvider?>();
+    final trip = trips?.activeTrip;
+    if (trips == null || trip == null) return false;
+    // The queue holds one trip: no more until it starts.
+    if (trips.nextTripQueued) return true;
+    final drop = TripOfferData(trip).dropPoint;
+    final fix = _dropFix;
+    // No coordinates for the drop: nothing to measure, so don't block.
+    if (drop == null) return false;
+    if (fix == null || fix.accuracy > _nextOrderMaxAccuracy) return true;
+    return Geolocator.distanceBetween(
+          fix.latitude,
+          fix.longitude,
+          drop.latitude,
+          drop.longitude,
+        ) >
+        _nextOrderRadius;
+  }
+
+  void _watchDrop() {
+    if (_dropWatch != null) return;
+    Future<void> read() async {
+      try {
+        final fix = await Geolocator.getCurrentPosition(
+          locationSettings: const LocationSettings(
+            accuracy: LocationAccuracy.high,
+            timeLimit: Duration(seconds: 8),
+          ),
+        );
+        if (!mounted) return;
+        _dropFix = fix;
+        if (!_holdForDrop()) _handleSocketUpdate();
+      } catch (_) {}
+    }
+
+    read();
+    _dropWatch = Timer.periodic(const Duration(seconds: 10), (_) {
+      if (_provider?.offer == null) {
+        _dropWatch?.cancel();
+        _dropWatch = null;
+        return;
+      }
+      read();
+    });
   }
 
   bool get _noNewRequests {
@@ -209,6 +270,13 @@ class _DriverRequestOverlayState extends State<DriverRequestOverlay> {
     }
 
     if (!_requestOpen && _noNewRequests) return;
+    // During a trip, new requests wait until the final drop is within 100 m.
+    if (!_requestOpen && _holdForDrop()) {
+      _watchDrop();
+      return;
+    }
+    _dropWatch?.cancel();
+    _dropWatch = null;
 
     final offer = provider.offer;
     if (offer == null && !_requestOpen) {
@@ -234,6 +302,10 @@ class _DriverRequestOverlayState extends State<DriverRequestOverlay> {
         loadId.isEmpty ||
         loadId == _shownLoadId ||
         _justClosed(loadId) ||
+        // Not for the vehicle the driver is online with.
+        TripOfferData(offer).excludesVehicle(
+          context.read<DriverHomeProvider?>()?.onlineVehicleId,
+        ) ||
         // A newer request replaces one still waiting to be shown.
         (_requestOpen && _waitingOffer == null)) {
       return;

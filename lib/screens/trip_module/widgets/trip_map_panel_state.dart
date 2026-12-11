@@ -132,6 +132,10 @@ class _TripMapPanelState extends State<TripMapPanel>
       final driver = _driver;
       if (widget.navigateToPickup && driver != null) {
         unawaited(_loadRoadRoute(from: driver, to: _pickup, fromDriver: true));
+      } else if (widget.showDriver && driver != null) {
+        // In transit, the next stop (or the drop) changed: route from where
+        // the driver is now, so the line, distance and time follow at once.
+        unawaited(_loadRoadRoute(from: driver, to: _drop, fromDriver: true));
       } else if (!widget.navigateToPickup || _locationFailed) {
         unawaited(_loadRoadRoute(from: _pickup, to: _drop));
       }
@@ -684,8 +688,8 @@ class _GoogleTripMapState extends State<_GoogleTripMap> {
     final scene = widget.scene;
     final first = scene.fitPoints.first;
     return gm.GoogleMap(
-      // Always the dark Google Maps look.
-      style: _darkMapStyle,
+      // Always Google's light map, also on phones in dark mode.
+      colorScheme: gm.MapColorScheme.light,
       initialCameraPosition: gm.CameraPosition(target: _g(first), zoom: 13),
       onMapCreated: (controller) {
         _controller = controller;

@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import 'network_guard.dart';
+
 /// Bank and branch for an IFSC code.
 class IfscDetails {
   const IfscDetails({required this.bank, required this.branch, this.city});
@@ -25,9 +27,11 @@ class IfscLookupService {
   /// Throws [IfscNotFoundException] for an unknown code, and other errors
   /// when the directory cannot be reached.
   Future<IfscDetails> lookup(String ifsc) async {
-    final response = await _client
-        .get(Uri.https('ifsc.razorpay.com', '/$ifsc'))
-        .timeout(const Duration(seconds: 8));
+    final response = await NetworkGuard.run(
+      () => _client
+          .get(Uri.https('ifsc.razorpay.com', '/$ifsc'))
+          .timeout(const Duration(seconds: 8)),
+    );
     if (response.statusCode == 404) throw const IfscNotFoundException();
     if (response.statusCode != 200) {
       throw http.ClientException('IFSC lookup failed: ${response.statusCode}');

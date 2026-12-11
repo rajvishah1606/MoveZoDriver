@@ -177,6 +177,9 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
                   ),
                   decoration: InputDecoration(
                     hintText: 'delete_account_reason_hint'.tr(),
+                    errorText: _error == 'delete_account_reason_short'
+                        ? _error!.tr()
+                        : null,
                   ),
                 ),
                 CheckboxListTile(
@@ -196,7 +199,8 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
                     ),
                   ),
                 ),
-                if (_error != null) ...[
+                if (_error != null &&
+                    _error != 'delete_account_reason_short') ...[
                   AppLocalizedText(
                     _error!.tr(),
                     style: TextStyle(fontSize: Fonts.sizeRegular, color: error),

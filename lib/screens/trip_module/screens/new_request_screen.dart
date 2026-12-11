@@ -1,3 +1,4 @@
+import '../../../core/widgets/field_error_text.dart';
 import 'package:movezodriver/core/widgets/app_localized_text.dart';
 import 'dart:async';
 
@@ -13,6 +14,7 @@ import '../../driver/widgets/missed_order_dialog.dart';
 import '../../driver/widgets/request_closed_overlay.dart';
 import '../../vehicle/provider/vehicle_provider.dart';
 import '../../vehicle/vehicle_capability.dart';
+import '../../driver/provider/driver_home_provider.dart';
 import '../data/bid_repository.dart';
 import '../models/trip_offer_data.dart';
 import '../provider/trip_provider.dart';
@@ -62,6 +64,7 @@ class _NewRequestScreenState extends State<NewRequestScreen> {
   final _loaderPhones = <TextEditingController>[];
   int _loaders = 1;
   bool _sendingBid = false;
+  String? _bidError;
 
   TripOfferData get offer => TripOfferData(widget.offerData);
 
@@ -163,9 +166,13 @@ class _NewRequestScreenState extends State<NewRequestScreen> {
     if (_expired || _seconds <= 0) return;
     final amount = num.tryParse(_bid.text.trim());
     if (amount == null || amount <= 0) {
-      return _showError('bid_enter_amount'.tr());
+      setState(() => _bidError = 'bid_enter_amount');
+      return;
     }
-    setState(() => _sendingBid = true);
+    setState(() {
+      _sendingBid = true;
+      _bidError = null;
+    });
     final result = await widget.bidRepository.sendBid(
       TripBid(
         loadId: offer.loadId,
@@ -185,7 +192,8 @@ class _NewRequestScreenState extends State<NewRequestScreen> {
     if (!mounted) return;
     setState(() => _sendingBid = false);
     if (!result.sent) {
-      return _showError((result.messageKey ?? 'bid_failed').tr());
+      setState(() => _bidError = result.messageKey ?? 'bid_failed');
+      return;
     }
     // The new bid shows in My Bids straight away.
     final trips = context.read<TripProvider?>();
@@ -208,7 +216,9 @@ class _NewRequestScreenState extends State<NewRequestScreen> {
     try {
       success = await provider.acceptLoad(
         loadId: offer.loadId,
-        vehicleId: offer.vehicleId,
+        vehicleId: offer.vehicleIdFor(
+          context.read<DriverHomeProvider?>()?.onlineVehicleId,
+        ),
         scheduled: offer.isScheduled,
       );
     } finally {
@@ -216,6 +226,11 @@ class _NewRequestScreenState extends State<NewRequestScreen> {
     }
     if (!mounted) return;
     if (!success) {
+      // The selection may have changed on the server: read it again.
+      unawaited(
+        context.read<DriverHomeProvider?>()?.refreshOnlineLocation() ??
+            Future.value(false),
+      );
       final closed = provider.acceptClosedKind;
       if (closed != null) return _close(closed);
       if (_seconds <= 0) return _expire();
@@ -761,6 +776,9 @@ class _NewRequestScreenState extends State<NewRequestScreen> {
                       color: colorregulartext,
                     ),
                     decoration: plain('₹650'),
+                    onChanged: (_) {
+                      if (_bidError != null) setState(() => _bidError = null);
+                    },
                   ),
                 ],
               ),
@@ -768,6 +786,7 @@ class _NewRequestScreenState extends State<NewRequestScreen> {
           ],
         ),
       ),
+      if (_bidError != null) FieldErrorText(_bidError!.tr()),
       if (previous != null) ...[
         const SizedBox(height: 8),
         Row(

@@ -294,8 +294,10 @@ class _DashedConnector extends CustomPainter {
   bool shouldRepaint(_DashedConnector old) => old.color != color;
 }
 
-/// The app's standard pickup and drop addresses: a dot each, joined by a
-/// dashed line (Direction to Pick-up, Live Tracking, Payment, Order Details).
+/// The app's standard route: pickup, every stop in order, then the drop, as
+/// one timeline (a marker each, joined by a dashed line) with the full
+/// address of each (Direction to Pick-up, Live Tracking, Payment, Order
+/// Details). A finished stop shows a green tick.
 class PickupDropRoute extends StatelessWidget {
   const PickupDropRoute({super.key, required this.offer, required this.style});
   final TripOfferData offer;
@@ -303,58 +305,156 @@ class PickupDropRoute extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final text = style.copyWith(color: colorregulartext);
+    final stops = offer.deliveryStops;
+    final rows = <_RouteRow>[
+      _RouteRow(
+        label: 'Pickup',
+        address: offer.pickupAddress,
+        marker: _routeDot(colorsecondary),
+      ),
+      for (final (index, stop) in stops.indexed)
+        _RouteRow(
+          label: 'trip_stop_label'.tr(args: ['${index + 1}']),
+          address: stop.address,
+          marker: stop.isDone
+              ? Icon(
+                  Icons.check_circle_rounded,
+                  size: 16,
+                  color: colorStatusGreen,
+                )
+              : _StopNumber(number: index + 1, active: stop.isArrived),
+        ),
+      _RouteRow(
+        label: 'Drop',
+        address: offer.dropAddress,
+        marker: _routeDot(themed(0xFFFF3F46)),
+      ),
+    ];
+    return Column(
+      key: const ValueKey('pickup-route-connector'),
+      children: [
+        for (final (index, row) in rows.indexed)
+          _RouteTile(
+            row: row,
+            style: style,
+            first: index == 0,
+            last: index == rows.length - 1,
+          ),
+      ],
+    );
+  }
+}
+
+class _RouteRow {
+  const _RouteRow({
+    required this.label,
+    required this.address,
+    required this.marker,
+  });
+  final String label;
+  final String address;
+  final Widget marker;
+}
+
+class _StopNumber extends StatelessWidget {
+  const _StopNumber({required this.number, required this.active});
+  final int number;
+  final bool active;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 18,
+    height: 18,
+    alignment: Alignment.center,
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      color: active
+          ? colorStatusAmber
+          : colorStatusAmber.withValues(alpha: .15),
+      border: Border.all(color: colorStatusAmber, width: 1.2),
+    ),
+    child: Text(
+      '$number',
+      style: TextStyle(
+        fontSize: 10,
+        height: 1,
+        fontWeight: FontWeight.w700,
+        color: active ? Colors.white : colorStatusAmber,
+      ),
+    ),
+  );
+}
+
+class _RouteTile extends StatelessWidget {
+  const _RouteTile({
+    required this.row,
+    required this.style,
+    required this.first,
+    required this.last,
+  });
+  final _RouteRow row;
+  final TextStyle style;
+  final bool first;
+  final bool last;
+
+  @override
+  Widget build(BuildContext context) {
+    final line = themed(0xFFD0D0D0);
+    Widget connector(bool show) => Expanded(
+      child: show
+          ? CustomPaint(
+              painter: _DashedConnector(line),
+              size: const Size(18, double.infinity),
+            )
+          : const SizedBox.shrink(),
+    );
     return IntrinsicHeight(
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SizedBox(
-            key: const ValueKey('pickup-route-connector'),
-            width: 12,
+            width: 18,
             child: Column(
               children: [
-                const SizedBox(height: 3),
-                _routeDot(colorsecondary),
-                Expanded(
-                  child: CustomPaint(
-                    painter: _DashedConnector(themed(0xFFD0D0D0)),
-                    size: const Size(12, double.infinity),
-                  ),
-                ),
-                _routeDot(themed(0xFFFF3F46)),
-                const SizedBox(height: 3),
+                const SizedBox(height: 2),
+                SizedBox(height: 4, child: first ? null : _line(line)),
+                Center(child: row.marker),
+                connector(!last),
               ],
             ),
           ),
           const SizedBox(width: 8),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                AppLocalizedText(
-                  offer.pickupAddress,
-                  translate: false,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: text,
-                ),
-                TripExtraStops(
-                  addresses: offer.stopAddresses,
-                  padding: const EdgeInsets.only(top: 8),
-                ),
-                const SizedBox(height: 10),
-                AppLocalizedText(
-                  offer.dropAddress,
-                  translate: false,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: text,
-                ),
-              ],
+            child: Padding(
+              padding: EdgeInsets.only(bottom: last ? 0 : 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  AppLocalizedText(
+                    row.label,
+                    style: style.copyWith(
+                      fontSize: (style.fontSize ?? 12) - 1,
+                      color: colorRegularSubText,
+                    ),
+                  ),
+                  const SizedBox(height: 1),
+                  AppLocalizedText(
+                    row.address,
+                    translate: false,
+                    style: style.copyWith(
+                      color: colorregulartext,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ],
       ),
     );
   }
+
+  Widget _line(Color color) =>
+      Center(child: Container(width: 1.5, color: color));
 }

@@ -62,13 +62,13 @@ class ApiEndpoints {
   static String notifications({
     int page = 1,
     int limit = 20,
-    bool unreadOnly = true,
+    bool unreadOnly = false,
   }) => Uri.parse('$baseUrl/notifications')
       .replace(
         queryParameters: {
           'page': '$page',
           'limit': '$limit',
-          'unreadOnly': '$unreadOnly',
+          if (unreadOnly) 'unreadOnly': 'true',
         },
       )
       .toString();
@@ -240,6 +240,7 @@ class ApiEndpoints {
   static String startTrip(String tripId) => '$baseUrl/trips/$tripId/start';
   static String tripStopStatus(String tripId, String stopId) =>
       '$baseUrl/trips/$tripId/stops/$stopId/status';
+
   static String tripStopEpod(String tripId, String stopId) =>
       '$baseUrl/trips/$tripId/stops/$stopId/epod';
   static String tripEpod(String tripId) => '$baseUrl/trips/$tripId/epod';

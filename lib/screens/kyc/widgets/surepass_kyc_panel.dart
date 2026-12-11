@@ -1,3 +1,6 @@
+import '../../profile/provider/profile_provider.dart';
+import '../../../core/utils/aadhaar_details.dart';
+import 'package:provider/provider.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'package:easy_localization/easy_localization.dart';
@@ -58,6 +61,7 @@ class _SurepassKycPanelState extends State<SurepassKycPanel> {
   Map<String, dynamic> _licence = {};
   Timer? _poll;
   int _polls = 0;
+  bool _profileUpdated = false;
 
   /// The backend allows a status read at most every 10 seconds while
   /// Aadhaar is pending; stop after about two minutes.
@@ -182,6 +186,29 @@ class _SurepassKycPanelState extends State<SurepassKycPanel> {
     setState(() => _status = status);
     widget.onVerifiedChanged?.call(_currentState == 'verified');
     widget.onStatusChanged?.call(status);
+    if (_currentState == 'verified') unawaited(_updateProfile());
+    // Approved: the profile and onboarding state are read again.
+    final profile = context.read<ProfileProvider?>();
+    if (status['kycStatus'] == 'approved' &&
+        profile != null &&
+        !profile.isKycVerified) {
+      unawaited(profile.load());
+    }
+  }
+
+  /// Copies the verified Aadhaar details to the driver's profile.
+  Future<void> _updateProfile() async {
+    final profile = context.read<ProfileProvider?>();
+    if (profile == null || _profileUpdated) return;
+    _profileUpdated = true;
+    try {
+      await profile.updateFromAadhaar(
+        AadhaarDetails.fromXml(await _service.downloadAadhaar()),
+      );
+    } catch (_) {
+      // No document yet: tried again the next time the status is read.
+      _profileUpdated = false;
+    }
   }
 
   Future<void> _start() => _run(_launch);

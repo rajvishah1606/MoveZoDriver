@@ -4,8 +4,13 @@ import '../../../core/constants/api_endpoints.dart';
 import '../../../core/services/api_service.dart';
 import '../models/app_notification.dart';
 
-/// One page of notifications, newest first.
-typedef NotificationPage = ({List<AppNotification> items, bool hasMore});
+/// One page of notifications, newest first. [unread] is the server's count
+/// across all pages, when it sends one.
+typedef NotificationPage = ({
+  List<AppNotification> items,
+  bool hasMore,
+  int? unread,
+});
 
 /// Notification data source.
 abstract class NotificationRepository {
@@ -14,9 +19,10 @@ abstract class NotificationRepository {
 
   Future<NotificationPage> notifications({int page = 1});
   Future<void> markRead(String id);
+  Future<void> markAllRead();
 }
 
-/// The server's inbox: GET /api/v3/notifications (unread ones) and
+/// The server's inbox: GET /api/v3/notifications (read and unread) and
 /// POST /api/v3/notifications/read.
 class ApiNotificationRepository implements NotificationRepository {
   ApiNotificationRepository({ApiService? apiService})
@@ -30,7 +36,6 @@ class ApiNotificationRepository implements NotificationRepository {
       ApiEndpoints.notifications(
         page: page,
         limit: NotificationRepository.pageSize,
-        unreadOnly: true,
       ),
       requiresAuth: true,
     );
@@ -63,6 +68,7 @@ class ApiNotificationRepository implements NotificationRepository {
     );
     return (
       items: items,
+      unread: int.tryParse('${meta['unread'] ?? ''}'),
       hasMore:
           list.isNotEmpty &&
           (pages != null
@@ -76,6 +82,14 @@ class ApiNotificationRepository implements NotificationRepository {
     final response = await _api.post(ApiEndpoints.notificationsRead, {
       // Sent back as the server sent it: a number when it is one.
       'notificationIds': [int.tryParse(id) ?? id],
+    }, requiresAuth: true);
+    _check(response);
+  }
+
+  @override
+  Future<void> markAllRead() async {
+    final response = await _api.post(ApiEndpoints.notificationsRead, {
+      'all': true,
     }, requiresAuth: true);
     _check(response);
   }

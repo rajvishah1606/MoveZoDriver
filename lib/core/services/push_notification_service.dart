@@ -1,3 +1,7 @@
+import 'package:flutter/services.dart';
+import 'package:android_intent_plus/android_intent.dart';
+import 'package:android_intent_plus/flag.dart';
+import '../utils/app_log.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -280,6 +284,10 @@ int _eventNotificationId(String key) =>
 @pragma('vm:entry-point')
 Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   await Firebase.initializeApp();
+  AppLog.push(
+    'background message ${message.messageId}: data=${message.data} '
+    'notification=${message.notification?.title}',
+  );
 
   // Android/iOS display a notification payload themselves. For Android
   // data-only messages, create the visible notification in this isolate. A
@@ -570,6 +578,7 @@ class PushNotificationService {
       sound: true,
       provisional: false,
     );
+    AppLog.push('permission: ${settings.authorizationStatus}');
     if (settings.authorizationStatus == AuthorizationStatus.denied) {
       // Still registered: popups in the open app need no permission, and
       // banners start once the driver allows them in the phone's settings.
@@ -581,12 +590,18 @@ class PushNotificationService {
             AndroidFlutterLocalNotificationsPlugin
           >()
           ?.requestNotificationsPermission();
-      // Android 14+: opening the popup over the lock screen needs this.
+      // Right after the notification permission: the driver allows
+      // full-screen notifications (new-request popup over the lock screen).
+      // Android 14+ opens that permission's own page. On Android 11-13 the
+      // permission is granted at install, but phones such as Realme/Oppo
+      // keep their own switch in the app's notification settings, so those
+      // are opened once.
       await _localNotifications
           .resolvePlatformSpecificImplementation<
             AndroidFlutterLocalNotificationsPlugin
           >()
           ?.requestFullScreenIntentPermission();
+      await _askFullScreenOnOlderAndroid();
       // Once: the page where "Display over other apps" is allowed, so the
       // request popup can show over any app.
       await RequestOverlay.askOnce();
@@ -600,6 +615,7 @@ class PushNotificationService {
     }
 
     final token = await _messaging.getToken();
+    AppLog.push('FCM token ${token == null ? 'missing' : 'received'}');
     if (token == null || token.trim().isEmpty) {
       return;
     }
@@ -624,6 +640,25 @@ class PushNotificationService {
     final value = _pendingOffer;
     _pendingOffer = null;
     return value;
+  }
+
+  Future<void> _askFullScreenOnOlderAndroid() async {
+    try {
+      const asked = 'full_screen_notification_asked';
+      if (await AppPreferences.getFlag(asked)) return;
+      final sdk = await const MethodChannel(
+        'movezo/device',
+      ).invokeMethod<int>('sdkInt');
+      if (sdk == null || sdk >= 34 || sdk < 30) return;
+      await AppPreferences.setFlag(asked, true);
+      await const AndroidIntent(
+        action: 'android.settings.APP_NOTIFICATION_SETTINGS',
+        arguments: {'android.provider.extra.APP_PACKAGE': 'com.movezo.partner'},
+        flags: [Flag.FLAG_ACTIVITY_NEW_TASK],
+      ).launch();
+    } catch (error) {
+      AppLog.error('full-screen settings', error);
+    }
   }
 
   Future<bool> _waitForApnsToken() async {
@@ -684,6 +719,10 @@ class PushNotificationService {
   /// with no system notification as well.
   @visibleForTesting
   Future<void> handleForegroundMessage(RemoteMessage message) async {
+    AppLog.push(
+      'foreground message ${message.messageId}: data=${message.data} '
+      'notification=${message.notification?.title}',
+    );
     final data = PushNotificationPayload.normalize(message.data);
     if (PushNotificationPayload.isFlex(data)) _flexController.add(data);
     if (PushNotificationPayload.isLoadOffer(data) &&
@@ -786,6 +825,7 @@ class PushNotificationService {
           ? null
           : RequestNotificationContent.fromOffer(offer);
       final appOpen = _isAppOpen();
+      AppLog.push('request ring: appOpen=$appOpen offer=${offer?['loadId']}');
       final details = notificationDetailsFor(
         'new_request',
         await DriverSettings.load(),

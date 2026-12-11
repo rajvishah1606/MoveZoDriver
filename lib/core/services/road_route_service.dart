@@ -188,7 +188,7 @@ class RoadRouteService {
     return matches(swapped) ? swapped : null;
   }
 
-  /// Google Maps key for the Directions API: the same key the map SDK uses
+  /// Google Maps key for the Routes API: the same key the map SDK uses
   /// (AndroidManifest / AppDelegate); override with
   /// `--dart-define=GOOGLE_MAPS_API_KEY=...`. If Google rejects it (API not
   /// enabled, key restricted) the OSRM router is used, whose roads can
@@ -198,22 +198,42 @@ class RoadRouteService {
     defaultValue: 'AIzaSyBlN34jBkah4V57skBVQVr1j5jCUHerqSA',
   );
 
-  /// The route as Google Maps itself would draw it, so the line follows the
-  /// same roads and the distance / time match the Google Maps app.
+  /// The route as Google Maps itself would draw it, with the time in
+  /// current traffic.
   static Future<RoadRouteResult?> _fetchGoogle(
     LatLng source,
     LatLng destination,
   ) async {
     if (_googleKey.isEmpty) return null;
-    final uri = Uri.https('maps.googleapis.com', '/maps/api/directions/json', {
-      'origin': '${source.latitude},${source.longitude}',
-      'destination': '${destination.latitude},${destination.longitude}',
-      'mode': 'driving',
-      'key': _googleKey,
-    });
+    Map<String, dynamic> waypoint(LatLng point) => {
+      'location': {
+        'latLng': {'latitude': point.latitude, 'longitude': point.longitude},
+      },
+    };
     try {
-      final response = await http.get(uri).timeout(const Duration(seconds: 12));
-      if (response.statusCode < 200 || response.statusCode >= 300) return null;
+      final response = await http
+          .post(
+            Uri.https('routes.googleapis.com', '/directions/v2:computeRoutes'),
+            headers: const {
+              'Content-Type': 'application/json',
+              'X-Goog-Api-Key': _googleKey,
+              'X-Goog-FieldMask':
+                  'routes.polyline.encodedPolyline,'
+                  'routes.distanceMeters,routes.duration',
+            },
+            body: jsonEncode({
+              'origin': waypoint(source),
+              'destination': waypoint(destination),
+              'travelMode': 'DRIVE',
+              'routingPreference': 'TRAFFIC_AWARE',
+              'polylineQuality': 'HIGH_QUALITY',
+            }),
+          )
+          .timeout(const Duration(seconds: 12));
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        debugPrint('Google Routes ${response.statusCode}: ${response.body}');
+        return null;
+      }
       return parseGoogleResponse(response.body);
     } catch (_) {
       return null;
@@ -222,32 +242,15 @@ class RoadRouteService {
 
   static RoadRouteResult? parseGoogleResponse(String body) {
     try {
-      final decoded = jsonDecode(body);
-      if (decoded is! Map || decoded['status'] != 'OK') return null;
-      final routes = decoded['routes'];
-      if (routes is! List || routes.isEmpty) return null;
-      final route = routes.first as Map;
-      final legs = (route['legs'] as List? ?? const []).whereType<Map>();
-      final points = <LatLng>[];
-      var meters = 0.0, seconds = 0.0;
-      for (final leg in legs) {
-        meters += (leg['distance']?['value'] as num?)?.toDouble() ?? 0;
-        seconds += (leg['duration']?['value'] as num?)?.toDouble() ?? 0;
-        // Step polylines are more detailed than the overview line.
-        for (final step
-            in (leg['steps'] as List? ?? const []).whereType<Map>()) {
-          final encoded = step['polyline']?['points'];
-          if (encoded is String) points.addAll(decodePolyline(encoded));
-        }
-      }
-      if (points.length < 2) {
-        final encoded = route['overview_polyline']?['points'];
-        if (encoded is! String) return null;
-        points
-          ..clear()
-          ..addAll(decodePolyline(encoded));
-      }
+      final route = (jsonDecode(body)['routes'] as List).first as Map;
+      final points = decodePolyline(
+        route['polyline']['encodedPolyline'] as String,
+      );
       if (points.length < 2) return null;
+      final meters = (route['distanceMeters'] as num?)?.toDouble() ?? 0;
+      // Sent as text, e.g. "2310s".
+      final seconds =
+          double.tryParse('${route['duration']}'.replaceAll('s', '')) ?? 0;
       return RoadRouteResult(
         points: points,
         distanceMeters: meters > 0 ? meters : lengthOf(points),
@@ -336,10 +339,16 @@ class RoadRouteService {
           )
           .toList();
       if (points.length < 2) return null;
+      final meters = (route['distance'] as num?)?.toDouble() ?? 0;
       return RoadRouteResult(
         points: points,
-        distanceMeters: (route['distance'] as num?)?.toDouble() ?? 0,
-        durationSeconds: (route['duration'] as num?)?.toDouble() ?? 0,
+        distanceMeters: meters,
+        // OSRM knows no traffic and is far too quick for city driving, so
+        // never promise faster than the fallback speed.
+        durationSeconds: math.max(
+          (route['duration'] as num?)?.toDouble() ?? 0,
+          estimateSeconds(meters),
+        ),
       );
     } catch (_) {
       return null;

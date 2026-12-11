@@ -1,3 +1,4 @@
+import 'kyc_requirements_notice.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -85,6 +86,7 @@ class _KycVerificationTabsState extends State<KycVerificationTabs> {
           }),
         ),
         const SizedBox(height: 16),
+        const KycRequirementsNotice(),
         // Both tabs stay alive so picked files and the DigiLocker status
         // survive switching back and forth.
         Visibility(

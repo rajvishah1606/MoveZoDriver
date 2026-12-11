@@ -121,7 +121,9 @@ class CompleteProfileGate extends StatelessWidget {
   /// yet (a step not done, or the server has not approved the KYC).
   static bool isBlocking(ProfileProvider profile, DriverHomeProvider home) {
     final steps = stepsOf(profile);
-    if (steps == null) return false;
+    // Vehicle or bank counts not loaded: KYC alone can still be incomplete,
+    // and Home must not open with its "Complete your KYC" banner.
+    if (steps == null) return profile.kycLoaded && !profile.isKycComplete;
     return steps.any((step) => step.state != ProfileStepState.done) ||
         !home.canGoOnline;
   }
@@ -168,70 +170,106 @@ class CompleteProfileGate extends StatelessWidget {
         child: RefreshIndicator(
           onRefresh: profile.load,
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(22, 24, 22, 28),
+            padding: const EdgeInsets.fromLTRB(22, 32, 22, 28),
             children: [
-              Icon(
-                Icons.verified_user_outlined,
-                size: 44,
-                color: colorsecondary,
+              Center(
+                child: Container(
+                  width: 72,
+                  height: 72,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: colorsecondary.withValues(alpha: 0.10),
+                  ),
+                  child: Icon(
+                    Icons.verified_user_rounded,
+                    size: 40,
+                    color: colorsecondary,
+                  ),
+                ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 16),
               AppLocalizedText(
                 'complete_profile_title'.tr(),
+                textAlign: TextAlign.center,
                 style: TextStyle(
                   fontFamily: Fonts.satoshiBold,
-                  fontSize: 24,
+                  fontSize: 26,
                   fontWeight: FontWeight.w700,
                   color: colorregulartext,
                 ),
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 8),
               AppLocalizedText(
                 (allSubmitted
                         ? 'complete_profile_review_body'
                         : 'complete_profile_body')
                     .tr(),
+                textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: Fonts.sizeRegular + 1,
                   color: colorRegularSubText,
                 ),
               ),
-              const SizedBox(height: 18),
-              Row(
-                children: [
-                  Expanded(
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(4),
-                      child: LinearProgressIndicator(
-                        key: const ValueKey('complete-profile-progress'),
-                        value: steps.isEmpty ? 0 : done / steps.length,
-                        minHeight: 8,
-                        backgroundColor: colorAppBarButtonBorder,
-                        color: colorStatusGreen,
+              const SizedBox(height: 20),
+              Align(
+                alignment: Alignment.centerRight,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      done == steps.length && steps.isNotEmpty
+                          ? Icons.check_circle_rounded
+                          : Icons.radio_button_unchecked_rounded,
+                      size: 18,
+                      color: colorRegularSubText,
+                    ),
+                    const SizedBox(width: 6),
+                    AppLocalizedText(
+                      'complete_profile_progress'.tr(
+                        namedArgs: {
+                          'done': '$done',
+                          'total': '${steps.length}',
+                        },
+                      ),
+                      style: TextStyle(
+                        fontSize: Fonts.sizeRegular,
+                        fontWeight: FontWeight.w600,
+                        color: colorregulartext,
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 10),
-                  AppLocalizedText(
-                    'complete_profile_progress'.tr(
-                      namedArgs: {'done': '$done', 'total': '${steps.length}'},
+                  ],
+                ),
+              ),
+              const SizedBox(height: 10),
+              // One segment per step, filled left to right by how many are done, so
+              // the bar always matches the "N of M done" count.
+              Row(
+                key: const ValueKey('complete-profile-progress'),
+                children: [
+                  for (var index = 0; index < steps.length; index++) ...[
+                    if (index > 0) const SizedBox(width: 6),
+                    Expanded(
+                      child: Container(
+                        height: 6,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(3),
+                          color: index < done
+                              ? colorStatusGreen
+                              : colorAppBarButtonBorder,
+                        ),
+                      ),
                     ),
-                    style: TextStyle(
-                      fontSize: Fonts.sizeRegular,
-                      fontWeight: FontWeight.w600,
-                      color: colorregulartext,
-                    ),
-                  ),
+                  ],
                 ],
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: 22),
               for (final (index, step) in steps.indexed) ...[
                 _StepTile(
                   number: index + 1,
                   step: step,
                   onTap: () => _open(context, step.target),
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 14),
               ],
               if (profile.isLoading)
                 const Padding(
@@ -265,6 +303,14 @@ class CompleteProfileGate extends StatelessWidget {
                 onPressed: profile.isLoading ? null : profile.load,
                 icon: const Icon(Icons.refresh_rounded),
                 label: AppLocalizedText('complete_profile_check'.tr()),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: colorsecondary,
+                  minimumSize: const Size.fromHeight(52),
+                  side: BorderSide(color: colorAppBarButtonBorder),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
               ),
             ],
           ),
@@ -313,21 +359,53 @@ class _StepTile extends StatelessWidget {
         'complete_profile_upload',
       ),
     };
+    final stepIcon = switch (step.key) {
+      'aadhaar' => Icons.contact_page_outlined,
+      'pan' => Icons.credit_card_outlined,
+      'driving_licence' => Icons.badge_outlined,
+      'vehicle' => Icons.directions_car_outlined,
+      _ => Icons.account_balance_outlined,
+    };
+    final missing = step.state == ProfileStepState.missing;
+    // Missing steps read "Required" in the brand blue, the rest keep their
+    // own status colour.
+    final pillColor = missing ? colorsecondary : color;
     return Container(
       key: ValueKey('complete-profile-step-${step.key}-${step.state.name}'),
-      padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: colorSurface,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: step.state == ProfileStepState.rejected
               ? color
               : colorAppBarButtonBorder,
         ),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x0F000000),
+            blurRadius: 12,
+            offset: Offset(0, 4),
+          ),
+        ],
       ),
       child: Row(
         children: [
-          Icon(icon, color: color, size: 24),
+          Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: colorsecondary.withValues(alpha: 0.10),
+            ),
+            child: Icon(
+              step.state == ProfileStepState.done ? icon : stepIcon,
+              color: step.state == ProfileStepState.done
+                  ? color
+                  : colorsecondary,
+              size: 24,
+            ),
+          ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -342,30 +420,52 @@ class _StepTile extends StatelessWidget {
                     color: colorregulartext,
                   ),
                 ),
-                AppLocalizedText(
-                  statusKey.tr(),
-                  style: TextStyle(
-                    fontSize: Fonts.sizeRegular,
-                    fontWeight: FontWeight.w600,
-                    color: color,
+                const SizedBox(height: 6),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: pillColor.withValues(alpha: 0.10),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: AppLocalizedText(
+                    (missing ? 'complete_profile_required' : statusKey).tr(),
+                    style: TextStyle(
+                      fontSize: Fonts.sizeRegular,
+                      fontWeight: FontWeight.w600,
+                      color: pillColor,
+                    ),
                   ),
                 ),
               ],
             ),
           ),
-          if (actionKey != null)
+          if (actionKey != null) ...[
+            const SizedBox(width: 8),
             FilledButton(
               key: ValueKey('complete-profile-action-${step.key}'),
               onPressed: onTap,
               style: FilledButton.styleFrom(
                 backgroundColor: colorsecondary,
                 foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                minimumSize: const Size(0, 44),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(5),
+                  borderRadius: BorderRadius.circular(12),
                 ),
               ),
-              child: AppLocalizedText(actionKey.tr()),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  AppLocalizedText(actionKey.tr()),
+                  const SizedBox(width: 4),
+                  const Icon(Icons.chevron_right_rounded, size: 20),
+                ],
+              ),
             ),
+          ],
         ],
       ),
     );

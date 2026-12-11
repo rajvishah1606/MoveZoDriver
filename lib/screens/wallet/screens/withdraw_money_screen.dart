@@ -138,6 +138,21 @@ class _WithdrawMoneyScreenState extends State<WithdrawMoneyScreen> {
   int _selected(List<PayoutDestination> accounts) =>
       _account < accounts.length ? _account : 0;
 
+  bool _showError = false;
+
+  String? _errorText(WalletSummary summary) {
+    final key = _showError ? _error(summary) : null;
+    return key?.tr(
+      args: [
+        formatRupees(
+          key == 'wallet_withdraw_min'
+              ? summary.minWithdrawal
+              : summary.availableBalance,
+        ),
+      ],
+    );
+  }
+
   /// Error key, or null when the amount can be withdrawn.
   String? _error(WalletSummary summary) {
     if (_value < summary.minWithdrawal) return 'wallet_withdraw_min';
@@ -146,24 +161,9 @@ class _WithdrawMoneyScreenState extends State<WithdrawMoneyScreen> {
   }
 
   Future<void> _continue(WalletSummary summary, PayoutDestination to) async {
-    final error = _error(summary);
-    if (error != null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: AppLocalizedText(
-            error.tr(
-              args: [
-                formatRupees(summary.minWithdrawal),
-                formatRupees(summary.availableBalance),
-              ],
-            ),
-          ),
-          backgroundColor: Colors.red.shade700,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-      return;
-    }
+    // The error shows below the amount field.
+    setState(() => _showError = true);
+    if (_error(summary) != null) return;
     final amount = _value;
     final provider = context.read<WalletProvider>();
     final result = await provider.withdraw(amount, to);
@@ -254,6 +254,7 @@ class _WithdrawMoneyScreenState extends State<WithdrawMoneyScreen> {
                 const SizedBox(height: 12),
                 WalletAmountField(
                   controller: _amount,
+                  errorText: _errorText(summary),
                   onChanged: () => setState(() {}),
                   trailing: _amount.text.isEmpty
                       ? null

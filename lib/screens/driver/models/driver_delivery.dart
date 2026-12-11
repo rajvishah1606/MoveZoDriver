@@ -12,6 +12,8 @@ class DriverDelivery {
     required this.platformFee,
     required this.gst,
     required this.smartReturnSaving,
+    this.waitAndSave = 0,
+    this.coupon = 0,
     required this.gstin,
   });
 
@@ -27,6 +29,10 @@ class DriverDelivery {
   final int platformFee;
   final int gst;
   final int smartReturnSaving;
+  final int waitAndSave;
+
+  /// Coupon savings; the total is after it.
+  final int coupon;
   final String gstin;
 
   int get totalFare =>
@@ -35,7 +41,9 @@ class DriverDelivery {
       tollCharge +
       platformFee +
       gst -
-      smartReturnSaving;
+      smartReturnSaving -
+      waitAndSave -
+      coupon;
 
   static const sample = DriverDelivery(
     customerName: 'Mahesh Y.',

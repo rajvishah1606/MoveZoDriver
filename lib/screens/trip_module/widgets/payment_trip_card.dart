@@ -87,6 +87,9 @@ class _PaymentTripCardState extends State<PaymentTripCard> {
     final started = offer.acceptedAt ?? offer.startedAt;
     final completed = offer.completedAt;
     if (completed != null) {
+      // The server counts from the trip's start, as the customer sees it.
+      final server = offer.serverDurationMinutes;
+      if (server != null) return server;
       return started != null && completed.isAfter(started)
           ? (completed.difference(started).inSeconds / 60).ceil()
           : null;

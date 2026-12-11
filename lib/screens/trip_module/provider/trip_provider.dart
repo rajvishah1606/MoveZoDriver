@@ -1,10 +1,13 @@
+import 'package:easy_localization/easy_localization.dart';
 import '../../../core/services/scheduled_job_limit.dart';
 import 'dart:async';
 import 'package:flutter/foundation.dart';
+import '../../../core/utils/app_log.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../core/constants/api_endpoints.dart';
 import '../../../core/services/api_service.dart';
+import '../../../core/services/auth_session_manager.dart';
 import '../../../core/services/shared_preferences.dart';
 import '../../orders/models/driver_bid.dart';
 import '../data/bid_repository.dart';
@@ -57,12 +60,15 @@ class TripProvider extends ChangeNotifier {
     _activeOrders = [];
     _nextTripId = null;
     _nextTripData = null;
+    _nextTripStatus = null;
     _finishedOrders = [];
     _myBids = [];
     _historyPage.clear();
     _historyHasMore.clear();
     _driverCancelled.clear();
     _tripStops.clear();
+    _stopsLoaded.clear();
+    _stopsFailed.clear();
     _stopProgress.clear();
     _cancelledElsewhere.clear();
     _cancellationAnnounced.clear();
@@ -132,6 +138,111 @@ class TripProvider extends ChangeNotifier {
   bool isNextTrip(Map<String, dynamic> data) =>
       _nextTripId != null && _idOf(data) == _nextTripId;
 
+  /// The next trip's status as the trip itself last reported it.
+  String? _nextTripStatus;
+
+  static String _statusOf(Map<String, dynamic>? data) =>
+      '${data?['tripStatus'] ?? data?['status'] ?? ''}'.trim().toLowerCase();
+
+  /// The server holds the next trip as `queued`: only then can it be
+  /// cancelled without a penalty.
+  bool get nextTripQueued =>
+      _nextTripId != null &&
+      (_nextTripStatus ?? _statusOf(nextTrip)) == 'queued';
+
+  /// Asks the server for the next trip's status. Null when it can't say.
+  Future<String?> _refreshNextTripStatus() async {
+    final id = _nextTripId;
+    if (id == null) return null;
+    try {
+      final trip = _activeTripFrom(
+        await _apiService.get(ApiEndpoints.tripDetails(id), requiresAuth: true),
+      );
+      final status = _statusOf(trip);
+      if (status.isEmpty || id != _nextTripId) return null;
+      _nextTripStatus = status;
+      notifyListeners();
+      return status;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Forgets the next trip, leaving the trip in progress as it is.
+  Future<void> _removeNextTrip(String tripId) async {
+    bool same(Map<String, dynamic> data) => _idOf(data) == tripId;
+    _upcomingOrders = _upcomingOrders.where((data) => !same(data)).toList();
+    _activeOrders = _activeOrders.where((data) => !same(data)).toList();
+    if (_activeTrip != null && same(_activeTrip!)) _activeTrip = null;
+    if (_nextTripId == tripId) {
+      _nextTripId = null;
+      _nextTripData = null;
+      _nextTripStatus = null;
+      await AppPreferences.setNextTripId(null);
+    }
+    await AppPreferences.removeTripProgress(tripId);
+    notifyListeners();
+  }
+
+  bool _isCancellingQueued = false;
+  bool get isCancellingQueued => _isCancellingQueued;
+
+  /// `POST /trips/{id}/cancel` for the queued trip: no penalty, and the
+  /// current trip is untouched. Returns true once that trip is gone. On false,
+  /// [errorMessage] says why; it is never retried or moved to another trip.
+  Future<bool> cancelQueuedTrip(String tripId) async {
+    if (_isCancellingQueued || tripId != _nextTripId) return false;
+    _isCancellingQueued = true;
+    _errorMessage = null;
+    _lastSuspendedUntil = null;
+    _lastCancelMessage = null;
+    notifyListeners();
+    try {
+      // It may have become the current trip: cancelling then has a penalty.
+      final status = await _refreshNextTripStatus();
+      if (status != null && status != 'queued') {
+        if (status.startsWith('cancel')) {
+          await _removeNextTrip(tripId);
+          return true;
+        }
+        _errorMessage = 'queued_cancel_unavailable';
+        await loadOrders();
+        return false;
+      }
+      _driverCancelled.add(tripId);
+      final response = await _apiService.post(
+        ApiEndpoints.cancelTrip(tripId),
+        const <String, dynamic>{},
+        requiresAuth: true,
+      );
+      _lastSuspendedUntil = _suspendedUntilIn(response);
+      final message = _data(response)['message']?.toString().trim();
+      if (message != null && message.isNotEmpty) _lastCancelMessage = message;
+      await _removeNextTrip(tripId);
+      await loadOrders();
+      return true;
+    } on ApiException catch (error) {
+      _driverCancelled.remove(tripId);
+      final gone =
+          error.statusCode == 404 ||
+          (error.statusCode == 409 &&
+              error.message.toLowerCase().contains('already been cancelled'));
+      if (gone) await _removeNextTrip(tripId);
+      if (gone || error.statusCode == 409) await loadOrders();
+      _errorMessage = error.message;
+      // Already cancelled is what the driver asked for.
+      return gone && error.statusCode == 409;
+    } catch (_) {
+      // Unknown outcome: the card stays until the server confirms.
+      _driverCancelled.remove(tripId);
+      _errorMessage = 'cant_reach_cancel_failed';
+      return false;
+    } finally {
+      _isCancellingQueued = false;
+      notifyListeners();
+    }
+  }
+
   /// The reserved next trip, from the freshest list that has it.
   Map<String, dynamic>? get nextTrip {
     final id = _nextTripId;
@@ -154,8 +265,10 @@ class TripProvider extends ChangeNotifier {
     if (tripId.isEmpty) return;
     _nextTripId = tripId;
     _nextTripData = {...offerData, 'tripId': tripId};
+    _nextTripStatus = null;
     await AppPreferences.setNextTripId(tripId);
     notifyListeners();
+    unawaited(_refreshNextTripStatus());
   }
 
   Future<void> _loadNextTripId() async {
@@ -171,6 +284,7 @@ class TripProvider extends ChangeNotifier {
     if (!gone) return;
     _nextTripId = null;
     _nextTripData = null;
+    _nextTripStatus = null;
     unawaited(AppPreferences.setNextTripId(null));
   }
 
@@ -189,6 +303,7 @@ class TripProvider extends ChangeNotifier {
     }
     _nextTripId = null;
     _nextTripData = null;
+    _nextTripStatus = null;
     _activeTrip = data;
     _startedPickups.add(id);
     await AppPreferences.setNextTripId(null);
@@ -214,6 +329,7 @@ class TripProvider extends ChangeNotifier {
     if (_nextTripId == id) {
       _nextTripId = null;
       _nextTripData = null;
+      _nextTripStatus = null;
       await AppPreferences.setNextTripId(null);
     }
     await loadOrders();
@@ -589,6 +705,19 @@ class TripProvider extends ChangeNotifier {
         _activeOrders;
     _finishedOrders = others(results[2]) ?? _finishedOrders;
     _dropNextTripIfGone();
+    // A trip the server holds as queued is the next one, even if it was not
+    // reserved on this phone (e.g. after reinstalling).
+    if (_nextTripId == null) {
+      for (final row in [?_activeTrip, ..._activeOrders, ..._upcomingOrders]) {
+        if (_statusOf(row) == 'queued' && _idOf(row) != null) {
+          _nextTripId = _idOf(row);
+          _nextTripData = row;
+          await AppPreferences.setNextTripId(_nextTripId);
+          break;
+        }
+      }
+    }
+    await _refreshNextTripStatus();
     _tripHistory = [..._upcomingOrders, ..._activeOrders, ..._finishedOrders];
     try {
       _myBids = await bids.myBids();
@@ -845,6 +974,27 @@ class TripProvider extends ChangeNotifier {
     }
   }
 
+  /// Sends a trip OTP to be checked. A 401 about the OTP is a wrong code, not
+  /// an expired login, so it must not sign the partner out mid-trip. `post`
+  /// would, hence `postOptional`.
+  Future<dynamic> _postOtp(String url, Map<String, dynamic> body) async {
+    try {
+      return await _apiService.postOptional(url, body);
+    } on ApiException catch (error) {
+      if (error.statusCode != 401) rethrow;
+      if (error.message.toLowerCase().contains('otp')) {
+        throw ApiException(
+          statusCode: 400,
+          message: 'Incorrect OTP, try again.',
+          errorCode: error.errorCode,
+        );
+      }
+      // Any other 401 is a real expired login.
+      await AuthSessionManager.handleUnauthorized();
+      rethrow;
+    }
+  }
+
   Future<bool> pickupOtp({
     required String tripId,
     required String action,
@@ -895,7 +1045,10 @@ class TripProvider extends ChangeNotifier {
   }) => _run(() async {
     if (const {'in_transit', 'started'}.contains(status.trim().toLowerCase()) &&
         !await confirmPickupVerification(tripId)) {
-      throw ApiException(statusCode: 0, message: 'pickup_help_start_blocked');
+      throw ApiException(
+        statusCode: 0,
+        message: 'pickup_help_start_blocked'.tr(),
+      );
     }
     await _apiService.post(ApiEndpoints.tripStatus(tripId), {
       'status': status,
@@ -922,6 +1075,13 @@ class TripProvider extends ChangeNotifier {
   final Map<String, List<TripStop>> _tripStops = {};
   final Map<String, Map<String, String>> _stopProgress = {};
 
+  /// Trips whose stops were read from the server this session (after an app
+  /// restart nothing is known until then), and those whose last read failed.
+  final Set<String> _stopsLoaded = {};
+  final Set<String> _stopsFailed = {};
+  bool stopsLoaded(String tripId) => _stopsLoaded.contains(tripId);
+  bool stopsLoadFailed(String tripId) => _stopsFailed.contains(tripId);
+
   /// Reads [tripId]'s stops (`GET /trips/{id}`). Failures keep what is
   /// already known.
   Future<void> loadTripStops(String tripId) async {
@@ -935,9 +1095,21 @@ class TripProvider extends ChangeNotifier {
       );
       if (data != null) {
         final stops = TripOfferData(data).deliveryStops;
+        AppLog.api(
+          'trip $tripId stops: '
+          '${[for (final s in stops) '${s.id.isEmpty ? 'NO-ID' : s.id}:${s.status}']}'
+          ' (raw keys: ${data.keys.toList()})',
+        );
         if (stops.isNotEmpty) _tripStops[tripId] = stops;
+        _stopsLoaded.add(tripId);
+        _stopsFailed.remove(tripId);
+      } else {
+        _stopsFailed.add(tripId);
       }
-    } catch (error) {}
+    } catch (error) {
+      AppLog.error('loadTripStops failed', error);
+      _stopsFailed.add(tripId);
+    }
     notifyListeners();
   }
 
@@ -996,14 +1168,14 @@ class TripProvider extends ChangeNotifier {
     return true;
   }
 
-  /// Sends the stop's delivery photo, then closes the stop. A retry after the
-  /// photo went through only closes it.
+  /// Closes the stop, first sending its photo when the driver added one (it
+  /// is optional). A retry after the photo went through only closes it.
   Future<bool> completeStop({
     required String tripId,
     required String stopId,
-    required String photoPath,
+    String? photoPath,
   }) async {
-    if (_stopProgress[tripId]?[stopId] != 'proof') {
+    if (photoPath != null && _stopProgress[tripId]?[stopId] != 'proof') {
       final sent = await submitStopEpod(
         tripId: tripId,
         stopId: stopId,
@@ -1142,9 +1314,9 @@ class TripProvider extends ChangeNotifier {
 
     final dynamic response;
     try {
-      response = await _apiService.post(ApiEndpoints.tripEpodOtp(tripId), {
+      response = await _postOtp(ApiEndpoints.tripEpodOtp(tripId), {
         'deliveryOtp': deliveryOtp,
-      }, requiresAuth: true);
+      });
     } on ApiException catch (error) {
       if (_lockCodes.contains(error.errorCode) || error.statusCode == 429) {
         await used(0);
@@ -1192,6 +1364,7 @@ class TripProvider extends ChangeNotifier {
           'assignedAt',
           'startedAt',
           'completedAt',
+          'durationMinutes',
         ])
           if (trip?[key] != null) key: trip![key],
       };
@@ -1530,10 +1703,10 @@ class TripProvider extends ChangeNotifier {
       }
       dynamic response;
       try {
-        response = await _apiService.post(ApiEndpoints.pickupOtpV2(tripId), {
+        response = await _postOtp(ApiEndpoints.pickupOtpV2(tripId), {
           'action': 'verify',
           'otp': otp,
-        }, requiresAuth: true);
+        });
       } on ApiException catch (error) {
         if (_lockCodes.contains(error.errorCode) || error.statusCode == 429) {
           _pickupOtpAttemptsLeft[tripId] = 0;
@@ -1717,7 +1890,10 @@ class TripProvider extends ChangeNotifier {
     }
     return _run(() async {
       if (!await confirmPickupVerification(tripId)) {
-        throw ApiException(statusCode: 0, message: 'pickup_help_start_blocked');
+        throw ApiException(
+          statusCode: 0,
+          message: 'pickup_help_start_blocked'.tr(),
+        );
       }
       final checklistResponse = await _apiService.multipartPut(
         ApiEndpoints.loadingChecklist(tripId),

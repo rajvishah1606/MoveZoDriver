@@ -12,7 +12,16 @@ class PaymentFareCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final lines = offer.fareLines;
+    // The server's "Fare Adjustment" row is not shown on payment; the total
+    // is the server's and stays as sent.
+    final lines = [
+      for (final line in offer.fareLines)
+        if (!line.label
+            .toLowerCase()
+            .replaceAll('_', ' ')
+            .contains('fare adjustment'))
+          line,
+    ];
     final style = TextStyle(
       fontFamily: Fonts.satoshiRegular,
       color: Colors.white,
@@ -110,6 +119,19 @@ class PaymentFareCard extends StatelessWidget {
             textBaseline: TextBaseline.alphabetic,
             children: [
               Expanded(child: AppLocalizedText('Total Fare', style: style)),
+              // With a coupon, the total before it is shown crossed out.
+              if (offer.fareBeforePromo case final before?)
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: AppLocalizedText(
+                    '₹$before',
+                    translate: false,
+                    style: style.copyWith(
+                      color: Colors.white54,
+                      decoration: TextDecoration.lineThrough,
+                    ),
+                  ),
+                ),
               AppLocalizedText(
                 offer.fare == '—' ? '—' : '₹${offer.fare}',
                 style: style.copyWith(

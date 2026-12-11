@@ -3,10 +3,12 @@ import 'dart:convert';
 import 'dart:typed_data';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import '../utils/app_log.dart';
 import 'package:http_parser/http_parser.dart';
 
 import 'shared_preferences.dart';
 import 'auth_session_manager.dart';
+import 'network_guard.dart';
 
 class ApiService {
   /// Private document bytes are never sent to the response logger or persisted.
@@ -22,31 +24,36 @@ class ApiService {
       ..followRedirects = false;
     final client = http.Client();
     try {
-      final response = await client
-          .send(request)
-          .timeout(const Duration(seconds: 30));
-      if (response.statusCode != 200) {
-        if (response.statusCode == 401) {
-          await AuthSessionManager.handleUnauthorized();
+      return await NetworkGuard.run(() async {
+        final response = await client
+            .send(request)
+            .timeout(const Duration(seconds: 30));
+        if (response.statusCode != 200) {
+          if (response.statusCode == 401) {
+            await AuthSessionManager.handleUnauthorized();
+          }
+          throw ApiException(
+            statusCode: response.statusCode,
+            message: 'surepass_document_error',
+          );
         }
-        throw ApiException(
-          statusCode: response.statusCode,
-          message: 'surepass_document_error',
-        );
-      }
-      final bytes = BytesBuilder(copy: false);
-      await for (final chunk in response.stream.timeout(
-        const Duration(seconds: 30),
-      )) {
-        if (bytes.length + chunk.length > maxBytes) {
+        final bytes = BytesBuilder(copy: false);
+        await for (final chunk in response.stream.timeout(
+          const Duration(seconds: 30),
+        )) {
+          if (bytes.length + chunk.length > maxBytes) {
+            throw ApiException(
+              statusCode: 0,
+              message: 'surepass_document_error',
+            );
+          }
+          bytes.add(chunk);
+        }
+        if (bytes.length == 0) {
           throw ApiException(statusCode: 0, message: 'surepass_document_error');
         }
-        bytes.add(chunk);
-      }
-      if (bytes.length == 0) {
-        throw ApiException(statusCode: 0, message: 'surepass_document_error');
-      }
-      return bytes.takeBytes();
+        return bytes.takeBytes();
+      });
     } finally {
       client.close();
     }
@@ -72,9 +79,20 @@ class ApiService {
       }
 
       headers['Authorization'] = 'Bearer $accessToken';
+      _printToken(accessToken);
     }
 
     return headers;
+  }
+
+  static String? _printedToken;
+
+  /// Debug builds only: the driver's access token, once per new token, for
+  /// testing the API (e.g. in Postman). Not through [AppLog], which masks it.
+  static void _printToken(String token) {
+    if (!kDebugMode || token == _printedToken) return;
+    _printedToken = token;
+    debugPrint('[DRIVER TOKEN] $token');
   }
 
   Future<dynamic> _processResponse(
@@ -83,6 +101,7 @@ class ApiService {
     required Uri uri,
     bool handleUnauthorized = false,
   }) async {
+    AppLog.api('${method} ${uri} -> ${response.statusCode} ${response.body}');
     Map<String, dynamic> body = <String, dynamic>{};
     if (response.body.isNotEmpty) {
       try {
@@ -197,7 +216,9 @@ class ApiService {
     final uri = Uri.parse(url);
     final headers = await _getHeaders(requiresAuth: true);
 
-    final response = await http.get(uri, headers: headers);
+    final response = await NetworkGuard.run(
+      () => http.get(uri, headers: headers),
+    );
     return _processResponse(response, method: 'GET', uri: uri);
   }
 
@@ -206,10 +227,8 @@ class ApiService {
     final uri = Uri.parse(url);
     final headers = await _getHeaders(requiresAuth: true);
 
-    final response = await http.post(
-      uri,
-      headers: headers,
-      body: jsonEncode(body),
+    final response = await NetworkGuard.run(
+      () => http.post(uri, headers: headers, body: jsonEncode(body)),
     );
     return _processResponse(response, method: 'POST', uri: uri);
   }
@@ -219,7 +238,10 @@ class ApiService {
     final uri = Uri.parse(url);
     final headers = await _getHeaders(requiresAuth: requiresAuth);
 
-    final response = await http.get(uri, headers: headers);
+    final response = await NetworkGuard.run(
+      () => http.get(uri, headers: headers),
+      notify: requiresAuth,
+    );
     return _processResponse(
       response,
       method: 'GET',
@@ -237,6 +259,7 @@ class ApiService {
   }) async {
     final uri = Uri.parse(url);
     final encodedBody = jsonEncode(body);
+    AppLog.api('POST $uri body: $encodedBody');
 
     // Attach Authorization header if token is provided
     final headers = requiresAuth
@@ -247,10 +270,9 @@ class ApiService {
     }
 
     try {
-      final response = await http.post(
-        uri,
-        headers: headers,
-        body: encodedBody,
+      final response = await NetworkGuard.run(
+        () => http.post(uri, headers: headers, body: encodedBody),
+        notify: requiresAuth || token?.isNotEmpty == true,
       );
       return _processResponse(
         response,
@@ -286,8 +308,9 @@ class ApiService {
     for (final (field, path) in files) {
       request.files.add(await _imageMultipartFile(field, path));
     }
-    final streamedResponse = await request.send();
-    final response = await http.Response.fromStream(streamedResponse);
+    final response = await NetworkGuard.run(
+      () async => http.Response.fromStream(await request.send()),
+    );
     return _processResponse(
       response,
       method: 'POST',
@@ -324,8 +347,9 @@ class ApiService {
     }
 
     try {
-      final streamedResponse = await request.send();
-      final response = await http.Response.fromStream(streamedResponse);
+      final response = await NetworkGuard.run(
+        () async => http.Response.fromStream(await request.send()),
+      );
       return _processResponse(
         response,
         method: 'POST',
@@ -363,8 +387,9 @@ class ApiService {
       request.files.add(await _imageMultipartFile(file.key, file.value));
     }
     try {
-      final streamedResponse = await request.send();
-      final response = await http.Response.fromStream(streamedResponse);
+      final response = await NetworkGuard.run(
+        () async => http.Response.fromStream(await request.send()),
+      );
       return _processResponse(
         response,
         method: 'PATCH',
@@ -400,8 +425,9 @@ class ApiService {
       }
     }
     try {
-      final streamedResponse = await request.send();
-      final response = await http.Response.fromStream(streamedResponse);
+      final response = await NetworkGuard.run(
+        () async => http.Response.fromStream(await request.send()),
+      );
       return _processResponse(
         response,
         method: 'PUT',
@@ -447,10 +473,9 @@ class ApiService {
     final headers = await _getHeaders(requiresAuth: requiresAuth);
 
     try {
-      final response = await http.patch(
-        uri,
-        headers: headers,
-        body: encodedBody,
+      final response = await NetworkGuard.run(
+        () => http.patch(uri, headers: headers, body: encodedBody),
+        notify: requiresAuth,
       );
       return _processResponse(
         response,
@@ -473,7 +498,10 @@ class ApiService {
     final headers = await _getHeaders(requiresAuth: requiresAuth);
 
     try {
-      final response = await http.put(uri, headers: headers, body: encodedBody);
+      final response = await NetworkGuard.run(
+        () => http.put(uri, headers: headers, body: encodedBody),
+        notify: requiresAuth,
+      );
       return _processResponse(
         response,
         method: 'PUT',
@@ -491,7 +519,10 @@ class ApiService {
     final headers = await _getHeaders(requiresAuth: requiresAuth);
 
     try {
-      final response = await http.delete(uri, headers: headers);
+      final response = await NetworkGuard.run(
+        () => http.delete(uri, headers: headers),
+        notify: requiresAuth,
+      );
       return _processResponse(
         response,
         method: 'DELETE',

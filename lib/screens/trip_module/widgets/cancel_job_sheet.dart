@@ -28,6 +28,7 @@ abstract final class CancelJobSheet {
     BuildContext context, {
     required String tripId,
     required TripOfferData offer,
+    bool? reachedPickup,
   }) async {
     final cancelled = await showModalBottomSheet<bool>(
       context: context,
@@ -38,7 +39,11 @@ abstract final class CancelJobSheet {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      builder: (_) => _CancelJobSheet(tripId: tripId, offer: offer),
+      builder: (_) => _CancelJobSheet(
+        tripId: tripId,
+        offer: offer,
+        reachedPickup: reachedPickup ?? offer.reachedPickup,
+      ),
     );
     if (cancelled != true || !context.mounted) return;
     final overlay = Navigator.of(context, rootNavigator: true).overlay;
@@ -63,10 +68,17 @@ abstract final class CancelJobSheet {
 }
 
 class _CancelJobSheet extends StatefulWidget {
-  const _CancelJobSheet({required this.tripId, required this.offer});
+  const _CancelJobSheet({
+    required this.tripId,
+    required this.offer,
+    required this.reachedPickup,
+  });
 
   final String tripId;
   final TripOfferData offer;
+
+  /// Cancelling now pauses the account for 1 hour.
+  final bool reachedPickup;
 
   @override
   State<_CancelJobSheet> createState() => _CancelJobSheetState();
@@ -263,15 +275,28 @@ class _CancelJobSheetState extends State<_CancelJobSheet> {
                     ),
                   ],
                   const SizedBox(height: 8),
-                  AppLocalizedText(
-                    'cancel_job_suspension_warning'.tr(),
-                    key: const ValueKey('cancel-job-suspension'),
-                    style: TextStyle(
-                      fontSize: Fonts.sizeRegular,
-                      fontWeight: FontWeight.w700,
-                      color: danger,
+                  // Cancelling on the way to the pickup does not suspend; once
+                  // the driver has reached it, the account is paused 1 hour.
+                  if (widget.reachedPickup)
+                    AppLocalizedText(
+                      'cancel_job_suspension_warning'.tr(),
+                      key: const ValueKey('cancel-job-suspension'),
+                      style: TextStyle(
+                        fontSize: Fonts.sizeRegular,
+                        fontWeight: FontWeight.w700,
+                        color: danger,
+                      ),
+                    )
+                  else
+                    AppLocalizedText(
+                      'cancel_job_no_suspension'.tr(),
+                      key: const ValueKey('cancel-job-no-suspension'),
+                      style: TextStyle(
+                        fontSize: Fonts.sizeRegular,
+                        fontWeight: FontWeight.w700,
+                        color: colorStatusGreen,
+                      ),
                     ),
-                  ),
                   const SizedBox(height: 4),
                   AppLocalizedText(
                     'cancel_job_note'.tr(),

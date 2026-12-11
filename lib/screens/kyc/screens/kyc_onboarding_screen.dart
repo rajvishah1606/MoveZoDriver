@@ -1,3 +1,4 @@
+import '../widgets/kyc_requirements_notice.dart';
 import 'package:movezodriver/core/widgets/app_localized_text.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
@@ -354,6 +355,7 @@ class _KycOnboardingScreenState extends State<KycOnboardingScreen> {
           // ],
           // ),
           // ),
+          const KycRequirementsNotice(),
           // Hidden once Aadhaar is verified, but kept running so its status
           // updates continue.
           Visibility(
