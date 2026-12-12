@@ -12,7 +12,11 @@ class DeclineIconButton extends StatelessWidget {
     this.size = 46,
     this.borderRadius = 10,
     this.filled = false,
+    this.color,
   });
+
+  /// Border and minus of the outlined button; the secondary colour if null.
+  final Color? color;
 
   /// The New Request design: a red square with a white minus.
   final bool filled;
@@ -40,8 +44,8 @@ class DeclineIconButton extends StatelessWidget {
               padding: EdgeInsets.zero,
               side: BorderSide(
                 color: onPressed == null
-                    ? colorsecondary.withValues(alpha: 0.4)
-                    : colorsecondary,
+                    ? (color ?? colorsecondary).withValues(alpha: 0.4)
+                    : color ?? colorsecondary,
                 width: 1.2,
               ),
               shape: RoundedRectangleBorder(
@@ -52,8 +56,7 @@ class DeclineIconButton extends StatelessWidget {
               CommonImages.declineButton,
               width: 20,
               height: 20,
-              // The image in the secondary colour.
-              color: colorsecondary,
+              color: color ?? colorsecondary,
               colorBlendMode: BlendMode.srcIn,
               semanticLabel: 'Decline',
             ),

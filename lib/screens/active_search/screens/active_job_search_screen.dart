@@ -15,6 +15,7 @@ import '../../driver/provider/driver_home_provider.dart';
 import '../../orders/models/driver_bid.dart';
 import '../../orders/widgets/bid_card.dart';
 import '../../trip_module/models/trip_offer_data.dart';
+import '../../trip_module/widgets/trip_components.dart';
 import '../../trip_module/widgets/trip_extra_stops.dart';
 import '../../trip_module/provider/trip_provider.dart';
 import '../../trip_module/screens/pickup_direction_screen.dart';
@@ -24,7 +25,6 @@ import '../models/active_search_job.dart';
 import '../provider/active_search_provider.dart';
 import 'package:movezodriver/core/widgets/app_icon.dart';
 import 'package:movezodriver/core/constants/common_images.dart';
-import '../../../core/utils/vehicle_type_label.dart';
 
 /// DA-01: the Job Board (from the Home card): nearby deliveries and scheduled
 /// shifting requests, refreshed every 15 seconds, each with Accept.
@@ -33,6 +33,9 @@ class ActiveJobSearchScreen extends StatelessWidget {
 
   /// The index of the My Bids tab.
   static const myBidsTab = 2;
+
+  /// My Bids is hidden for now; true shows the tab again.
+  static const showMyBids = false;
 
   /// The tab open at the start (Available Now).
   final int initialTab;
@@ -361,49 +364,67 @@ class _ActiveJobSearchViewState extends State<_ActiveJobSearchView>
         .where((bid) => bid.isOpen)
         .toList();
     Widget tab(String key, int count, {bool muted = false}) => Tab(
+      height: 36,
       child: Opacity(
         opacity: muted ? 0.45 : 1,
         child: AppLocalizedText(
-          '${key.tr()} ($count)',
+          '${key.tr()} · $count',
           translate: false,
           maxLines: 1,
         ),
       ),
     );
+    const tabCount = ActiveJobSearchScreen.showMyBids ? 3 : 2;
     return DefaultTabController(
-      length: 3,
-      initialIndex: widget.initialTab,
+      length: tabCount,
+      // Links to the hidden My Bids tab open Available Now.
+      initialIndex: widget.initialTab < tabCount ? widget.initialTab : 0,
       child: Scaffold(
         backgroundColor: colorbackground,
         appBar: const CommonAppBar(
-          title: 'job_board',
+          title: 'active_jobs',
           subtitle: 'active_search_subtitle',
         ),
         body: Column(
           children: [
-            // DA-01: Available Now | Scheduled | My Bids.
-            TabBar(
-              key: const ValueKey('job-board-tabs'),
-              labelColor: colorsecondary,
-              unselectedLabelColor: colorRegularSubText,
-              indicatorColor: colorsecondary,
-              labelStyle: const TextStyle(
-                fontSize: Fonts.sizeRegular + 1,
-                fontWeight: FontWeight.w700,
+            // DA-01: Available Now | Scheduled | My Bids (see showMyBids).
+            Container(
+              margin: const EdgeInsets.fromLTRB(20, 4, 20, 0),
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(
+                color: colorSurface,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: themed(0xFFEDECEF)),
               ),
-              tabs: [
-                // DA-06: greyed while on a job.
-                tab('job_board_available_now', now.length, muted: onJob),
-                tab('job_board_scheduled', later.length),
-                tab('my_bids', bids.length),
-              ],
+              child: TabBar(
+                key: const ValueKey('job-board-tabs'),
+                labelColor: Colors.white,
+                unselectedLabelColor: colorregulartext,
+                indicator: BoxDecoration(
+                  gradient: primaryGradient,
+                  borderRadius: BorderRadius.circular(7),
+                ),
+                indicatorSize: TabBarIndicatorSize.tab,
+                dividerColor: Colors.transparent,
+                labelStyle: const TextStyle(
+                  fontSize: Fonts.sizeRegular + 1,
+                  fontWeight: FontWeight.w700,
+                ),
+                tabs: [
+                  // DA-06: greyed while on a job.
+                  tab('job_board_available_now', now.length, muted: onJob),
+                  tab('job_board_scheduled', later.length),
+                  if (ActiveJobSearchScreen.showMyBids)
+                    tab('my_bids', bids.length),
+                ],
+              ),
             ),
             Expanded(
               child: TabBarView(
                 children: [
                   _jobList(search, now, onJob: onJob, instant: true),
                   _jobList(search, later, onJob: onJob, instant: false),
-                  _bidList(bids),
+                  if (ActiveJobSearchScreen.showMyBids) _bidList(bids),
                 ],
               ),
             ),
@@ -460,10 +481,8 @@ class _ActiveJobSearchViewState extends State<_ActiveJobSearchView>
               // DA-06: instant jobs wait until the current job is done.
               blocked:
                   _openingTrip || search.isBusy || (onJob && !job.isFutureJob),
-              // No offer countdown on either tab; only an ended offer is
-              // marked.
-              showOfferTime: false,
               onAccept: () => _accept(job),
+              onDecline: () => search.decline(job),
             ),
             const SizedBox(height: 12),
           ],
@@ -499,55 +518,17 @@ class _JobCard extends StatelessWidget {
     required this.job,
     required this.accepting,
     required this.onAccept,
+    required this.onDecline,
     this.blocked = false,
-    this.showOfferTime = true,
   });
 
   final ActiveSearchJob job;
   final bool accepting;
   final VoidCallback onAccept;
+  final VoidCallback onDecline;
 
   /// On a job: an instant job can be seen but not accepted.
   final bool blocked;
-
-  /// Whether the footer says when the offer ends. An ended offer is always
-  /// marked as expired.
-  final bool showOfferTime;
-
-  /// Label key, icon and accent colour for each kind of job.
-  (String, IconData, Color) get _style => switch (job.kind) {
-    ActiveJobKind.delivery => (
-      'active_job_delivery',
-      Icons.local_shipping_rounded,
-      themed(0xFF1648FF),
-    ),
-    ActiveJobKind.scheduledDelivery => (
-      'active_job_scheduled_delivery',
-      Icons.event_available_rounded,
-      themed(0xFF7C3AED),
-    ),
-    ActiveJobKind.officeShifting => (
-      'active_job_office_shifting',
-      Icons.business_rounded,
-      themed(0xFF0F766E),
-    ),
-    ActiveJobKind.homeShifting => (
-      'active_job_home_shifting',
-      Icons.home_rounded,
-      themed(0xFFE8710A),
-    ),
-  };
-
-  /// The vehicle type's name; without the vehicle types, its code made
-  /// readable ("pickup_8ft" -> "Pickup 8ft").
-  /// The vehicle type ("Two Wheeler", "Truck"…), from the class code or,
-  /// when the code says nothing, its catalogue name.
-  static String _vehicleName(VehicleProvider? vehicles, String code) {
-    if (code.isEmpty) return '';
-    if (vehicleTypeKey(code) != null) return vehicleTypeLabel(code);
-    final name = vehicles?.vehicleClassName(code) ?? code;
-    return vehicleTypeLabel(name);
-  }
 
   static String _slotText(ActiveSearchJob job, DateTime at) {
     final end = TripOfferData(job.raw).scheduledWindowEnd;
@@ -557,121 +538,80 @@ class _JobCard extends StatelessWidget {
         : '$day, ${TripOfferData.clockLabel(at)} – ${TripOfferData.clockLabel(end)}';
   }
 
-  /// "Offer ends in 4:32", or the date when further than an hour away. Null
-  /// when there is nothing to say about the offer.
-  String? _deadlineLabel() {
-    final deadline = job.deadline;
-    if (deadline == null) return null;
-    final left = deadline.difference(DateTime.now());
-    if (left.isNegative) return 'active_search_offer_expired'.tr();
-    if (!showOfferTime) return null;
-    if (left.inHours >= 1) {
-      return 'active_search_offer_until'.tr(
-        args: [DateFormat('d MMM, h:mm a').format(deadline)],
-      );
-    }
-    final seconds = (left.inSeconds % 60).toString().padLeft(2, '0');
-    return 'active_search_offer_ends'.tr(args: ['${left.inMinutes}:$seconds']);
+  /// "Today, 10 Dec" over "Slot: 6:00 PM - 8:00 PM".
+  String _schedule(DateTime at) {
+    final end = TripOfferData(job.raw).scheduledWindowEnd;
+    final day = DateFormat('d MMM').format(at);
+    final slot = end != null && end.isAfter(at)
+        ? '${TripOfferData.clockLabel(at)} - ${TripOfferData.clockLabel(end)}'
+        : TripOfferData.clockLabel(at);
+    return '${DateUtils.isSameDay(at, DateTime.now()) ? '${'next_job_today'.tr()}, ' : ''}$day\n'
+        '${'job_slot'.tr(args: [slot])}';
   }
 
   @override
   Widget build(BuildContext context) {
-    final (label, icon, accent) = _style;
-    final vehicles = context.watch<VehicleProvider?>();
-    final vehicleName = _vehicleName(vehicles, job.vehicleClass);
-    final deadline = _deadlineLabel();
-    final urgent =
-        deadline != null &&
-        job.deadline!.difference(DateTime.now()).inMinutes < 5;
+    final expired = job.deadline?.isBefore(DateTime.now()) ?? false;
+    final at = job.isFutureJob ? job.scheduledAt : null;
+    final amount = job.earning ?? job.fare;
+    final trip = job.tripDistanceKm;
+    // To the pickup, then on to the drop.
+    final total = trip == null ? null : trip + (job.distanceKm ?? 0);
+    final totalText = total == null
+        ? ''
+        : 'job_total_km'.tr(args: [TripOfferData.kmLabel(total)]);
+    final left = expired
+        ? 'active_search_offer_expired'.tr()
+        : at != null
+        ? _schedule(at)
+        : totalText;
+    const white = TextStyle(fontSize: 13, color: Colors.white, height: 1.6);
     return Container(
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: colorSurface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: themed(0xFFE7EAF0)),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x0D14251F),
-            blurRadius: 16,
-            offset: Offset(0, 6),
-          ),
-        ],
+        color: themed(0xFFF9F9F9),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      foregroundDecoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: colorDashedBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(14, 14, 14, 0),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            decoration: BoxDecoration(gradient: primaryGradient),
             child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  width: 42,
-                  height: 42,
-                  decoration: BoxDecoration(
-                    color: accent.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(11),
-                  ),
-                  child: Icon(icon, color: accent, size: 22),
-                ),
-                const SizedBox(width: 11),
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // DA-01: the job type chip.
-                      Container(
-                        key: ValueKey('job-type-${job.key}'),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 3,
-                        ),
-                        decoration: BoxDecoration(
-                          color: accent.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        child: AppLocalizedText(
-                          label.tr().toUpperCase(),
-                          style: TextStyle(
-                            fontSize: Fonts.sizeRegular - 0.5,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 0.8,
-                            color: accent,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      AppLocalizedText(
-                        job.reference.isEmpty
-                            ? 'active_search_request'.tr()
-                            : 'active_search_request_ref'.tr(
-                                args: [job.reference],
-                              ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: Fonts.sizeBold + 1,
-                          fontWeight: FontWeight.w700,
-                          color: colorregulartext,
-                        ),
-                      ),
-                    ],
+                  child: AppLocalizedText(
+                    left,
+                    translate: false,
+                    style: at != null ? white.copyWith(fontSize: 15) : white,
                   ),
                 ),
                 const SizedBox(width: 8),
                 Column(
+                  key: ValueKey('job-earning-${job.key}'),
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    if (job.distanceKm case final km?)
-                      _Badge(
-                        icon: Icons.near_me_rounded,
-                        text: 'active_search_km_away'.tr(
-                          args: [
-                            km < 10
-                                ? km.toStringAsFixed(1)
-                                : km.round().toString(),
-                          ],
+                    // A scheduled card's distance sits over the amount.
+                    if ((at != null || expired) && totalText.isNotEmpty)
+                      AppLocalizedText(
+                        totalText,
+                        translate: false,
+                        style: white.copyWith(fontSize: 12),
+                      ),
+                    if (amount != null)
+                      AppLocalizedText(
+                        _FareLine._rupees(amount),
+                        translate: false,
+                        style: const TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
                         ),
-                        color: themed(0xFF1AA66A),
                       ),
                   ],
                 ),
@@ -679,118 +619,66 @@ class _JobCard extends StatelessWidget {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(14, 14, 14, 4),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
             child: _Route(
               pickup: job.pickup,
               drop: job.drop,
-              pickupArea: job.pickupArea,
-              dropArea: job.dropArea,
+              pickupKm: job.distanceKm,
+              dropKm: trip,
             ),
           ),
           TripExtraStops(
             addresses: TripOfferData(job.raw).stopAddresses,
-            padding: const EdgeInsets.fromLTRB(14, 6, 14, 0),
+            padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
           ),
-          // DA-01: Pickup ₹X + Drop ₹Y = Total ₹Z.
-          if (job.earning != null)
+          // DA-01: Pickup ₹X + Drop ₹Y = Total ₹Z, when the feed splits it.
+          if (job.earning == null &&
+              job.fare != null &&
+              job.pickupFare != null &&
+              job.dropFare != null)
             Padding(
-              padding: const EdgeInsets.fromLTRB(14, 10, 14, 0),
-              child: _EarningLine(job: job),
-            )
-          else if (job.fare != null)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(14, 10, 14, 0),
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
               child: _FareLine(job: job),
             ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(14, 8, 14, 0),
-            child: Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                if (job.tripDistanceKm case final km?)
-                  _Badge(
-                    icon: Icons.route_rounded,
-                    text: 'job_board_trip_km'.tr(
-                      args: [
-                        km < 10 ? km.toStringAsFixed(1) : km.round().toString(),
-                      ],
-                    ),
-                    color: colorregulartext,
-                  ),
-                if (job.scheduledAt case final at?)
-                  _Badge(
-                    icon: Icons.calendar_month_rounded,
-                    // "9 Dec, 6:00 PM – 8:00 PM" when the booking has a slot.
-                    text: _slotText(job, at),
-                    color: themed(0xFF7C3AED),
-                  ),
-                if (vehicleName.isNotEmpty)
-                  _Badge(
-                    icon: Icons.local_shipping_outlined,
-                    text: vehicleName,
-                    color: themed(0xFF1648FF),
-                  ),
-                if (job.status.isNotEmpty)
-                  _Badge(
-                    icon: Icons.info_outline_rounded,
-                    text: _vehicleName(null, job.status),
-                    color: colorRegularSubText,
-                  ),
-              ],
+          if (job.isShifting)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+              child: AppLocalizedText(
+                job.kind == ActiveJobKind.officeShifting
+                    ? 'active_job_office_shifting'
+                    : 'active_job_home_shifting',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: colorsecondary,
+                ),
+              ),
             ),
-          ),
-          const SizedBox(height: 12),
-          Divider(height: 1, color: themed(0xFFEFF1F5)),
           Padding(
-            padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
+            padding: const EdgeInsets.fromLTRB(10, 16, 10, 12),
             child: Row(
               children: [
-                Icon(
-                  deadline == null
-                      ? Icons.check_circle_outline_rounded
-                      : Icons.timer_outlined,
-                  size: 17,
-                  color: urgent
-                      ? Colors.red.shade700
-                      : deadline == null
-                      ? themed(0xFF1AA66A)
-                      : themed(0xFF9A7B2F),
-                ),
-                const SizedBox(width: 6),
                 Expanded(
-                  child: AppLocalizedText(
-                    deadline ?? 'active_search_available'.tr(),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: Fonts.sizeRegular + 0.5,
-                      fontWeight: FontWeight.w600,
-                      color: urgent ? Colors.red.shade700 : colorRegularSubText,
+                  child: KeyedSubtree(
+                    key: ValueKey('active-job-decline-${job.key}'),
+                    child: TripSecondaryButton(
+                      label: 'decline_job'.tr(),
+                      onPressed: accepting ? null : onDecline,
                     ),
                   ),
                 ),
-                FilledButton.icon(
-                  key: ValueKey('active-job-accept-${job.key}'),
-                  onPressed: accepting || blocked ? null : onAccept,
-                  style: FilledButton.styleFrom(
-                    backgroundColor: colorsecondary,
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(5),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: KeyedSubtree(
+                    key: ValueKey('active-job-accept-${job.key}'),
+                    child: TripPrimaryButton(
+                      label: 'accept_job'.tr(),
+                      loading: accepting,
+                      showArrow: true,
+                      height: 46,
+                      onPressed: blocked ? null : onAccept,
                     ),
                   ),
-                  icon: accepting
-                      ? const SizedBox(
-                          width: 14,
-                          height: 14,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.white,
-                          ),
-                        )
-                      : const Icon(Icons.check_rounded, size: 18),
-                  label: AppLocalizedText('active_search_accept'.tr()),
                 ),
               ],
             ),
@@ -879,78 +767,75 @@ class _Route extends StatelessWidget {
   const _Route({
     required this.pickup,
     required this.drop,
-    this.pickupArea = '',
-    this.dropArea = '',
+    this.pickupKm,
+    this.dropKm,
   });
   final String pickup;
   final String drop;
 
-  /// DA-01: the area, shown bold above the full address.
-  final String pickupArea;
-  final String dropArea;
+  /// "Pickup (1.2 km)", "Drop-off (3 km)".
+  final double? pickupKm;
+  final double? dropKm;
 
-  /// One end of the route: a dot on a vertical line, then the place and
-  /// address.
+  /// One end of the route: a dot on a vertical line, then "Pickup (1.2 km)"
+  /// over the address.
   Widget _stop(
     String label,
     String address,
     Color color,
-    String area, {
+    double? km, {
     required bool first,
   }) {
-    final name = area.isNotEmpty && area != address ? area : address;
     final dot = Container(
-      width: 8,
-      height: 8,
+      width: 12,
+      height: 12,
       decoration: BoxDecoration(color: color, shape: BoxShape.circle),
     );
     final line = Expanded(
-      child: Container(width: 1.5, color: themed(0xFFE3E3E3)),
+      child: Container(width: 2, color: themed(0xFFEDECEF)),
     );
     return IntrinsicHeight(
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // The pickup dot sits at the top, the drop dot at the bottom.
           Column(
             children: first
-                ? [const SizedBox(height: 5), dot, line]
-                : [line, dot, const SizedBox(height: 5)],
+                ? [const SizedBox(height: 2), dot, line]
+                : [line, dot, const SizedBox(height: 4)],
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: 16),
           Expanded(
-            child: Padding(
-              padding: EdgeInsets.only(bottom: first ? 12 : 0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (name.isNotEmpty && name != address)
-                    AppLocalizedText(
-                      name,
-                      translate: false,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: Fonts.sizeBold + 1,
-                        fontWeight: FontWeight.w700,
-                        color: colorregulartext,
-                      ),
-                    ),
-                  AppLocalizedText(
-                    address.isEmpty ? 'active_search_no_address'.tr() : address,
-                    translate: false,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: Fonts.sizeRegular + 1,
-                      height: 1.3,
-                      color: name == address
-                          ? colorregulartext
-                          : colorRegularSubText,
-                    ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (!first) ...[Divider(height: 25, color: themed(0xFFEDECEF))],
+                AppLocalizedText(
+                  km == null
+                      ? label.tr()
+                      : '${label.tr()} (${TripOfferData.kmLabel(km)})',
+                  translate: false,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                    color: colorRegularSubText,
                   ),
-                ],
-              ),
+                ),
+                const SizedBox(height: 2),
+                AppLocalizedText(
+                  address.isEmpty ? 'active_search_no_address'.tr() : address,
+                  translate: false,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w500,
+                    height: 1.4,
+                    color: colorregulartext,
+                  ),
+                ),
+              ],
             ),
           ),
         ],
@@ -964,51 +849,18 @@ class _Route extends StatelessWidget {
       _stop(
         'active_search_pickup',
         pickup,
-        colorStatusGreen,
-        pickupArea,
+        colorsecondary,
+        pickupKm,
         first: true,
       ),
       _stop(
         'active_search_drop',
         drop,
-        themed(0xFFE11D48),
-        dropArea,
+        themed(0xFFBA1A1A),
+        dropKm,
         first: false,
       ),
     ],
-  );
-}
-
-class _Badge extends StatelessWidget {
-  const _Badge({required this.icon, required this.text, required this.color});
-  final IconData icon;
-  final String text;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    margin: const EdgeInsets.only(top: 4),
-    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-    decoration: BoxDecoration(
-      color: color.withValues(alpha: 0.1),
-      borderRadius: BorderRadius.circular(20),
-    ),
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: 13, color: color),
-        const SizedBox(width: 4),
-        AppLocalizedText(
-          text,
-          translate: false,
-          style: TextStyle(
-            fontSize: Fonts.sizeRegular - 0.5,
-            fontWeight: FontWeight.w700,
-            color: color,
-          ),
-        ),
-      ],
-    ),
   );
 }
 
@@ -1193,43 +1045,4 @@ class _FareLine extends StatelessWidget {
       ),
     );
   }
-}
-
-/// "You will earn ₹X": the partner's share, not the customer's total.
-class _EarningLine extends StatelessWidget {
-  const _EarningLine({required this.job});
-  final ActiveSearchJob job;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    key: ValueKey('job-earning-${job.key}'),
-    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-    decoration: BoxDecoration(
-      color: themed(0xFFF3FAF5),
-      borderRadius: BorderRadius.circular(10),
-    ),
-    child: Row(
-      children: [
-        Expanded(
-          child: AppLocalizedText(
-            'next_job_you_earn'.tr(),
-            style: TextStyle(
-              fontSize: Fonts.sizeRegular + 1,
-              fontWeight: FontWeight.w600,
-              color: colorregulartext,
-            ),
-          ),
-        ),
-        AppLocalizedText(
-          _FareLine._rupees(job.earning!),
-          translate: false,
-          style: TextStyle(
-            fontSize: 22,
-            fontWeight: FontWeight.w800,
-            color: colorStatusGreen,
-          ),
-        ),
-      ],
-    ),
-  );
 }

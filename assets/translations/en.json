@@ -1697,7 +1697,7 @@
   "customer_push_delivered": "\"Delivered! Rate your trip\"",
   "flex15_badge": "⭐ Flex 15 Order",
   "job_board": "Job Board",
-  "job_board_available_now": "Available Now",
+  "job_board_available_now": "Available now",
   "job_board_scheduled": "Scheduled",
   "job_board_no_scheduled": "No scheduled jobs nearby",
   "job_board_no_bids": "No open bids",
@@ -1969,5 +1969,9 @@
   "pay_ask_no": "Not yet",
   "payout_row_title": "Bank & UPI Details",
   "payout_row_subtitle": "The account for your payouts",
-  "payout_row_count": "{} added"
+  "payout_row_count": "{} added",
+  "active_jobs": "Active Jobs",
+  "decline_job": "Decline Job",
+  "job_total_km": "Total {}",
+  "job_slot": "Slot: {}"
 }

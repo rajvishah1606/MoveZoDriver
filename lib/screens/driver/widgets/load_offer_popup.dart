@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 import '../../../core/constants/color_constant.dart';
 import '../../../core/constants/common_font.dart';
 import '../../../core/widgets/app_localized_text.dart';
+import '../../../core/widgets/decline_icon_button.dart';
 import '../../trip_module/data/bid_repository.dart';
 import '../../trip_module/models/trip_offer_data.dart';
 import '../../trip_module/provider/trip_provider.dart';
@@ -15,7 +16,6 @@ import '../../trip_module/widgets/trip_components.dart';
 import '../../trip_module/widgets/trip_extra_stops.dart';
 import '../../orders/screens/order_activity_card.dart'
     show orderBlue, orderGradient;
-import '../../settings/screens/help_support_screen.dart';
 import '../provider/driver_socket_provider.dart';
 import 'missed_order_dialog.dart';
 
@@ -203,8 +203,13 @@ class _LoadOfferPopupState extends State<LoadOfferPopup> {
             constraints: const BoxConstraints(maxWidth: 400),
             child: Material(
               key: const ValueKey('offer-popup-card'),
-              color: colorbackground,
-              borderRadius: BorderRadius.circular(16),
+              color: themed(0xFFF9F9F9),
+              // Drawn over the header, so the outline runs round the card.
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+                side: BorderSide(color: orderBlue, width: 1.5),
+              ),
+              borderOnForeground: true,
               clipBehavior: Clip.antiAlias,
               elevation: 6,
               child: Column(
@@ -212,11 +217,9 @@ class _LoadOfferPopupState extends State<LoadOfferPopup> {
                 children: [
                   _Fare(offer: offer, clock: bidClosed ? null : clock),
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(14, 12, 14, 0),
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
                     child: Column(
                       children: [
-                        _Summary(offer: offer),
-                        const SizedBox(height: 14),
                         _Stop(
                           label: 'request_pickup_side'.tr(),
                           color: orderBlue,
@@ -238,7 +241,7 @@ class _LoadOfferPopupState extends State<LoadOfferPopup> {
                           first: false,
                         ),
                         const SizedBox(height: 12),
-                        _Stats(offer: offer),
+                        _Facts(offer: offer),
                         if (offer.pickupTimeLabel != '—') ...[
                           const SizedBox(height: 10),
                           Align(
@@ -293,13 +296,12 @@ class _LoadOfferPopupState extends State<LoadOfferPopup> {
                         else
                           Row(
                             children: [
-                              Expanded(
-                                child: KeyedSubtree(
-                                  key: const ValueKey('offer-decline'),
-                                  child: TripSecondaryButton(
-                                    label: 'request_decline'.tr(),
-                                    onPressed: busy ? null : _skip,
-                                  ),
+                              KeyedSubtree(
+                                key: const ValueKey('offer-decline'),
+                                child: DeclineIconButton(
+                                  onPressed: busy ? null : _skip,
+                                  size: 46,
+                                  color: const Color(0xFFFF383C),
                                 ),
                               ),
                               const SizedBox(width: 10),
@@ -313,7 +315,6 @@ class _LoadOfferPopupState extends State<LoadOfferPopup> {
                                               : 'bid_rebid'.tr())
                                         : 'Accept Job',
                                     loading: busy,
-                                    showArrow: true,
                                     height: 46,
                                     onPressed: _seconds <= 0
                                         ? null
@@ -334,26 +335,25 @@ class _LoadOfferPopupState extends State<LoadOfferPopup> {
                             ),
                           ),
                         ],
-                        const SizedBox(height: 10),
-                        TripHelpCard(
-                          onConnect: () => Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => const HelpSupportScreen(),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 14),
+                        const SizedBox(height: 12),
                       ],
                     ),
                   ),
                   // The time left, as a bar along the bottom.
                   if (!bidClosed)
-                    Align(
+                    Container(
+                      height: 6,
+                      color: themed(0xFFE2E2E2),
                       alignment: Alignment.centerLeft,
                       child: FractionallySizedBox(
                         widthFactor: (_seconds / total).clamp(0.0, 1.0),
-                        child: Container(height: 6, color: orderBlue),
+                        heightFactor: 1,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: orderBlue,
+                            borderRadius: BorderRadius.circular(3),
+                          ),
+                        ),
                       ),
                     ),
                 ],
@@ -446,110 +446,10 @@ class _Fare extends StatelessWidget {
   );
 }
 
-/// "Summary of Shipment": the load facts, the reference and request type.
-class _Summary extends StatelessWidget {
-  const _Summary({required this.offer});
-  final TripOfferData offer;
-
-  @override
-  Widget build(BuildContext context) {
-    bool known(String value) => value.isNotEmpty && value != '—';
-    final loaders = offer.loaderCount;
-    final facts = [
-      if (offer.vehicleClass != '—') offer.vehicleType,
-      if (known(offer.weight)) offer.weight,
-      if (offer.willQueue)
-        offer.queuedBehindTripId.isEmpty
-            ? 'next_trip_after_current'.tr()
-            : 'next_trip_after_current_id'.tr(args: [offer.queuedBehindTripId]),
-      if (offer.isScheduled)
-        'request_type_scheduled'.tr()
-      else
-        'Shipment Type Instant',
-      if (offer.isOfficeShifting) 'request_type_office'.tr(),
-      if (loaders > 0)
-        (loaders == 1 ? 'request_loader_one' : 'request_loaders').tr(
-          args: ['$loaders'],
-        ),
-    ].join(' • ');
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: colorSurface,
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                AppLocalizedText(
-                  'Summary of Shipment',
-                  translate: false,
-                  style: TextStyle(
-                    fontSize: Fonts.sizeBold,
-                    fontWeight: FontWeight.w700,
-                    color: colorregulartext,
-                  ),
-                ),
-                if (facts.isNotEmpty) ...[
-                  const SizedBox(height: 3),
-                  AppLocalizedText(
-                    facts,
-                    key: const ValueKey('offer-facts'),
-                    translate: false,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 9, color: colorRegularSubText),
-                  ),
-                ],
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              if (known(offer.orderId))
-                AppLocalizedText(
-                  offer.orderId,
-                  translate: false,
-                  style: TextStyle(
-                    fontSize: Fonts.sizeRegular,
-                    fontWeight: FontWeight.w700,
-                    color: colorregulartext,
-                  ),
-                ),
-              const SizedBox(height: 4),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  color: orderBlue.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(5),
-                ),
-                child: AppLocalizedText(
-                  offer.requestBadge,
-                  translate: false,
-                  style: TextStyle(
-                    fontSize: 8,
-                    fontWeight: FontWeight.w700,
-                    color: orderBlue,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Distance, vehicle, payment and loaders in one row.
-class _Stats extends StatelessWidget {
-  const _Stats({required this.offer});
+/// "Pickup Truck • Up to 1500 kg • 12 km", with whatever else the request
+/// says: next trip, scheduled, office, loaders, payment.
+class _Facts extends StatelessWidget {
+  const _Facts({required this.offer});
   final TripOfferData offer;
 
   @override
@@ -557,53 +457,40 @@ class _Stats extends StatelessWidget {
     bool known(String value) => value.isNotEmpty && value != '—';
     final loaders = offer.loaderCount;
     final km = offer.tripLegKm;
-    final items = <(IconData, String)>[
+    final facts = [
+      if (offer.vehicleClass != '—') offer.vehicleType,
+      if (offer.vehicleCapacity.isNotEmpty)
+        offer.vehicleCapacity
+      else if (known(offer.weight))
+        offer.weight,
       if (km != null)
-        (Icons.route_rounded, TripOfferData.kmLabel(km))
+        TripOfferData.kmLabel(km)
       else if (known(offer.tripDistance))
-        (Icons.route_rounded, offer.tripDistance),
-      if (offer.vehicleClass != '—')
-        (Icons.local_shipping_outlined, offer.vehicleType),
-      if (known(offer.paymentMethod))
-        (Icons.payments_outlined, offer.paymentMethod),
+        offer.tripDistance,
+      if (offer.willQueue)
+        offer.queuedBehindTripId.isEmpty
+            ? 'next_trip_after_current'.tr()
+            : 'next_trip_after_current_id'.tr(args: [offer.queuedBehindTripId]),
+      if (offer.isScheduled) 'request_type_scheduled'.tr(),
+      if (offer.isOfficeShifting) 'request_type_office'.tr(),
       if (loaders > 0)
-        (
-          Icons.person_outline_rounded,
-          (loaders == 1 ? 'request_loader_one' : 'request_loaders').tr(
-            args: ['$loaders'],
-          ),
+        (loaders == 1 ? 'request_loader_one' : 'request_loaders').tr(
+          args: ['$loaders'],
         ),
-    ];
-    if (items.isEmpty) return const SizedBox.shrink();
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
-      decoration: BoxDecoration(
-        color: themed(0xFFF1F1F1),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: themed(0xFFE6E6E6)),
-      ),
-      child: Row(
-        children: [
-          for (final (icon, text) in items)
-            Expanded(
-              child: Column(
-                children: [
-                  Icon(icon, size: 20, color: colorRegularSubText),
-                  const SizedBox(height: 4),
-                  AppLocalizedText(
-                    text,
-                    translate: false,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: Fonts.sizeRegular,
-                      color: colorregulartext,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-        ],
+      if (known(offer.paymentMethod)) offer.paymentMethod,
+    ].join(' • ');
+    if (facts.isEmpty) return const SizedBox.shrink();
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: AppLocalizedText(
+        facts,
+        key: const ValueKey('offer-facts'),
+        translate: false,
+        style: TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w500,
+          color: orderBlue,
+        ),
       ),
     );
   }
@@ -631,7 +518,7 @@ class _Stop extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final name = place.isEmpty || place == '—' ? address : place;
+    final name = address.isEmpty || address == '—' ? place : address;
     final dot = Container(
       width: 12,
       height: 12,
@@ -664,7 +551,12 @@ class _Stop extends StatelessWidget {
                   else
                     const SizedBox.shrink(),
                   AppLocalizedText(
-                    label,
+                    [
+                      label,
+                      if (place.isNotEmpty && place != '—' && place != address)
+                        '- $place',
+                      if (km != null) '(${TripOfferData.kmLabel(km!)})',
+                    ].join(' '),
                     translate: false,
                     style: TextStyle(
                       fontSize: Fonts.sizeRegular,
@@ -672,12 +564,12 @@ class _Stop extends StatelessWidget {
                     ),
                   ),
                   AppLocalizedText(
-                    km == null ? name : '$name (${TripOfferData.kmLabel(km!)})',
+                    name,
                     translate: false,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 18,
+                      fontSize: 16,
                       height: 1.25,
                       fontWeight: FontWeight.w500,
                       color: colorregulartext,

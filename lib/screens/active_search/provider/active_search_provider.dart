@@ -37,8 +37,17 @@ class ActiveSearchProvider extends ChangeNotifier {
 
   /// The jobs still open: an instant request leaves the list at the server's
   /// deadline.
-  List<ActiveSearchJob> get jobs =>
-      List.unmodifiable(_jobs.where((job) => !_hasExpired(job)));
+  List<ActiveSearchJob> get jobs => List.unmodifiable(
+    _jobs.where((job) => !_hasExpired(job) && !_declined.contains(job.key)),
+  );
+
+  final Set<String> _declined = {};
+
+  /// Decline Job: hidden while this screen is open. Nothing is sent.
+  void decline(ActiveSearchJob job) {
+    _declined.add(job.key);
+    notifyListeners();
+  }
 
   static bool _hasExpired(ActiveSearchJob job) =>
       !job.isFutureJob &&
