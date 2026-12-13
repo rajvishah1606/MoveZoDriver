@@ -397,6 +397,109 @@ class _TripMapPanelState extends State<TripMapPanel>
     }
   }
 
+  String? _reported;
+
+  /// Passes the distance ahead to [TripMapPanel.onRemaining], after the frame
+  /// (the listener rebuilds) and only when it changes by 100 m.
+  void _report(({double meters, double seconds})? remaining) {
+    final listener = widget.onRemaining;
+    if (listener == null) return;
+    final approximate = _routeResult?.approximate ?? false;
+    final value = remaining == null
+        ? ''
+        : '${(remaining.meters / 100).round()}$approximate';
+    if (value == _reported) return;
+    _reported = value;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      listener(
+        remaining == null
+            ? null
+            : (meters: remaining.meters, approximate: approximate),
+      );
+    });
+  }
+
+  List<Widget> _etaBadges(
+    ({double meters, double seconds})? remaining,
+    bool approximate,
+  ) {
+    final mark = approximate ? '~' : '';
+    final minutes = remaining == null ? 0 : (remaining.seconds / 60).ceil();
+    return [
+      Positioned(
+        left: 10,
+        top: 10,
+        child: _MapBadge(
+          label: 'Distance',
+          value: remaining == null
+              ? '—'
+              : '$mark${(remaining.meters / 1000).toStringAsFixed(1)} KM',
+          note: 'Left',
+          align: CrossAxisAlignment.start,
+        ),
+      ),
+      Positioned(
+        right: 10,
+        top: 10,
+        child: _MapBadge(
+          label: 'ETA',
+          value: remaining == null
+              ? '—'
+              : '$mark${DateFormat('hh:mm a').format(DateTime.now().add(Duration(minutes: minutes))).toUpperCase()}',
+          note: remaining == null
+              ? null
+              : minutes >= 60
+              ? 'trip_stop_time_left_hm'.tr(
+                  args: ['${minutes ~/ 60}', '${minutes % 60}'],
+                )
+              : 'trip_stop_time_left_m'.tr(args: ['$minutes']),
+          align: CrossAxisAlignment.end,
+        ),
+      ),
+      // Above the map's own Google logo, which must stay visible.
+      Positioned(
+        left: 10,
+        bottom: 34,
+        child: Material(
+          color: colorSurface,
+          elevation: 2,
+          borderRadius: BorderRadius.circular(10),
+          child: InkWell(
+            key: const ValueKey('trip-map-google-maps'),
+            borderRadius: BorderRadius.circular(10),
+            onTap: _openGoogleMaps,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 11),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.map_rounded, size: 18, color: colorsecondary),
+                  const SizedBox(width: 6),
+                  AppLocalizedText(
+                    'Google Maps',
+                    translate: false,
+                    style: TextStyle(
+                      fontSize: Fonts.sizeRegular,
+                      fontWeight: FontWeight.w700,
+                      color: colorRegularSubText,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Icon(
+                    Icons.open_in_new_rounded,
+                    size: 14,
+                    color: colorRegularSubText,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     // Google Maps style: only where the driver is going next. Before pickup
@@ -411,10 +514,15 @@ class _TripMapPanelState extends State<TripMapPanel>
       if (widget.navigateToPickup) ?_pickup,
       ?driver,
     ];
-    final remaining = _remaining;
+    // The stop screen's badges only speak of the driver's way: nothing until
+    // a route from their position is in.
+    final remaining = widget.etaBadges && !_routeFromDriver ? null : _remaining;
+
+    _report(remaining);
+    final approximate = _routeResult?.approximate ?? false;
 
     return AspectRatio(
-      aspectRatio: 1,
+      aspectRatio: widget.aspectRatio,
       child: Container(
         decoration: BoxDecoration(
           color: themed(0xFFE9EEF3),
@@ -466,28 +574,32 @@ class _TripMapPanelState extends State<TripMapPanel>
                         ),
                       ),
               ),
-              Positioned(
-                left: 12,
-                top: 12,
-                child: _MapBadge(
-                  label: 'Distance',
-                  value: remaining == null
-                      ? '—'
-                      : '${_routeResult!.approximate ? '~' : ''}'
-                            '${(remaining.meters / 1000).toStringAsFixed(2)} KM',
+              if (widget.etaBadges)
+                ..._etaBadges(remaining, approximate)
+              else ...[
+                Positioned(
+                  left: 12,
+                  top: 12,
+                  child: _MapBadge(
+                    label: 'Distance',
+                    value: remaining == null
+                        ? '—'
+                        : '${approximate ? '~' : ''}'
+                              '${(remaining.meters / 1000).toStringAsFixed(2)} KM',
+                  ),
                 ),
-              ),
-              Positioned(
-                right: 12,
-                top: 12,
-                child: _MapBadge(
-                  label: 'Travel time',
-                  value: remaining == null
-                      ? '—'
-                      : '${_routeResult!.approximate ? '~' : ''}'
-                            '${(remaining.seconds / 60).ceil()} min',
+                Positioned(
+                  right: 12,
+                  top: 12,
+                  child: _MapBadge(
+                    label: 'Travel time',
+                    value: remaining == null
+                        ? '—'
+                        : '${approximate ? '~' : ''}'
+                              '${(remaining.seconds / 60).ceil()} min',
+                  ),
                 ),
-              ),
+              ],
               if (_loadingRoute)
                 Positioned.fill(
                   child: IgnorePointer(

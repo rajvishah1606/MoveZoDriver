@@ -181,6 +181,8 @@ const uiTextKeys = <String, String>{
   "Shipment in Progress": "finding_driver_subtitle",
   "OTP": "otp_label",
   "SOS": "action_sos_title",
+  "Share Tracking": "action_share_tracking_title",
+  "Share Live Location": "action_share_tracking_sub",
   "Raise safety alert": "action_sos_sub",
   "ePOD (on delivery)": "action_epod_title",
   "Proof of delivery": "action_epod_sub",

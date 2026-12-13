@@ -25,6 +25,7 @@ class TripStop {
     this.receiverPhone = '',
     this.floor = '',
     this.instructions = '',
+    this.completedAt,
   });
 
   /// The server's stop id; empty when it sent none (nothing to update).
@@ -45,6 +46,9 @@ class TripStop {
   final String floor;
   final String instructions;
 
+  /// When the server closed this stop (local time), if it says.
+  final DateTime? completedAt;
+
   bool get isDone => status == 'completed' || status == 'skipped';
   bool get isArrived => status == 'arrived' || status == 'servicing';
 
@@ -58,6 +62,7 @@ class TripStop {
     receiverPhone: receiverPhone,
     floor: floor,
     instructions: instructions,
+    completedAt: completedAt,
   );
 }
 
@@ -210,11 +215,23 @@ class TripOfferData {
               ),
               receiverPhone: _stopField(
                 stop,
-                const ['receiverPhone', 'recipientPhone', 'contactPhone'],
+                const [
+                  'receiverPhone',
+                  'recipientPhone',
+                  'contactPhone',
+                  'contactNumber',
+                ],
                 const ['phone', 'phoneNumber', 'mobileNumber'],
               ),
               floor: _stopField(stop, const ['floor', 'floorNumber']),
-              instructions: _stopField(stop, const ['instructions', 'notes']),
+              instructions: _stopField(stop, const [
+                'instructions',
+                'stopInstructions',
+                'notes',
+              ]),
+              completedAt: DateTime.tryParse(
+                text(stop['completedAt']),
+              )?.toLocal(),
             ),
     ];
   }
@@ -520,6 +537,16 @@ class TripOfferData {
         raw['instructions'] ??
         raw['specialInstructions'] ??
         receiver['instructions'],
+    '',
+  );
+
+  /// The booking's own instructions, without the final receiver's (which
+  /// don't apply at an intermediate stop).
+  String get bookingInstructions => _text(
+    shipment['instructions'] ??
+        shipment['specialInstructions'] ??
+        raw['instructions'] ??
+        raw['specialInstructions'],
     '',
   );
 

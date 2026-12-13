@@ -12,6 +12,9 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'dart:ui' show PlatformDispatcher;
 
 import 'package:flutter/material.dart';
+import 'package:google_maps_flutter_android/google_maps_flutter_android.dart';
+import 'package:google_maps_flutter_platform_interface/google_maps_flutter_platform_interface.dart'
+    show GoogleMapsFlutterPlatform;
 import 'core/utils/app_log.dart';
 import 'package:flutter/services.dart';
 import 'core/theme/app_theme.dart';
@@ -51,6 +54,10 @@ void overlayMain() {
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // The default texture mode can crash the app ("Image is already closed")
+  // when one map replaces another, as between the stops of a trip.
+  final maps = GoogleMapsFlutterPlatform.instance;
+  if (maps is GoogleMapsFlutterAndroid) maps.useAndroidViewSurface = true;
   final previousOnError = FlutterError.onError;
   FlutterError.onError = (details) {
     AppLog.error('Flutter error', details.exception, details.stack);

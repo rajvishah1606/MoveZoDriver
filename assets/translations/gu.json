@@ -447,7 +447,7 @@
   "office_site_contact": "Site Contact at Destination",
   "office_full_name": "Full Name",
   "office_phone": "Phone",
-  "office_crew_instructions": "Instructions for the crew",
+  "office_crew_instructions": "ક્રૂ માટે સૂચનાઓ",
   "office_schedule_survey": "Schedule Survey",
   "office_video_survey": "Video Survey",
   "office_video_survey_subtitle": "Share photos & video of items. Faster and more convenient.",
@@ -1977,5 +1977,14 @@
   "upcoming_order_title": "આગામી ઓર્ડર",
   "upcoming_order_empty": "કોઈ આગામી ઓર્ડર નથી",
   "upcoming_order_cancel": "ઓર્ડર રદ કરો",
-  "upcoming_order_free_cancel": "મફત કેન્સલેશન • કોઈ પેનલ્ટી નહીં"
+  "upcoming_order_free_cancel": "મફત કેન્સલેશન • કોઈ પેનલ્ટી નહીં",
+  "trip_stop_remaining_one": "બાકી: 1 સ્ટોપ",
+  "trip_stop_remaining_many": "બાકી: {} સ્ટોપ",
+  "trip_stop_km_left": "{} કિમી બાકી",
+  "trip_stop_completed_at": "{} વાગ્યે પૂર્ણ",
+  "trip_stop_time_left_hm": "{} ક {} મિ બાકી",
+  "trip_stop_time_left_m": "{} મિનિટ બાકી",
+  "trip_stop_calls_customer": "કૉલ અને ચેટ ગ્રાહક સુધી પહોંચશે",
+  "action_share_tracking_title": "ટ્રેકિંગ શેર કરો",
+  "action_share_tracking_sub": "લાઇવ લોકેશન શેર કરો"
 }

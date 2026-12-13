@@ -49,6 +49,9 @@ dependencies:
   flutter_map: ^8.3.2
   # Trip maps (Pickup Directions, Live Tracking…): Google Maps.
   google_maps_flutter: ^2.14.2
+  # For the Android map rendering mode set in main().
+  google_maps_flutter_android: ^2.21.0
+  google_maps_flutter_platform_interface: ^2.18.0
   latlong2: ^0.10.1
   # FlutterFire 3.x/15.x keeps this app's existing iOS 13 deployment target.
   # FlutterFire 4.x uses Firebase Apple SDK 12, which requires iOS 15.

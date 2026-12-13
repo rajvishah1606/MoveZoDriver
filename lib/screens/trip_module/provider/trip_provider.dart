@@ -1228,6 +1228,8 @@ class TripProvider extends ChangeNotifier {
     );
     if (!closed && !await _stopClosedOnServer(tripId, stopId)) return false;
     await _saveStop(tripId, stopId, 'completed');
+    // For the server's finish time, shown on the next stop's timeline.
+    if (closed) unawaited(loadTripStops(tripId));
     return true;
   }
 

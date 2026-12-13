@@ -21,7 +21,18 @@ class TripMapPanel extends StatefulWidget {
     this.navigateToPickup = false,
     this.showDriver = false,
     this.positions,
+    this.etaBadges = false,
+    this.aspectRatio = 1,
+    this.onRemaining,
   });
+
+  /// Distance left, arrival time and a Google Maps button on the map, instead
+  /// of distance and travel time.
+  final bool etaBadges;
+  final double aspectRatio;
+
+  /// Told when the distance still ahead changes (null while unknown).
+  final ValueChanged<({double meters, bool approximate})?>? onRemaining;
 
   final String distance;
   final String eta;

@@ -1977,5 +1977,14 @@
   "upcoming_order_title": "Upcoming Order",
   "upcoming_order_empty": "No upcoming order",
   "upcoming_order_cancel": "Cancel order",
-  "upcoming_order_free_cancel": "Free cancellation • No penalty"
+  "upcoming_order_free_cancel": "Free cancellation • No penalty",
+  "trip_stop_remaining_one": "Remaining: 1 Stop",
+  "trip_stop_remaining_many": "Remaining: {} Stops",
+  "trip_stop_km_left": "{} km left",
+  "trip_stop_completed_at": "Completed at {}",
+  "trip_stop_time_left_hm": "{}h {}m left",
+  "trip_stop_time_left_m": "{} min left",
+  "trip_stop_calls_customer": "Call and chat reach the customer",
+  "action_share_tracking_title": "Share Tracking",
+  "action_share_tracking_sub": "Share Live Location"
 }

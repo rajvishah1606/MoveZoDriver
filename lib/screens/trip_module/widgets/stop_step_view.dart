@@ -11,11 +11,17 @@ import '../../../core/widgets/in_app_camera.dart';
 import '../../driver/provider/driver_home_provider.dart';
 import '../models/trip_offer_data.dart';
 import '../provider/trip_provider.dart';
-import '../screens/trip_map_screen.dart';
+import '../screens/trip_chat_screen.dart';
 import 'arrival_gate.dart';
 import 'cant_reach_customer_sheet.dart';
+import 'customer_dialer.dart';
+import 'open_address_in_maps.dart';
+import 'stop_timeline_card.dart';
 import 'trip_components.dart';
 import 'trip_swipe_button.dart';
+import 'upcoming_order_panel.dart';
+import '../../../core/services/road_route_service.dart';
+import 'package:latlong2/latlong.dart';
 import '../../../core/constants/design_metrics.dart';
 
 /// Whether a stop is worked like a pickup (the pickup screens) or a drop
@@ -123,48 +129,79 @@ class _StopStepViewState extends State<StopStepView> {
     );
   }
 
-  Widget _stepBadge(bool pickup) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-    decoration: BoxDecoration(
-      color: colorSurface,
-      borderRadius: BorderRadius.circular(10),
-    ),
-    child: Row(
-      children: [
-        Icon(
-          pickup ? Icons.north_east_rounded : Icons.south_west_rounded,
-          size: 18,
-          color: pickup ? colorsecondary : themed(0xFFB3261E),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: AppLocalizedText(
-            '${'trip_stop_step'.tr(args: ['$_number', '${widget.stops.length}'])}'
-            ' · ${(pickup ? 'trip_progress_pickup' : 'request_drop_side').tr()}',
-            translate: false,
-            style: TextStyle(
-              fontSize: Fonts.sizeBold,
-              fontWeight: FontWeight.w700,
-              color: colorregulartext,
-            ),
+  /// The distance to this stop, from the map.
+  ({double meters, bool approximate})? _toStop;
+
+  /// The road distance from this stop through the later ones to the drop.
+  Future<({double meters, bool approximate})?>? _after;
+  String? _afterKey;
+
+  Future<({double meters, bool approximate})?> _distanceThrough(
+    List<TripGeoPoint?> points,
+  ) {
+    final key = [
+      for (final p in points) '${p?.latitude},${p?.longitude}',
+    ].join(';');
+    if (key == _afterKey) return _after!;
+    _afterKey = key;
+    return _after = () async {
+      if (points.contains(null)) return null;
+      final line = [for (final p in points) LatLng(p!.latitude, p.longitude)];
+      final legs = await Future.wait([
+        for (var i = 1; i < line.length; i++)
+          RoadRouteService.route(
+            source: line[i - 1],
+            destination: line[i],
+          ).then(
+            (route) =>
+                route ?? RoadRouteService.straightLine(line[i - 1], line[i]),
           ),
-        ),
-        AppLocalizedText(
-          'trip_stops_progress'.tr(
-            args: [
-              '${widget.stops.where((s) => s.isDone).length}',
-              '${widget.stops.length}',
-            ],
-          ),
+      ]);
+      return (
+        meters: legs.fold(0.0, (sum, leg) => sum + leg.distanceMeters),
+        approximate: legs.any((leg) => leg.approximate),
+      );
+    }();
+  }
+
+  /// "Remaining: 2 Stops • 9.8 km left": the stops after this one, the final
+  /// drop included, and the road still to drive.
+  Widget _remaining(TripStop stop, TripOfferData offer) {
+    final later = widget.stops.skip(_number).where((s) => !s.isDone).toList();
+    final count = later.length + 1;
+    return FutureBuilder(
+      future: _distanceThrough([
+        stop.point,
+        for (final s in later) s.point,
+        offer.dropPoint,
+      ]),
+      builder: (context, snapshot) {
+        final after = snapshot.connectionState == ConnectionState.done
+            ? snapshot.data
+            : null;
+        final toStop = _toStop;
+        final km = after == null || toStop == null
+            ? null
+            : '${after.approximate || toStop.approximate ? '~' : ''}'
+                  '${((after.meters + toStop.meters) / 1000).toStringAsFixed(1)}';
+        return AppLocalizedText(
+          [
+            count == 1
+                ? 'trip_stop_remaining_one'.tr()
+                : 'trip_stop_remaining_many'.tr(args: ['$count']),
+            if (km != null) 'trip_stop_km_left'.tr(args: [km]),
+          ].join(' • '),
+          key: const ValueKey('trip-stop-remaining'),
           translate: false,
           style: TextStyle(
             fontSize: Fonts.sizeRegular,
-            color: colorRegularSubText,
+            fontWeight: FontWeight.w500,
+            color: colorregulartext,
           ),
-        ),
-      ],
-    ),
-  );
+        );
+      },
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -173,6 +210,9 @@ class _StopStepViewState extends State<StopStepView> {
     final pickup = stopIsPickup(stop);
     final offer = TripOfferData(widget.tripData);
     final busy = _busy || trips.isLoading;
+    final instructions = stop.instructions.isNotEmpty
+        ? stop.instructions
+        : offer.bookingInstructions;
 
     final action = stop.isArrived
         ? TripPrimaryButton(
@@ -200,38 +240,26 @@ class _StopStepViewState extends State<StopStepView> {
                   ),
           );
 
-    final map = pickup
-        ? TripMapPanel(
-            navigateToPickup: true,
-            distance: offer.distance,
-            source: stop.point ?? offer.pickupPoint,
-            destination: offer.dropPoint,
-            routePoints: const [],
-            positions: widget.positions,
-          )
-        : TripMapPanel(
-            showDriver: true,
-            distance: offer.distance,
-            source: offer.pickupPoint,
-            destination: stop.point ?? offer.dropPoint,
-            routePoints: const [],
-            positions: widget.positions,
-          );
-
     return TripFlowLock(
       tripId: widget.tripId,
-      loadId: TripOfferData(widget.tripData).loadId,
+      loadId: offer.loadId,
       child: Scaffold(
         backgroundColor: colorbackground,
         bottomNavigationBar: TripBottomBar(
           children: [
+            action,
             if (pickup && !stop.isArrived) ...[
+              const SizedBox(height: 6),
               SizedBox(
                 height: 44,
-                child: OutlinedButton(
-                  style: OutlinedButton.styleFrom(
+                child: TextButton(
+                  style: TextButton.styleFrom(
                     foregroundColor: themed(0xFF333333),
-                    side: BorderSide(color: themed(0xFF1648FF)),
+                    textStyle: TextStyle(
+                      fontFamily: Fonts.satoshiRegular,
+                      fontSize: Fonts.sizeBold,
+                      fontWeight: FontWeight.w500,
+                    ),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(
                         DesignMetrics.buttonRadius,
@@ -246,9 +274,7 @@ class _StopStepViewState extends State<StopStepView> {
                   child: const AppLocalizedText("Can't Reach Customer"),
                 ),
               ),
-              const SizedBox(height: 10),
             ],
-            action,
             if (stop.isArrived)
               TextButton.icon(
                 key: const ValueKey('trip-stop-add-photo'),
@@ -269,49 +295,68 @@ class _StopStepViewState extends State<StopStepView> {
                 showBack: false,
                 title: pickup ? 'Direction to Pick-up' : 'Live Tracking',
                 subtitle: 'Shipment in Progress',
+                onMenu: () => showUpcomingOrder(context),
               ),
               const SizedBox(height: 8),
-              map,
-              const SizedBox(height: 8),
-              TripSecondaryButton(
-                label: 'View live location on map',
-                onPressed: () => TripMapScreen.open(
-                  context,
-                  title: 'Live Location',
-                  navigateToPickup: pickup,
-                  distance: offer.distance,
-                  source: pickup
-                      ? stop.point ?? offer.pickupPoint
-                      : offer.pickupPoint,
-                  destination: pickup
-                      ? offer.dropPoint
-                      : stop.point ?? offer.dropPoint,
-                  routePoints: const [],
-                ),
-              ),
-              const SizedBox(height: 12),
-              _stepBadge(pickup),
-              const SizedBox(height: 12),
-              if (pickup)
-                PickupCustomerCard(
-                  showTimeAndStatus: false,
-                  offer: offer,
-                  tripId: widget.tripId,
-                  currentStep: 2,
+              // The driver's way to this stop; without its coordinates,
+              // Google Maps finds the address.
+              if (stop.point == null)
+                TripSecondaryButton(
+                  label: 'View live location on map',
+                  onPressed: () => openAddressInMaps(context, stop.address),
                 )
               else
-                ShipmentProgressCard(
-                  offer: offer,
-                  tripId: widget.tripId,
-                  currentStep: 3,
-                  showTimeAndStatus: false,
+                TripMapPanel(
+                  navigateToPickup: true,
+                  etaBadges: true,
+                  aspectRatio: 352 / 477,
+                  distance: offer.distance,
+                  source: stop.point,
+                  // No destination: nothing is drawn until the driver's
+                  // own position is known.
+                  positions: widget.positions,
+                  onRemaining: (value) => setState(() => _toStop = value),
                 ),
-              const SizedBox(height: 12),
-              _StopDetails(stop: stop),
+              const SizedBox(height: 16),
+              StopTimelineCard(
+                offer: offer,
+                stops: widget.stops,
+                current: stop,
+                onCall: () => dialCustomer(
+                  context,
+                  tripId: widget.tripId,
+                  offerData: widget.tripData,
+                  phoneNumber: stop.receiverPhone,
+                ),
+                onChat: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => TripChatScreen(
+                      tripId: widget.tripId,
+                      orderId: offer.orderId,
+                    ),
+                  ),
+                ),
+              ),
+              Divider(height: 33, color: themed(0xFFEDECEF)),
+              _remaining(stop, offer),
+              if (instructions.isNotEmpty) ...[
+                const SizedBox(height: 16),
+                TripInstructionCard(
+                  key: ValueKey('trip-stop-instructions-$instructions'),
+                  text: instructions,
+                  maxLines: null,
+                ),
+              ],
               const SizedBox(height: 16),
               TripSupportActions(
                 tripId: widget.tripId,
                 tripData: widget.tripData,
+                onShareTap: () => TripSupportActions.shareTracking(
+                  context,
+                  tripId: widget.tripId,
+                  orderId: offer.orderId,
+                ),
               ),
             ],
           ),
@@ -319,72 +364,4 @@ class _StopStepViewState extends State<StopStepView> {
       ),
     );
   }
-}
-
-/// The stop's address and its own receiver, floor and instructions.
-class _StopDetails extends StatelessWidget {
-  const _StopDetails({required this.stop});
-
-  final TripStop stop;
-
-  Widget _row(IconData icon, String label, String value) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 6),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(icon, size: 20, color: colorregulartext),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              AppLocalizedText(
-                label,
-                style: TextStyle(
-                  fontSize: Fonts.sizeRegular,
-                  color: colorRegularSubText,
-                ),
-              ),
-              AppLocalizedText(
-                value.isEmpty ? '—' : value,
-                translate: false,
-                style: TextStyle(
-                  fontSize: Fonts.sizeRegular,
-                  fontWeight: FontWeight.w600,
-                  color: colorregulartext,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    ),
-  );
-
-  @override
-  Widget build(BuildContext context) => Container(
-    key: const ValueKey('trip-stop-details'),
-    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-    decoration: BoxDecoration(
-      color: colorSurface,
-      borderRadius: BorderRadius.circular(10),
-    ),
-    child: Column(
-      children: [
-        _row(
-          Icons.location_on_outlined,
-          'trip_stop_address'.tr(),
-          stop.address,
-        ),
-        _row(Icons.person_outline, 'Full Name', stop.receiverName),
-        _row(Icons.phone_outlined, 'Phone', stop.receiverPhone),
-        _row(Icons.layers_outlined, 'trip_stop_floor'.tr(), stop.floor),
-        _row(
-          Icons.notes_rounded,
-          'Instructions for the crew',
-          stop.instructions,
-        ),
-      ],
-    ),
-  );
 }

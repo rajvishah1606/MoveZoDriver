@@ -9,8 +9,12 @@ class TripInstructionCard extends StatefulWidget {
     required this.text,
     this.editable = false,
     this.onChanged,
+    this.maxLines = 2,
   });
   final String text;
+
+  /// Lines of read-only text shown; null shows all of it.
+  final int? maxLines;
   final bool editable;
   final ValueChanged<String>? onChanged;
 
@@ -107,8 +111,10 @@ class _TripInstructionCardState extends State<TripInstructionCard> {
                 else
                   AppLocalizedText(
                     widget.text,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
+                    maxLines: widget.maxLines,
+                    overflow: widget.maxLines == null
+                        ? null
+                        : TextOverflow.ellipsis,
                     style: valueStyle,
                   ),
               ],
