@@ -8,6 +8,7 @@ import '../../../core/services/api_service.dart';
 import '../../../core/widgets/app_localized_text.dart';
 import '../data/settings_api.dart';
 import '../../../core/widgets/movezo_dialog.dart';
+import '../../../core/constants/design_metrics.dart';
 
 /// DP-24: request account deletion (app-store and DPDP requirement). The
 /// request goes to the team for review; an open one is shown instead of the
@@ -215,7 +216,9 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
                     foregroundColor: Colors.white,
                     minimumSize: const Size.fromHeight(46),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(5),
+                      borderRadius: BorderRadius.circular(
+                        DesignMetrics.buttonRadius,
+                      ),
                     ),
                   ),
                   child: _sending

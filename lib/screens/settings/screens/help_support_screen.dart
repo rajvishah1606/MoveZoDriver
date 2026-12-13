@@ -7,6 +7,7 @@ import '../../../core/constants/common_app_bar.dart';
 import '../../../core/constants/common_font.dart';
 import '../../../core/widgets/app_localized_text.dart';
 import '../data/help_support_api.dart';
+import '../../../core/constants/design_metrics.dart';
 
 /// Help & Support (Profile): the topics from GET /help-and-support; a tap
 /// opens one (GET /help-and-support/:id).
@@ -277,7 +278,9 @@ class _ContactButton extends StatelessWidget {
         minimumSize: const Size.fromHeight(46),
         alignment: Alignment.centerLeft,
         side: BorderSide(color: colorsecondary),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(DesignMetrics.buttonRadius),
+        ),
       ),
       icon: Icon(icon, color: colorsecondary),
       label: AppLocalizedText(

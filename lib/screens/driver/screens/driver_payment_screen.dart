@@ -8,6 +8,7 @@ import '../widgets/driver_components.dart';
 import 'package:movezodriver/core/constants/common_font.dart';
 import 'package:movezodriver/core/widgets/app_icon.dart';
 import 'package:movezodriver/core/constants/common_images.dart';
+import '../../../core/constants/design_metrics.dart';
 
 class DriverPaymentScreen extends StatefulWidget {
   const DriverPaymentScreen({super.key, this.delivery = DriverDelivery.sample});
@@ -422,7 +423,9 @@ class _DriverPaymentScreenState extends State<DriverPaymentScreen> {
                 elevation: 0,
                 padding: const EdgeInsets.symmetric(horizontal: 15),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(5),
+                  borderRadius: BorderRadius.circular(
+                    DesignMetrics.buttonRadius,
+                  ),
                 ),
               ),
               child: Row(

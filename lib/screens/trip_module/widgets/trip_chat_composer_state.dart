@@ -99,7 +99,9 @@ class _TripChatComposerState extends State<TripChatComposer> {
                       backgroundColor: colorsecondary,
                       disabledBackgroundColor: themed(0xFFDADCE3),
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(5),
+                        borderRadius: BorderRadius.circular(
+                          DesignMetrics.buttonRadius,
+                        ),
                       ),
                     ),
                     child: const Icon(

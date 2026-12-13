@@ -7,6 +7,7 @@ import '../../../core/constants/color_constant.dart';
 import '../../../core/constants/common_font.dart';
 import '../../../core/constants/common_images.dart';
 import '../../../core/widgets/app_localized_text.dart';
+import '../../../core/constants/design_metrics.dart';
 
 /// DA-15: why a request popup closed before the driver acted on it.
 enum RequestClosedKind {
@@ -183,7 +184,9 @@ class _RequestClosedCardState extends State<_RequestClosedCard>
                   style: IconButton.styleFrom(
                     side: BorderSide(color: themed(0xFFEDEDED)),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(5),
+                      borderRadius: BorderRadius.circular(
+                        DesignMetrics.buttonRadius,
+                      ),
                     ),
                   ),
                 ),

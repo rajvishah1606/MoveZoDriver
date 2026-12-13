@@ -26,7 +26,7 @@ class _TripActionTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Material(
     color: colorSurface,
-    borderRadius: BorderRadius.circular(5),
+    borderRadius: BorderRadius.circular(DesignMetrics.buttonRadius),
     clipBehavior: Clip.antiAlias,
     child: InkWell(
       onTap: loading ? null : onTap,

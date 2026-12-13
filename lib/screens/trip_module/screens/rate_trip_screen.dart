@@ -10,6 +10,7 @@ import '../../../core/widgets/movezo_primary_button.dart';
 import '../data/trip_feedback_repository.dart';
 import '../models/trip_offer_data.dart';
 import '../widgets/trip_feedback_components.dart';
+import '../../../core/constants/design_metrics.dart';
 
 /// Driver's rating of a finished trip, with optional comment and tip.
 class RateTripScreen extends StatefulWidget {
@@ -227,7 +228,7 @@ class _RateTripScreenState extends State<RateTripScreen> {
               side: BorderSide(color: themed(0xFFDADADA)),
               foregroundColor: colorregulartext,
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(5),
+                borderRadius: BorderRadius.circular(DesignMetrics.buttonRadius),
               ),
             ),
             child: AppLocalizedText(

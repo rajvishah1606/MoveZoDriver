@@ -8,7 +8,7 @@ class TripPrimaryButton extends StatelessWidget {
     this.loading = false,
     this.showArrow = false,
     this.height = 44,
-    this.borderRadius = 5,
+    this.borderRadius = DesignMetrics.buttonRadius,
   });
   final String label;
   final VoidCallback? onPressed;
@@ -16,10 +16,7 @@ class TripPrimaryButton extends StatelessWidget {
   final bool showArrow;
   final double height;
 
-  /// Capped at 5: buttons never round more than that.
   final double borderRadius;
-
-  double get _radius => borderRadius > 5 ? 5 : borderRadius;
 
   /// Grey when it can't be pressed (not while loading).
   bool get _disabled => onPressed == null && !loading;
@@ -32,7 +29,7 @@ class TripPrimaryButton extends StatelessWidget {
       decoration: BoxDecoration(
         gradient: _disabled ? null : primaryGradient,
         color: _disabled ? themed(0xFFBDBDBD) : null,
-        borderRadius: BorderRadius.circular(_radius),
+        borderRadius: BorderRadius.circular(borderRadius),
       ),
       child: FilledButton(
         onPressed: loading ? null : onPressed,
@@ -41,7 +38,7 @@ class TripPrimaryButton extends StatelessWidget {
           disabledBackgroundColor: Colors.transparent,
           shadowColor: Colors.transparent,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(_radius),
+            borderRadius: BorderRadius.circular(borderRadius),
           ),
         ),
         child: loading

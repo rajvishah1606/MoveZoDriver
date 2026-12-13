@@ -100,7 +100,7 @@ class _TripReminderCardState extends State<TripReminderCard> {
             if (ahead)
               InkWell(
                 key: const ValueKey('trip-reminder-edit'),
-                borderRadius: BorderRadius.circular(5),
+                borderRadius: BorderRadius.circular(DesignMetrics.buttonRadius),
                 onTap: _open,
                 child: Padding(
                   padding: const EdgeInsets.all(6),
@@ -179,7 +179,9 @@ class _TripReminderCardState extends State<TripReminderCard> {
                   backgroundColor: colorsecondary,
                   padding: const EdgeInsets.symmetric(horizontal: 14),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(5),
+                    borderRadius: BorderRadius.circular(
+                      DesignMetrics.buttonRadius,
+                    ),
                   ),
                 ),
                 child: AppLocalizedText(

@@ -9,6 +9,7 @@ import 'package:flutter_overlay_window/flutter_overlay_window.dart';
 import '../../../core/constants/api_endpoints.dart';
 import '../../../core/services/api_service.dart';
 import '../../../core/services/shared_preferences.dart';
+import '../../../core/constants/design_metrics.dart';
 
 /// The request popup drawn over other apps while the app is in the
 /// background (Figma "New Request": fare, shipment summary, pickup and drop,
@@ -412,7 +413,9 @@ class _RequestOverlayCardState extends State<RequestOverlayCard> {
                         foregroundColor: _ink,
                         side: const BorderSide(color: Color(0xFFDADADA)),
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(5),
+                          borderRadius: BorderRadius.circular(
+                            DesignMetrics.buttonRadius,
+                          ),
                         ),
                       ),
                       child: const Text(
@@ -433,7 +436,9 @@ class _RequestOverlayCardState extends State<RequestOverlayCard> {
                         minimumSize: const Size(0, 48),
                         backgroundColor: _blue,
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(5),
+                          borderRadius: BorderRadius.circular(
+                            DesignMetrics.buttonRadius,
+                          ),
                         ),
                       ),
                       child: Text(

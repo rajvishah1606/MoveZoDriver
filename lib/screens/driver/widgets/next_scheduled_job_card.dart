@@ -19,6 +19,7 @@ import '../../trip_module/screens/pickup_direction_screen.dart';
 import '../../trip_module/screens/scheduled_trip_ready_screen.dart';
 import '../../trip_module/widgets/head_out_line.dart';
 import '../../vehicle/vehicle_image.dart';
+import '../../../core/constants/design_metrics.dart';
 
 /// DA-20: the next accepted scheduled job on Home. It counts down to the
 /// pickup; from 30 minutes before it, or from the head-out time if earlier,
@@ -454,7 +455,7 @@ class _Card extends StatelessWidget {
   Widget _button() => DecoratedBox(
     decoration: BoxDecoration(
       gradient: primaryGradient,
-      borderRadius: BorderRadius.circular(5),
+      borderRadius: BorderRadius.circular(DesignMetrics.buttonRadius),
     ),
     child: FilledButton.icon(
       key: ValueKey(
@@ -467,7 +468,9 @@ class _Card extends StatelessWidget {
         shadowColor: Colors.transparent,
         minimumSize: const Size.fromHeight(42),
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(DesignMetrics.buttonRadius),
+        ),
       ),
       icon: Icon(
         soon ? Icons.near_me_outlined : Icons.event_note_rounded,

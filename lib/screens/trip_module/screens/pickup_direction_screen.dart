@@ -19,6 +19,7 @@ import 'package:movezodriver/core/constants/common_font.dart';
 import 'approvals_gate_screen.dart';
 import '../models/scheduled_start.dart';
 import 'scheduled_trip_ready_screen.dart';
+import '../../../core/constants/design_metrics.dart';
 
 class PickupDirectionScreen extends StatelessWidget {
   const PickupDirectionScreen({
@@ -66,7 +67,9 @@ class PickupDirectionScreen extends StatelessWidget {
                   foregroundColor: themed(0xFF333333),
                   side: BorderSide(color: themed(0xFF1648FF)),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(5),
+                    borderRadius: BorderRadius.circular(
+                      DesignMetrics.buttonRadius,
+                    ),
                   ),
                   textStyle: const TextStyle(
                     fontFamily: Fonts.satoshiMedium,
@@ -194,7 +197,9 @@ class PickupDirectionScreen extends StatelessWidget {
                   label: const AppLocalizedText('Report a problem'),
                   style: TextButton.styleFrom(
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(5),
+                      borderRadius: BorderRadius.circular(
+                        DesignMetrics.buttonRadius,
+                      ),
                     ),
                   ),
                 ),

@@ -18,6 +18,7 @@ import '../provider/vehicle_provider.dart';
 import '../vehicle_status.dart';
 import '../vehicle_validators.dart';
 import '../widgets/vehicle_flow_widgets.dart';
+import '../../../core/constants/design_metrics.dart';
 
 /// Add Vehicle, step by step (MOVEZO — Add Vehicle Flow):
 /// 1 vehicle number · 2 RC verify (photo fallback) · 3 vehicle type ·
@@ -766,7 +767,7 @@ class _AddVehicleScreenState extends State<AddVehicleScreen> {
           style: OutlinedButton.styleFrom(
             side: BorderSide(color: colorsecondary),
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(5),
+              borderRadius: BorderRadius.circular(DesignMetrics.buttonRadius),
             ),
           ),
           icon: const Icon(Icons.verified_outlined, size: 18),
@@ -1247,7 +1248,9 @@ class _Confirmation extends StatelessWidget {
                 backgroundColor: colorsecondary,
                 minimumSize: const Size.fromHeight(48),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(5),
+                  borderRadius: BorderRadius.circular(
+                    DesignMetrics.buttonRadius,
+                  ),
                 ),
               ),
               child: AppLocalizedText(

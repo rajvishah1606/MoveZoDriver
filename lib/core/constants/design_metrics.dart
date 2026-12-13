@@ -22,8 +22,8 @@ abstract final class DesignMetrics {
   static const double controlHeight = 45;
   static const double controlRadius = 10;
 
-  /// Every button's corner radius: never more than 5.
-  static const double buttonRadius = 5;
+  /// Every button's corner radius, as in the Figma frames.
+  static const double buttonRadius = 10;
   static const double compactIconSize = 32;
 
   // Logo spacing shared by every logo screen (login, signup, OTP, KYC...).

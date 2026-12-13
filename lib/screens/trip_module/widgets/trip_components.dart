@@ -41,6 +41,7 @@ import 'customer_dialer.dart';
 import 'trip_extra_stops.dart';
 import 'trip_status_track.dart';
 import 'package:movezodriver/core/widgets/app_icon.dart';
+import '../../../core/constants/design_metrics.dart';
 
 // Shared trip widget library; each class lives in its own source file.
 part 'trip_page_header.dart';

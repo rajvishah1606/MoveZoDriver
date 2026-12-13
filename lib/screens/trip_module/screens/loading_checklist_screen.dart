@@ -16,6 +16,7 @@ import '../widgets/loading_checklist_tile.dart';
 import '../widgets/customer_notified_toast.dart';
 import 'live_tracking_screen.dart';
 import 'package:movezodriver/core/constants/common_font.dart';
+import '../../../core/constants/design_metrics.dart';
 
 class LoadingChecklistScreen extends StatefulWidget {
   const LoadingChecklistScreen({
@@ -274,7 +275,9 @@ class _LoadingChecklistScreenState extends State<LoadingChecklistScreen> {
                         side: BorderSide(color: colorborder),
                         foregroundColor: colorregulartext,
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(5),
+                          borderRadius: BorderRadius.circular(
+                            DesignMetrics.buttonRadius,
+                          ),
                         ),
                       ),
                       child: AppLocalizedText(

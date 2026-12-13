@@ -17,6 +17,7 @@ import '../../profile/provider/profile_provider.dart';
 import '../provider/kyc_provider.dart';
 import 'kyc_form_components.dart';
 import 'licence_class_picker.dart';
+import '../../../core/constants/design_metrics.dart';
 
 /// The Manual tab: one form with every pending document — the e-Aadhaar
 /// PDF, the PAN number and photo, the licence number and photo — and one
@@ -548,7 +549,7 @@ class _ManualDocumentSection extends StatelessWidget {
               minimumSize: const Size.fromHeight(44),
               alignment: Alignment.centerLeft,
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(5),
+                borderRadius: BorderRadius.circular(DesignMetrics.buttonRadius),
               ),
             ),
             icon: Icon(

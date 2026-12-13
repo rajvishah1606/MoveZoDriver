@@ -19,7 +19,9 @@ class TripSecondaryButton extends StatelessWidget {
       style: OutlinedButton.styleFrom(
         foregroundColor: colorregulartext,
         side: BorderSide(color: colorDashedBorder),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(DesignMetrics.buttonRadius),
+        ),
         textStyle: TextStyle(
           fontFamily: Fonts.satoshiBold,
           fontFamilyFallback: Fonts.fallback,

@@ -24,6 +24,7 @@ import '../widgets/signature_pad.dart';
 import 'delivery_earnings_screen.dart';
 import 'post_delivery_payment_screen.dart';
 import 'package:movezodriver/core/constants/common_font.dart';
+import '../../../core/constants/design_metrics.dart';
 
 class DeliveryVerificationScreen extends StatefulWidget {
   const DeliveryVerificationScreen({
@@ -772,7 +773,9 @@ class _SignatureDialogState extends State<_SignatureDialog> {
         onPressed: _saving ? null : _save,
         style: FilledButton.styleFrom(
           backgroundColor: colorsecondary,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(DesignMetrics.buttonRadius),
+          ),
         ),
         child: AppLocalizedText('settings_done'.tr(), translate: false),
       ),

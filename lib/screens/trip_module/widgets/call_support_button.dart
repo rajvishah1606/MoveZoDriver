@@ -8,6 +8,7 @@ import '../../../core/widgets/app_localized_text.dart';
 import '../../settings/data/help_support_api.dart';
 import '../../settings/screens/help_support_screen.dart';
 import '../screens/trip_chat_screen.dart';
+import '../../../core/constants/design_metrics.dart';
 
 /// "Call Movezo support" once the trip is under way, when it can no longer be
 /// cancelled: opens the app's chat screen for the trip. Without a trip it
@@ -75,7 +76,9 @@ class _CallSupportButtonState extends State<CallSupportButton> {
       style: OutlinedButton.styleFrom(
         foregroundColor: colorregulartext,
         side: BorderSide(color: colorsecondary),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(DesignMetrics.buttonRadius),
+        ),
       ),
       icon: Icon(Icons.support_agent_rounded, size: 18, color: colorsecondary),
       label: AppLocalizedText(

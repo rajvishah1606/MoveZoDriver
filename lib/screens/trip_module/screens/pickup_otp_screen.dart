@@ -15,6 +15,7 @@ import '../widgets/customer_dialer.dart';
 import '../widgets/trip_components.dart';
 import '../widgets/pickup_otp_help_sheet.dart';
 import 'loading_checklist_screen.dart';
+import '../../../core/constants/design_metrics.dart';
 
 class PickupOtpScreen extends StatefulWidget {
   const PickupOtpScreen({
@@ -285,7 +286,9 @@ class _PickupOtpScreenState extends State<PickupOtpScreen> {
                           ),
                           shape: WidgetStateProperty.all(
                             RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(5),
+                              borderRadius: BorderRadius.circular(
+                                DesignMetrics.buttonRadius,
+                              ),
                             ),
                           ),
                         ),

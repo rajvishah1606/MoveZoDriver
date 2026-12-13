@@ -6,6 +6,7 @@ import '../../../core/constants/common_app_bar.dart';
 import '../../../core/constants/common_font.dart';
 import '../../../core/widgets/app_localized_text.dart';
 import '../models/trip_offer_data.dart';
+import '../../../core/constants/design_metrics.dart';
 
 /// One office-shifting approval (COI, freight lift, security…).
 class TripApproval {
@@ -262,7 +263,7 @@ class TripApprovalsTile extends StatelessWidget {
             minimumSize: const Size(0, 28),
             padding: const EdgeInsets.symmetric(horizontal: 12),
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(5),
+              borderRadius: BorderRadius.circular(DesignMetrics.buttonRadius),
             ),
           ),
           child: AppLocalizedText(

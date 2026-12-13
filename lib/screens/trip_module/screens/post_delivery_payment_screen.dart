@@ -27,6 +27,7 @@ import 'package:movezodriver/core/constants/common_font.dart';
 // HIDDEN(upi): UPI QR collection, to be finished later.
 // import 'package:movezodriver/core/widgets/app_icon.dart';
 import 'package:movezodriver/core/constants/common_images.dart';
+import '../../../core/constants/design_metrics.dart';
 
 class PostDeliveryPaymentScreen extends StatefulWidget {
   const PostDeliveryPaymentScreen({
@@ -806,7 +807,9 @@ class _ReceivableFooter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const radius = BorderRadius.all(Radius.circular(5));
+    const radius = BorderRadius.all(
+      Radius.circular(DesignMetrics.buttonRadius),
+    );
     return Container(
       key: const ValueKey('payment-footer'),
       padding: const EdgeInsets.all(10),

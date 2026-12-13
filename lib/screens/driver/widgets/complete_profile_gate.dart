@@ -12,6 +12,7 @@ import '../../profile/provider/profile_provider.dart';
 import '../../vehicle/screens/vehicle_list_screen.dart';
 import '../../vehicle/vehicle_expiry.dart';
 import '../provider/driver_home_provider.dart';
+import '../../../core/constants/design_metrics.dart';
 
 /// Where one mandatory step stands.
 enum ProfileStepState { done, underReview, rejected, missing }
@@ -286,7 +287,9 @@ class CompleteProfileGate extends StatelessWidget {
                     backgroundColor: colorsecondary,
                     minimumSize: const Size.fromHeight(48),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(5),
+                      borderRadius: BorderRadius.circular(
+                        DesignMetrics.buttonRadius,
+                      ),
                     ),
                   ),
                   child: AppLocalizedText(

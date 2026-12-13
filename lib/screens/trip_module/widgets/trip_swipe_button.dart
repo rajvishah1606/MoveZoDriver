@@ -2,6 +2,7 @@ import 'package:movezodriver/core/widgets/app_localized_text.dart';
 import 'package:flutter/material.dart';
 import 'package:movezodriver/core/theme/app_palette.dart';
 import 'package:movezodriver/core/constants/common_font.dart';
+import '../../../core/constants/design_metrics.dart';
 
 class TripSwipeButton extends StatefulWidget {
   const TripSwipeButton({
@@ -70,7 +71,7 @@ class _TripSwipeButtonState extends State<TripSwipeButton> {
               color: !busy && widget.onPressed == null
                   ? themed(0xFFBDBDBD)
                   : null,
-              borderRadius: BorderRadius.circular(5),
+              borderRadius: BorderRadius.circular(DesignMetrics.buttonRadius),
             ),
             child: Stack(
               alignment: Alignment.center,
@@ -89,7 +90,9 @@ class _TripSwipeButtonState extends State<TripSwipeButton> {
                               alpha: _position > 0 ? 0.2 : 0,
                             )
                           : themedInk(0xFF191919),
-                      borderRadius: BorderRadius.circular(5),
+                      borderRadius: BorderRadius.circular(
+                        DesignMetrics.buttonRadius,
+                      ),
                     ),
                   ),
                 ),

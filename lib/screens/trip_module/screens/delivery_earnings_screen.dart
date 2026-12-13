@@ -9,6 +9,7 @@ import '../../orders/screens/order_navigation.dart';
 import '../models/trip_offer_data.dart';
 import '../widgets/trip_components.dart';
 import 'epod_invoice_screen.dart';
+import '../../../core/constants/design_metrics.dart';
 
 /// DA-21 last step: delivery done, and what the driver earned on it.
 class DeliveryEarningsScreen extends StatefulWidget {
@@ -128,7 +129,9 @@ class _DeliveryEarningsScreenState extends State<DeliveryEarningsScreen> {
                 backgroundColor: colorsecondary,
                 minimumSize: const Size.fromHeight(48),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(5),
+                  borderRadius: BorderRadius.circular(
+                    DesignMetrics.buttonRadius,
+                  ),
                 ),
               ),
               child: AppLocalizedText(

@@ -16,6 +16,7 @@ import 'arrival_gate.dart';
 import 'cant_reach_customer_sheet.dart';
 import 'trip_components.dart';
 import 'trip_swipe_button.dart';
+import '../../../core/constants/design_metrics.dart';
 
 /// Whether a stop is worked like a pickup (the pickup screens) or a drop
 /// (the drop screens), by the server's `action`. A load_unload stop is worked
@@ -232,7 +233,9 @@ class _StopStepViewState extends State<StopStepView> {
                     foregroundColor: themed(0xFF333333),
                     side: BorderSide(color: themed(0xFF1648FF)),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(5),
+                      borderRadius: BorderRadius.circular(
+                        DesignMetrics.buttonRadius,
+                      ),
                     ),
                   ),
                   onPressed: () => CantReachCustomerSheet.show(

@@ -7,6 +7,7 @@ import '../../driver/provider/driver_socket_provider.dart';
 import '../provider/trip_chat_provider.dart';
 import '../widgets/trip_components.dart';
 import 'package:movezodriver/core/constants/common_font.dart';
+import '../../../core/constants/design_metrics.dart';
 part '../widgets/trip_chat_composer.dart';
 part '../widgets/trip_chat_composer_state.dart';
 
@@ -255,7 +256,7 @@ class _ChatNotice extends StatelessWidget {
             style: TextButton.styleFrom(
               foregroundColor: colorsecondary,
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(5),
+                borderRadius: BorderRadius.circular(DesignMetrics.buttonRadius),
               ),
             ),
             child: const AppLocalizedText(

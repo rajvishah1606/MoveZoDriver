@@ -145,7 +145,9 @@ class _TripDetentionControlState extends State<TripDetentionControl> {
                     backgroundColor: const Color(0xFFD64545),
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(5),
+                      borderRadius: BorderRadius.circular(
+                        DesignMetrics.buttonRadius,
+                      ),
                     ),
                   ),
                   child: _label('Stop waiting', busy, Colors.white),
@@ -158,7 +160,9 @@ class _TripDetentionControlState extends State<TripDetentionControl> {
                     side: BorderSide(color: colorsecondary),
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(5),
+                      borderRadius: BorderRadius.circular(
+                        DesignMetrics.buttonRadius,
+                      ),
                     ),
                   ),
                   child: _label('Start waiting', busy, colorsecondary),

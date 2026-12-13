@@ -26,6 +26,7 @@ import 'pickup_direction_screen.dart';
 import 'package:movezodriver/core/constants/common_font.dart';
 import 'package:movezodriver/core/widgets/app_icon.dart';
 import 'package:movezodriver/core/widgets/decline_icon_button.dart';
+import '../../../core/constants/design_metrics.dart';
 
 class NewRequestScreen extends StatefulWidget {
   const NewRequestScreen({
@@ -331,7 +332,7 @@ class _NewRequestScreenState extends State<NewRequestScreen> {
                     DeclineIconButton(
                       onPressed: provider.isLoading ? null : _decline,
                       filled: true,
-                      borderRadius: 5,
+                      borderRadius: DesignMetrics.buttonRadius,
                     ),
                     const SizedBox(width: 10),
                     Expanded(
@@ -346,7 +347,7 @@ class _NewRequestScreenState extends State<NewRequestScreen> {
                                   : null,
                               showArrow: true,
                               height: 46,
-                              borderRadius: 5,
+                              borderRadius: DesignMetrics.buttonRadius,
                             )
                           : TripPrimaryButton(
                               label: 'Accept Job',
@@ -356,7 +357,7 @@ class _NewRequestScreenState extends State<NewRequestScreen> {
                                   : null,
                               showArrow: true,
                               height: 46,
-                              borderRadius: 5,
+                              borderRadius: DesignMetrics.buttonRadius,
                             ),
                     ),
                   ],
@@ -679,7 +680,7 @@ class _NewRequestScreenState extends State<NewRequestScreen> {
         width: 26,
         height: 26,
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(5),
+          borderRadius: BorderRadius.circular(DesignMetrics.buttonRadius),
           border: Border.all(color: colorAppBarButtonBorder),
         ),
         child: Icon(icon, size: 16, color: colorregulartext),

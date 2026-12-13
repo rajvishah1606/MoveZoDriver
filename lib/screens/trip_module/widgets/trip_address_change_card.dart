@@ -61,9 +61,9 @@ class TripAddressChangeCard extends StatelessWidget {
           const SizedBox(width: 8),
           Material(
             color: _orange,
-            borderRadius: BorderRadius.circular(5),
+            borderRadius: BorderRadius.circular(DesignMetrics.buttonRadius),
             child: InkWell(
-              borderRadius: BorderRadius.circular(5),
+              borderRadius: BorderRadius.circular(DesignMetrics.buttonRadius),
               onTap: () => _review(context, request),
               child: Padding(
                 padding: const EdgeInsets.symmetric(

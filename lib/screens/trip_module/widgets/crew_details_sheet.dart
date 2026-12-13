@@ -9,6 +9,7 @@ import 'trip_status_track.dart';
 import 'package:movezodriver/core/widgets/app_icon.dart';
 import 'package:movezodriver/core/constants/common_images.dart';
 import '../../../core/utils/vehicle_type_label.dart';
+import '../../../core/constants/design_metrics.dart';
 
 /// Live status of every vehicle in a multi-truck (office) move.
 Future<void> showCrewDetailsSheet(BuildContext context, TripOfferData offer) =>
@@ -57,7 +58,9 @@ Future<void> showCrewDetailsSheet(BuildContext context, TripOfferData offer) =>
                   style: IconButton.styleFrom(
                     side: BorderSide(color: themed(0xFFEDEDED)),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(5),
+                      borderRadius: BorderRadius.circular(
+                        DesignMetrics.buttonRadius,
+                      ),
                     ),
                   ),
                 ),

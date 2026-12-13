@@ -10,6 +10,7 @@ import '../../../core/widgets/app_localized_text.dart';
 import '../../driver/provider/driver_home_provider.dart';
 import '../models/trip_offer_data.dart';
 import '../provider/trip_provider.dart';
+import '../../../core/constants/design_metrics.dart';
 
 /// DA-22: "Cancel this job?" before a partner cancels an accepted job, with
 /// what it costs and why. On confirm `POST /trips/{id}/cancel` runs (it takes
@@ -327,7 +328,9 @@ class _CancelJobSheetState extends State<_CancelJobSheet> {
                 foregroundColor: Colors.white,
                 minimumSize: const Size.fromHeight(48),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(5),
+                  borderRadius: BorderRadius.circular(
+                    DesignMetrics.buttonRadius,
+                  ),
                 ),
               ),
               child: AppLocalizedText(
@@ -345,7 +348,9 @@ class _CancelJobSheetState extends State<_CancelJobSheet> {
                 side: BorderSide(color: colorsecondary),
                 minimumSize: const Size.fromHeight(48),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(5),
+                  borderRadius: BorderRadius.circular(
+                    DesignMetrics.buttonRadius,
+                  ),
                 ),
               ),
               child: loading
