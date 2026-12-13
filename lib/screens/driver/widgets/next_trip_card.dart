@@ -16,6 +16,37 @@ import '../../trip_module/screens/pickup_direction_screen.dart';
 import '../driver_availability.dart';
 import '../provider/driver_home_provider.dart';
 
+/// Cancels only the queued trip [tripId], after asking, and says how it went.
+/// True once it is cancelled. Used by Home's card and the Upcoming Order panel.
+Future<bool> cancelQueuedOrder(BuildContext context, String tripId) async {
+  final trips = context.read<TripProvider>();
+  final home = context.read<DriverHomeProvider?>();
+  final messenger = ScaffoldMessenger.of(context);
+  final confirmed = await showMovezoConfirmSheet(
+    context,
+    title: 'queued_cancel_title',
+    message: 'queued_cancel_body',
+    confirmLabel: 'queued_cancel_confirm',
+    cancelLabel: 'queued_cancel_keep',
+  );
+  if (!confirmed) return false;
+  final cancelled = await trips.cancelQueuedTrip(tripId);
+  // Never expected here, but the server's word counts.
+  final until = trips.lastSuspendedUntil;
+  if (until != null) await home?.suspend(until: until);
+  final text = cancelled
+      ? trips.lastCancelMessage ?? 'queued_cancel_done'.tr()
+      : (trips.errorMessage ?? 'cant_reach_cancel_failed').tr();
+  messenger.showSnackBar(
+    SnackBar(
+      behavior: SnackBarBehavior.floating,
+      backgroundColor: cancelled ? Colors.green.shade700 : Colors.red.shade700,
+      content: AppLocalizedText(text, translate: false),
+    ),
+  );
+  return cancelled;
+}
+
 /// The trip accepted while another was in progress, on Home. It starts by
 /// itself after the current delivery and its payment; with nothing in
 /// progress, the driver can start it here.
@@ -34,37 +65,6 @@ class NextTripCard extends StatelessWidget {
         MaterialPageRoute<void>(
           builder: (_) => PickupDirectionScreen(tripId: id, offerData: next),
         ),
-      ),
-    );
-  }
-
-  /// Cancels only this queued trip, after asking.
-  Future<void> _cancel(BuildContext context, String tripId) async {
-    final trips = context.read<TripProvider>();
-    final home = context.read<DriverHomeProvider?>();
-    final messenger = ScaffoldMessenger.of(context);
-    final confirmed = await showMovezoConfirmSheet(
-      context,
-      title: 'queued_cancel_title',
-      message: 'queued_cancel_body',
-      confirmLabel: 'queued_cancel_confirm',
-      cancelLabel: 'queued_cancel_keep',
-    );
-    if (!confirmed) return;
-    final cancelled = await trips.cancelQueuedTrip(tripId);
-    // Never expected here, but the server's word counts.
-    final until = trips.lastSuspendedUntil;
-    if (until != null) await home?.suspend(until: until);
-    final text = cancelled
-        ? trips.lastCancelMessage ?? 'queued_cancel_done'.tr()
-        : (trips.errorMessage ?? 'cant_reach_cancel_failed').tr();
-    messenger.showSnackBar(
-      SnackBar(
-        behavior: SnackBarBehavior.floating,
-        backgroundColor: cancelled
-            ? Colors.green.shade700
-            : Colors.red.shade700,
-        content: AppLocalizedText(text, translate: false),
       ),
     );
   }
@@ -159,7 +159,9 @@ class NextTripCard extends StatelessWidget {
                 height: DesignMetrics.controlHeight,
                 child: OutlinedButton(
                   key: const ValueKey('home-next-trip-cancel'),
-                  onPressed: cancelling ? null : () => _cancel(context, tripId),
+                  onPressed: cancelling
+                      ? null
+                      : () => cancelQueuedOrder(context, tripId),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: colorregulartext,
                     side: BorderSide(color: colorsecondary),

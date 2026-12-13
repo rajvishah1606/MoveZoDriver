@@ -11,6 +11,7 @@ import '../widgets/trip_components.dart';
 import '../widgets/stop_step_view.dart';
 import '../widgets/trip_swipe_button.dart';
 import '../widgets/customer_notified_toast.dart';
+import '../widgets/upcoming_order_panel.dart';
 import '../../driver/provider/driver_home_provider.dart';
 import '../../driver/provider/driver_socket_provider.dart';
 import 'receiver_verification_screen.dart';
@@ -111,6 +112,7 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
                 title: 'Live Tracking',
                 subtitle: 'Shipment in Progress',
                 showBack: false,
+                onMenu: () => showUpcomingOrder(context),
               ),
               const SizedBox(height: 8),
               // In transit: pickup → drop by road, driver shown live.

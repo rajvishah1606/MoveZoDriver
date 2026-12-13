@@ -9,7 +9,11 @@ class TripPageHeader extends StatelessWidget {
     this.showMuteAction = false,
     this.showBack = true,
     this.onMute,
+    this.onMenu,
   });
+
+  /// Shows the menu button on the right.
+  final VoidCallback? onMenu;
 
   /// Silences the request's ring.
   final VoidCallback? onMute;
@@ -95,6 +99,29 @@ class TripPageHeader extends StatelessWidget {
                 child: Padding(
                   padding: const EdgeInsets.all(6),
                   child: Image.asset(CommonImages.Muted),
+                ),
+              ),
+            ),
+          ),
+        if (onMenu != null)
+          Align(
+            alignment: Alignment.centerRight,
+            child: Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(6),
+                border: Border.all(color: colorAppBarButtonBorder),
+              ),
+              child: IconButton(
+                key: const ValueKey('trip-header-menu'),
+                onPressed: onMenu,
+                padding: EdgeInsets.zero,
+                icon: AppIcon(
+                  CommonImages.menuLines,
+                  size: 18,
+                  color: themed(0xFF1C274C),
+                  semanticLabel: 'upcoming_order_title'.tr(),
                 ),
               ),
             ),

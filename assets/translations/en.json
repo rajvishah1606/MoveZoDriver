@@ -1973,5 +1973,9 @@
   "active_jobs": "Active Jobs",
   "decline_job": "Decline Job",
   "job_total_km": "Total {}",
-  "job_slot": "Slot: {}"
+  "job_slot": "Slot: {}",
+  "upcoming_order_title": "Upcoming Order",
+  "upcoming_order_empty": "No upcoming order",
+  "upcoming_order_cancel": "Cancel order",
+  "upcoming_order_free_cancel": "Free cancellation • No penalty"
 }

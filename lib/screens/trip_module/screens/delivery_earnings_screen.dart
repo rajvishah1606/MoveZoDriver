@@ -5,12 +5,13 @@ import '../../../core/constants/color_constant.dart';
 import '../../../core/constants/common_font.dart';
 import '../../../core/routes/app_pages.dart';
 import '../../../core/widgets/app_localized_text.dart';
+import '../../orders/screens/order_navigation.dart';
 import '../models/trip_offer_data.dart';
 import '../widgets/trip_components.dart';
 import 'epod_invoice_screen.dart';
 
 /// DA-21 last step: delivery done, and what the driver earned on it.
-class DeliveryEarningsScreen extends StatelessWidget {
+class DeliveryEarningsScreen extends StatefulWidget {
   const DeliveryEarningsScreen({
     super.key,
     required this.tripId,
@@ -22,15 +23,28 @@ class DeliveryEarningsScreen extends StatelessWidget {
   final Map<String, dynamic> offerData;
   final String? proofPath;
 
-  void _home(BuildContext context) => Navigator.pushNamedAndRemoveUntil(
-    context,
-    Routes.driverWallet,
-    (_) => false,
-  );
+  @override
+  State<DeliveryEarningsScreen> createState() => _DeliveryEarningsScreenState();
+}
+
+class _DeliveryEarningsScreenState extends State<DeliveryEarningsScreen> {
+  bool _leaving = false;
+
+  /// A queued order starts now; otherwise the wallet opens.
+  Future<void> _home() async {
+    if (_leaving) return;
+    setState(() => _leaving = true);
+    if (await openNextTrip(context) || !mounted) return;
+    Navigator.pushNamedAndRemoveUntil(
+      context,
+      Routes.driverWallet,
+      (_) => false,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    final offer = TripOfferData(offerData);
+    final offer = TripOfferData(widget.offerData);
     return Scaffold(
       backgroundColor: colorbackground,
       body: SafeArea(
@@ -109,7 +123,7 @@ class DeliveryEarningsScreen extends StatelessWidget {
             const SizedBox(height: 24),
             FilledButton(
               key: const ValueKey('delivery-earnings-home'),
-              onPressed: () => _home(context),
+              onPressed: _leaving ? null : _home,
               style: FilledButton.styleFrom(
                 backgroundColor: colorsecondary,
                 minimumSize: const Size.fromHeight(48),
@@ -130,9 +144,9 @@ class DeliveryEarningsScreen extends StatelessWidget {
                 context,
                 MaterialPageRoute(
                   builder: (_) => EpodInvoiceScreen(
-                    tripId: tripId,
-                    offerData: offerData,
-                    proofPath: proofPath,
+                    tripId: widget.tripId,
+                    offerData: widget.offerData,
+                    proofPath: widget.proofPath,
                   ),
                 ),
               ),

@@ -1973,5 +1973,9 @@
   "active_jobs": "एक्टिव जॉब्स",
   "decline_job": "जॉब अस्वीकार करें",
   "job_total_km": "कुल {}",
-  "job_slot": "स्लॉट: {}"
+  "job_slot": "स्लॉट: {}",
+  "upcoming_order_title": "आगामी ऑर्डर",
+  "upcoming_order_empty": "कोई आगामी ऑर्डर नहीं",
+  "upcoming_order_cancel": "ऑर्डर रद्द करें",
+  "upcoming_order_free_cancel": "मुफ़्त कैंसिलेशन • कोई पेनल्टी नहीं"
 }

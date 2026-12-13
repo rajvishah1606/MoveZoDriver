@@ -97,7 +97,19 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
     final id = _socketProvider?.nextActivated.value;
     if (id == null || !mounted) return;
     _socketProvider?.nextActivated.value = null;
-    final data = await context.read<TripProvider>().activateQueuedTrip(id);
+    final trips = context.read<TripProvider>();
+    // Already opened from the payment or earnings screen.
+    if (trips.hasStarted(id)) return;
+    // Delivered, but its payment or earnings screen is still open: never
+    // cover that one. Leaving it starts the next trip.
+    if (ModalRoute.of(context)?.isCurrent == false &&
+        (trips.finishingTrip ||
+            await AppPreferences.getPendingPayment() != null)) {
+      await trips.holdActivatedTrip(id);
+      return;
+    }
+    if (!mounted) return;
+    final data = await trips.activateQueuedTrip(id);
     if (data == null || !mounted) return;
     final tripId = (data['tripId'] ?? data['id'])?.toString() ?? id;
     if (tripId.isEmpty) return;
@@ -579,7 +591,13 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
     // Back from a trip (or any screen): the numbers may have changed.
     final covered = ModalRoute.of(context)?.isCurrent == false;
     if (_wasCovered && !covered) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _refreshStats());
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _refreshStats();
+        // Back from the earnings screen: the queued order starts now.
+        if (mounted && context.read<TripProvider>().finishingTrip) {
+          unawaited(openNextTrip(context));
+        }
+      });
     }
     _wasCovered = covered;
     final home = context.watch<DriverHomeProvider>();

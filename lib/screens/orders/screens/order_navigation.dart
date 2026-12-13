@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../../core/routes/app_pages.dart';
 import '../../../core/services/shared_preferences.dart';
 import '../../trip_module/screens/post_delivery_payment_screen.dart';
 import '../models/order_tabs.dart';
@@ -52,6 +53,22 @@ Future<void> resumeOrderTrip(BuildContext context, DriverOrder order) async {
 
   await Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
   if (context.mounted) await context.read<TripProvider>().loadOrders();
+}
+
+/// The delivered trip is closed: a queued order becomes the current one, on
+/// its Direction to Pick-up with Home below. False when there is none.
+Future<bool> openNextTrip(BuildContext context) async {
+  final next = await context.read<TripProvider?>()?.startNextTrip();
+  final tripId = (next?['tripId'] ?? next?['id'] ?? '').toString();
+  if (next == null || tripId.isEmpty || !context.mounted) return false;
+  Navigator.of(context)
+    ..pushNamedAndRemoveUntil(Routes.driverHome, (_) => false)
+    ..push(
+      MaterialPageRoute<void>(
+        builder: (_) => PickupDirectionScreen(tripId: tripId, offerData: next),
+      ),
+    );
+  return true;
 }
 
 /// The trip screen for [order]'s stage; null once it is delivered.

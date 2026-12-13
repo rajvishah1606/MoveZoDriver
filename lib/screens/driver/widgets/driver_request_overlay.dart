@@ -161,8 +161,9 @@ class _DriverRequestOverlayState extends State<DriverRequestOverlay> {
     provider.handlePushOffer(offer);
   }
 
-  /// A request is shown mid-trip only within this distance of the final drop.
-  static const _nextOrderRadius = 100.0;
+  /// The server decides how near the final drop a request is sent mid-trip
+  /// (`willQueue`). Without that flag, this distance in metres applies.
+  static const _nextOrderRadius = 1000.0;
 
   /// A fix vaguer than this can't be trusted to open the popup.
   static const _nextOrderMaxAccuracy = 50.0;
@@ -170,14 +171,18 @@ class _DriverRequestOverlayState extends State<DriverRequestOverlay> {
   Timer? _dropWatch;
   Position? _dropFix;
 
-  /// True while a trip is in progress and the driver is not yet within
-  /// [_nextOrderRadius] of its final drop, or the next-trip slot is taken.
+  /// True while a trip is in progress and the next-trip slot is taken, or the
+  /// driver is not yet near its final drop: by the server's radius, else
+  /// within [_nextOrderRadius].
   bool _holdForDrop() {
     final trips = context.read<TripProvider?>();
     final trip = trips?.activeTrip;
     if (trips == null || trip == null) return false;
     // The queue holds one trip: no more until it starts.
     if (trips.nextTripQueued) return true;
+    // Sent to be queued: the server has already checked its own radius.
+    final offer = _provider?.offer;
+    if (offer != null && TripOfferData(offer).willQueue) return false;
     final drop = TripOfferData(trip).dropPoint;
     final fix = _dropFix;
     // No coordinates for the drop: nothing to measure, so don't block.
@@ -270,7 +275,7 @@ class _DriverRequestOverlayState extends State<DriverRequestOverlay> {
     }
 
     if (!_requestOpen && _noNewRequests) return;
-    // During a trip, new requests wait until the final drop is within 100 m.
+    // During a trip, new requests wait until the final drop is near.
     if (!_requestOpen && _holdForDrop()) {
       _watchDrop();
       return;

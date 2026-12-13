@@ -1973,5 +1973,9 @@
   "active_jobs": "એક્ટિવ જોબ્સ",
   "decline_job": "જોબ નકારો",
   "job_total_km": "કુલ {}",
-  "job_slot": "સ્લોટ: {}"
+  "job_slot": "સ્લોટ: {}",
+  "upcoming_order_title": "આગામી ઓર્ડર",
+  "upcoming_order_empty": "કોઈ આગામી ઓર્ડર નથી",
+  "upcoming_order_cancel": "ઓર્ડર રદ કરો",
+  "upcoming_order_free_cancel": "મફત કેન્સલેશન • કોઈ પેનલ્ટી નહીં"
 }

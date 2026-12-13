@@ -61,6 +61,7 @@ class TripProvider extends ChangeNotifier {
     _nextTripId = null;
     _nextTripData = null;
     _nextTripStatus = null;
+    _finishingTrip = false;
     _finishedOrders = [];
     _myBids = [];
     _historyPage.clear();
@@ -168,6 +169,36 @@ class TripProvider extends ChangeNotifier {
     }
   }
 
+  /// Reads the next trip's status again (the Upcoming Order panel opened);
+  /// one its customer cancelled meanwhile is forgotten.
+  Future<void> refreshNextTrip() async {
+    final id = _nextTripId;
+    final status = await _refreshNextTripStatus();
+    if (id != null && status != null && status.startsWith('cancel')) {
+      await _removeNextTrip(id);
+    }
+  }
+
+  /// The current trip was just delivered and its payment or earnings screen
+  /// is still open: the next trip starts when the driver leaves it, see
+  /// [startNextTrip].
+  bool _finishingTrip = false;
+  bool get finishingTrip => _finishingTrip;
+
+  /// Whether [tripId] was already started on this phone.
+  bool hasStarted(String tripId) => _startedPickups.contains(tripId);
+
+  /// `trip:next_activated` came while the delivered trip is still being
+  /// closed: [tripId] stays the next trip until then.
+  Future<void> holdActivatedTrip(String tripId) async {
+    if (tripId.isEmpty || tripId == _nextTripId) return;
+    _nextTripId = tripId;
+    _nextTripData = null;
+    _nextTripStatus = null;
+    await AppPreferences.setNextTripId(tripId);
+    notifyListeners();
+  }
+
   /// Forgets the next trip, leaving the trip in progress as it is.
   Future<void> _removeNextTrip(String tripId) async {
     bool same(Map<String, dynamic> data) => _idOf(data) == tripId;
@@ -247,7 +278,7 @@ class TripProvider extends ChangeNotifier {
   Map<String, dynamic>? get nextTrip {
     final id = _nextTripId;
     if (id == null) return null;
-    for (final data in [..._upcomingOrders, ..._activeOrders]) {
+    for (final data in [..._upcomingOrders, ..._activeOrders, ?_activeTrip]) {
       if (_idOf(data) == id) {
         return TripOfferData.mergeData(_nextTripData ?? const {}, data);
       }
@@ -293,6 +324,7 @@ class TripProvider extends ChangeNotifier {
   /// Direction to Pick-up screen, or null when there is none to start (or a
   /// scheduled one not yet in its start window).
   Future<Map<String, dynamic>?> startNextTrip() async {
+    _finishingTrip = false;
     await _loadNextTripId();
     final data = nextTrip;
     final id = _nextTripId;
@@ -1332,11 +1364,19 @@ class TripProvider extends ChangeNotifier {
   });
 
   Future<bool> completeTrip(String tripId) => _run(() async {
-    final response = await _apiService.post(
-      ApiEndpoints.completeTrip(tripId),
-      const {},
-      requiresAuth: true,
-    );
+    // Before the request: the server may start the next trip straight away.
+    _finishingTrip = true;
+    final dynamic response;
+    try {
+      response = await _apiService.post(
+        ApiEndpoints.completeTrip(tripId),
+        const {},
+        requiresAuth: true,
+      );
+    } catch (_) {
+      _finishingTrip = false;
+      rethrow;
+    }
     _completionResult = {
       ...await _tripTimes(tripId),
       ...?_responseData(response),

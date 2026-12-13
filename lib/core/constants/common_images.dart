@@ -52,6 +52,9 @@ class CommonImages {
   static const vehicle_Details = "$assets/vehicle_Details.png";
   static const New_request = "$assets/New_request.png";
   static const Muted = "$assets/Muted.png";
+
+  /// The menu button of Live Tracking (opens the Upcoming Order).
+  static const menuLines = "$assets/menu_lines.png";
   static const Payment_Tyoe = "$assets/Payment_Tyoe.png";
   static const tabler_truck = "$assets/tabler_truck.png";
 
