@@ -153,6 +153,13 @@ class ActiveSearchJob {
   static double? _number(dynamic value) =>
       value is num ? value.toDouble() : double.tryParse(_text(value));
 
+  /// Rupees from a number, or from `{amount, currency, unit}`.
+  static double? _money(dynamic value) {
+    if (value is! Map) return _number(value);
+    final amount = _number(value['amount']);
+    return amount != null && value['unit'] == 'minor' ? amount / 100 : amount;
+  }
+
   /// A short place name for a pickup / drop value.
   static String areaOf(dynamic value) {
     if (value is Map) {
@@ -200,7 +207,7 @@ class ActiveSearchJob {
       ),
       vehicleClass: _text(json['vehicleClass']),
       deadline: _date(json['offerExpiresAt'] ?? json['searchExpiresAt']),
-      fare: _number(
+      fare: _money(
         json['estimatedFare'] ??
             json['fare'] ??
             json['price'] ??

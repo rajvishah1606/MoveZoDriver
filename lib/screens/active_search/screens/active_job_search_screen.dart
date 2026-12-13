@@ -588,7 +588,14 @@ class _JobCard extends StatelessWidget {
                   child: AppLocalizedText(
                     left,
                     translate: false,
-                    style: at != null ? white.copyWith(fontSize: 15) : white,
+                    style: at != null
+                        ? white.copyWith(fontSize: 15)
+                        // Larger than Figma's 12 to be readable; the price
+                        // beside it stays the larger of the two.
+                        : white.copyWith(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                          ),
                   ),
                 ),
                 const SizedBox(width: 8),

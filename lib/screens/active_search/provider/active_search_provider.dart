@@ -199,7 +199,8 @@ class ActiveSearchProvider extends ChangeNotifier {
           message: response['message']?.toString() ?? '',
         );
       }
-      _jobs = ActiveSearchJob.listFrom(response);
+      _jobs = ActiveSearchJob.listFrom(response).map(_withDistance).toList();
+      unawaited(_loadDistances());
       _watchExpiry();
       _suspendedUntil = suspensionEndIn(response);
       _error = null;
@@ -214,6 +215,57 @@ class ActiveSearchProvider extends ChangeNotifier {
       _loading = false;
       _loaded = true;
       if (!_disposed) notifyListeners();
+    }
+  }
+
+  /// The list rows carry no trip distance; each delivery's offer details do.
+  /// Kept by job key, so a job is asked about only once (null: not known).
+  final Map<String, num?> _tripKm = {};
+  bool _loadingDistances = false;
+
+  ActiveSearchJob _withDistance(ActiveSearchJob job) {
+    final km = _tripKm[job.key];
+    if (km == null || job.tripDistanceKm != null) return job;
+    return ActiveSearchJob.fromJson({...job.raw, 'tripDistanceKm': km});
+  }
+
+  /// Fills in the distance from GET /loads/{id}/offer. A job whose offer
+  /// can't be read stays as it is.
+  Future<void> _loadDistances() async {
+    if (_loadingDistances) return;
+    _loadingDistances = true;
+    try {
+      for (final job in _jobs.toList()) {
+        if (_disposed) return;
+        if (job.isShifting ||
+            job.id.isEmpty ||
+            job.tripDistanceKm != null ||
+            _tripKm.containsKey(job.key)) {
+          continue;
+        }
+        try {
+          final response = await _api.getOptional(
+            ApiEndpoints.loadOffer(Uri.encodeComponent(job.id)),
+          );
+          final data = response is Map ? response['data'] : null;
+          final route = data is Map ? data['route'] : null;
+          _tripKm[job.key] = route is Map
+              ? num.tryParse('${route['tripDistanceKm']}')
+              : null;
+        } on ApiException catch (error) {
+          // Not offered to this driver, or gone: don't ask again.
+          if (error.statusCode >= 400 && error.statusCode < 500) {
+            _tripKm[job.key] = null;
+          }
+        } catch (_) {
+          // Tried again on the next refresh.
+        }
+        if (_disposed) return;
+        _jobs = _jobs.map(_withDistance).toList();
+        notifyListeners();
+      }
+    } finally {
+      _loadingDistances = false;
     }
   }
 
