@@ -8,8 +8,8 @@ class TripRouteCard extends StatelessWidget {
   final TripOfferData offer;
 
   static final _you = themed(0xFF1648FF);
-  static final _pickup = themed(0xFF1AA66A);
-  static final _drop = themed(0xFFE53935);
+  static final _pickup = RouteDot.pickup;
+  static final _drop = RouteDot.drop;
 
   @override
   Widget build(BuildContext context) {
@@ -52,7 +52,6 @@ class TripRouteCard extends StatelessWidget {
           _RouteStop(
             key: const ValueKey('route-from-row'),
             color: _pickup,
-            image: CommonImages.Map_Point,
             label: 'Pickup',
             value: offer.pickupAddress,
             line: _LineStyle.solid,
@@ -75,7 +74,6 @@ class TripRouteCard extends StatelessWidget {
           _RouteStop(
             key: const ValueKey('route-to-row'),
             color: _drop,
-            image: CommonImages.Map_Point,
             label: 'Drop',
             value: offer.dropAddress,
             lineAbove: _LineStyle.solid,
@@ -135,7 +133,6 @@ class _RouteStop extends StatelessWidget {
     super.key,
     required this.color,
     this.icon,
-    this.image,
     required this.label,
     required this.value,
     this.line,
@@ -145,10 +142,9 @@ class _RouteStop extends StatelessWidget {
   });
 
   final Color color;
-  final IconData? icon;
 
-  /// From / To pin image; used instead of [icon].
-  final String? image;
+  /// Null for pickup and drop, which show the route dot.
+  final IconData? icon;
   final String label;
   final String value;
   final _LineStyle? line;
@@ -171,9 +167,14 @@ class _RouteStop extends StatelessWidget {
                     ? null
                     : _RouteLine(style: lineAbove!, color: lineAboveColor!),
               ),
-              image != null
-                  ? AppIcon(image!, size: 20, color: color)
-                  : Icon(icon, size: 20, color: color),
+              SizedBox.square(
+                dimension: 20,
+                child: Center(
+                  child: icon == null
+                      ? RouteDot(color)
+                      : Icon(icon, size: 20, color: color),
+                ),
+              ),
               Expanded(
                 child: line == null
                     ? const SizedBox.shrink()

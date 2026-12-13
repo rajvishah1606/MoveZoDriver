@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:movezodriver/core/widgets/route_rail.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
@@ -75,26 +76,23 @@ class TripFeedbackSummary extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget stop(Color dot, String text) => Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // From / To pin.
-        AppIcon(CommonImages.Map_Point, size: 13, color: dot),
-        const SizedBox(width: 6),
-        Expanded(
-          child: AppLocalizedText(
-            text,
-            translate: false,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: Fonts.sizeRegular - 1,
-              fontWeight: FontWeight.w600,
-              color: colorregulartext,
-            ),
-          ),
+    Widget stop(Color dot, String text, {bool last = false}) => RouteRailRow(
+      color: dot,
+      lineHeight: (Fonts.sizeRegular - 1) * 1.3,
+      first: !last,
+      last: last,
+      child: AppLocalizedText(
+        text,
+        translate: false,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+          fontSize: Fonts.sizeRegular - 1,
+          height: 1.3,
+          fontWeight: FontWeight.w600,
+          color: colorregulartext,
         ),
-      ],
+      ),
     );
     Widget action(IconData icon, Color color, VoidCallback onTap) => InkWell(
       onTap: onTap,
@@ -224,9 +222,8 @@ class TripFeedbackSummary extends StatelessWidget {
               Expanded(
                 child: Column(
                   children: [
-                    stop(colorsecondary, offer.pickupAddress),
-                    const SizedBox(height: 4),
-                    stop(themed(0xFFE5252A), offer.dropAddress),
+                    stop(RouteDot.pickup, offer.pickupAddress),
+                    stop(RouteDot.drop, offer.dropAddress, last: true),
                   ],
                 ),
               ),

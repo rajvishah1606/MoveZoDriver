@@ -51,6 +51,22 @@ class _EpodInvoiceScreenState extends State<EpodInvoiceScreen> {
     });
     return Scaffold(
       backgroundColor: colorbackground,
+      bottomNavigationBar: TripBottomBar(
+        children: [
+          TripPrimaryButton(
+            label: 'Rate Now',
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => RateTripScreen(
+                  tripId: widget.tripId,
+                  offerData: widget.offerData,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(25, 4, 25, 22),
@@ -132,19 +148,6 @@ class _EpodInvoiceScreenState extends State<EpodInvoiceScreen> {
                   ),
                 ),
               ],
-            ),
-            const SizedBox(height: 16),
-            TripPrimaryButton(
-              label: 'Rate Now',
-              onPressed: () => Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => RateTripScreen(
-                    tripId: widget.tripId,
-                    offerData: widget.offerData,
-                  ),
-                ),
-              ),
             ),
             const SizedBox(height: 12),
             Center(

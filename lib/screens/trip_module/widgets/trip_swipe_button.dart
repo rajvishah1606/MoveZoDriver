@@ -108,13 +108,17 @@ class _TripSwipeButtonState extends State<TripSwipeButton> {
                 else
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 56),
-                    child: AppLocalizedText(
-                      widget.label,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        fontSize: Fonts.sizeBold,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.white,
+                    // One line, smaller on a narrow phone with large text.
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: AppLocalizedText(
+                        widget.label,
+                        maxLines: 1,
+                        style: const TextStyle(
+                          fontSize: Fonts.sizeBold,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                        ),
                       ),
                     ),
                   ),

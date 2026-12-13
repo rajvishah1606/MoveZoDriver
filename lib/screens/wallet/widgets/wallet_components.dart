@@ -1,4 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
+import 'package:movezodriver/core/widgets/route_rail.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart' as intl;
 
@@ -728,64 +729,31 @@ class WalletRoute extends StatelessWidget {
     final to = party.to.trim();
     final text = TextStyle(
       fontSize: Fonts.sizeRegular - 1,
+      height: 1.3,
       fontWeight: FontWeight.w600,
       color: colorregulartext,
     );
-    Widget address(String value) => AppLocalizedText(
-      value,
-      translate: false,
-      maxLines: 2,
-      overflow: TextOverflow.ellipsis,
-      style: text,
-    );
-    Widget dot(Color color) => Container(
-      width: 10,
-      height: 10,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: color,
-        border: Border.all(color: color.withValues(alpha: 0.25), width: 2.5),
+    Widget place(Color dot, String value, {bool last = false}) => RouteRailRow(
+      color: dot,
+      lineHeight: (Fonts.sizeRegular - 1) * 1.3,
+      first: !last,
+      last: last,
+      spacing: 10,
+      child: AppLocalizedText(
+        value.isEmpty ? '—' : value,
+        translate: false,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        style: text,
       ),
     );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (from.isNotEmpty || to.isNotEmpty)
-          IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                SizedBox(
-                  width: 12,
-                  child: Column(
-                    children: [
-                      const SizedBox(height: 2),
-                      dot(colorsecondary),
-                      Expanded(
-                        child: CustomPaint(
-                          painter: _WalletDashedLine(themed(0xFFD0D0D0)),
-                          size: const Size(12, double.infinity),
-                        ),
-                      ),
-                      dot(walletDebit),
-                      const SizedBox(height: 2),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      address(from.isEmpty ? '—' : from),
-                      const SizedBox(height: 10),
-                      address(to.isEmpty ? '—' : to),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
+        if (from.isNotEmpty || to.isNotEmpty) ...[
+          place(RouteDot.pickup, from),
+          place(RouteDot.drop, to, last: true),
+        ],
         if (party.when.isNotEmpty) ...[
           const SizedBox(height: 6),
           AppLocalizedText(
@@ -797,29 +765,6 @@ class WalletRoute extends StatelessWidget {
       ],
     );
   }
-}
-
-class _WalletDashedLine extends CustomPainter {
-  const _WalletDashedLine(this.color);
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..strokeWidth = 1.5
-      ..strokeCap = StrokeCap.round;
-    for (var y = 2.0; y < size.height - 2; y += 6) {
-      canvas.drawLine(
-        Offset(size.width / 2, y),
-        Offset(size.width / 2, (y + 3).clamp(0, size.height - 2)),
-        paint,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(_WalletDashedLine old) => old.color != color;
 }
 
 /// Small coloured status pill ("Dues", "Finished", "Delivered").

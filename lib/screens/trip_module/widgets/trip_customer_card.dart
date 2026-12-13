@@ -139,13 +139,13 @@ class TripCustomerCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   _TripStopRow(
-                    color: colorsecondary,
+                    color: RouteDot.pickup,
                     label: offer.pickupAddress,
                   ),
-                  const SizedBox(height: 5),
                   _TripStopRow(
-                    color: themed(0xFFFF3F46),
+                    color: RouteDot.drop,
                     label: offer.dropAddress,
+                    last: true,
                   ),
                 ],
               ),

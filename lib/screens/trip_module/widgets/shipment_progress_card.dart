@@ -131,69 +131,7 @@ class ShipmentProgressCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    if (showTimeAndStatus) ...[
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          AppIcon(
-                            CommonImages.Map_Point,
-                            size: 14,
-                            color: colorsecondary,
-                          ),
-                          const SizedBox(width: 6),
-                          Expanded(
-                            child: AppLocalizedText(
-                              offer.pickupAddress,
-                              translate: false,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: bold,
-                            ),
-                          ),
-                        ],
-                      ),
-                      SizedBox(
-                        key: const ValueKey('pickup-drop-connector'),
-                        width: 14,
-                        // Room between the two 2-line addresses.
-                        height: 12,
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                          children: List.generate(
-                            3,
-                            (_) => Container(
-                              width: 1.5,
-                              height: 2,
-                              decoration: BoxDecoration(
-                                color: themed(0xFFD0D0D0),
-                                borderRadius: BorderRadius.circular(1),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          AppIcon(
-                            CommonImages.Map_Point,
-                            size: 14,
-                            color: themed(0xFFFF3F46),
-                          ),
-                          const SizedBox(width: 6),
-                          Expanded(
-                            child: AppLocalizedText(
-                              offer.dropAddress,
-                              translate: false,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: bold,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ] else
-                      PickupDropRoute(offer: offer, style: regular),
+                    PickupDropRoute(offer: offer, style: regular),
                     if (showTimeAndStatus) ...[
                       const SizedBox(height: 3),
                       AppLocalizedText(

@@ -1785,8 +1785,7 @@ class TripOfferData {
 
   String get distance {
     final value = raw['distanceFromDriverKm'] ?? route['distanceKm'];
-    final text = value?.toString() ?? '';
-    return text.isEmpty ? '—' : '$text KM';
+    return _kmText(value);
   }
 
   String get tripDistance {
@@ -1795,8 +1794,15 @@ class TripOfferData {
         route['distanceKm'] ??
         raw['tripDistanceKm'] ??
         raw['distanceKm'];
+    return _kmText(value);
+  }
+
+  /// "4.2 KM": one decimal, whatever precision the server sends.
+  static String _kmText(dynamic value) {
     final text = value?.toString().trim() ?? '';
-    return text.isEmpty ? '—' : '$text KM';
+    if (text.isEmpty) return '—';
+    final km = double.tryParse(text);
+    return '${km == null ? text : km.toStringAsFixed(1)} KM';
   }
 
   /// [tripDistance], else (order history sends no distance) the

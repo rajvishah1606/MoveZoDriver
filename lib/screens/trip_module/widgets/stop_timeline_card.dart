@@ -1,4 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
+import 'package:movezodriver/core/widgets/route_rail.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/constants/color_constant.dart';
@@ -277,7 +278,7 @@ class StopTimelineCard extends StatelessWidget {
           )
         else
           (
-            dot: colorsecondary,
+            dot: RouteDot.drop,
             child: _summary(
               _heading(
                 'trip_stop_label'.tr(args: ['${index + 1}']),
@@ -290,7 +291,7 @@ class StopTimelineCard extends StatelessWidget {
         (dot: _orange, child: _open())
       else
         (
-          dot: colorsecondary,
+          dot: RouteDot.drop,
           child: _summary(
             _heading('recent_drop'.tr(), offer.receiverName),
             offer.dropAddress,
@@ -307,48 +308,13 @@ class StopTimelineCard extends StatelessWidget {
       child: Column(
         children: [
           for (final (index, row) in rows.indexed)
-            IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  SizedBox(
-                    width: 12,
-                    child: Stack(
-                      alignment: Alignment.topCenter,
-                      children: [
-                        // The line joining the dots.
-                        Positioned(
-                          top: index == 0 ? 14 : 0,
-                          bottom: index == rows.length - 1 ? null : 0,
-                          height: index == rows.length - 1 ? 14 : null,
-                          child: Container(width: 2, color: themed(0xFFEDECEF)),
-                        ),
-                        Positioned(
-                          top: 8,
-                          child: Container(
-                            width: 12,
-                            height: 12,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: row.dot,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Padding(
-                      padding: EdgeInsets.only(
-                        top: 6,
-                        bottom: index == rows.length - 1 ? 0 : 10,
-                      ),
-                      child: row.child,
-                    ),
-                  ),
-                ],
-              ),
+            RouteRailRow(
+              color: row.dot,
+              lineHeight: 16,
+              first: index == 0,
+              last: index == rows.length - 1,
+              spacing: 16,
+              child: row.child,
             ),
         ],
       ),

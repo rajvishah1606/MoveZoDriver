@@ -122,6 +122,7 @@ class _PickupOtpScreenState extends State<PickupOtpScreen> {
     final provider = context.watch<TripProvider>();
     final locked = provider.isPickupOtpLocked(widget.tripId);
     final attemptsLeft = provider.pickupOtpAttemptsLeft(widget.tripId);
+    final typing = MediaQuery.viewInsetsOf(context).bottom > 0;
     // Waiting time runs from arrival at the pickup (server time if sent).
     final offer = TripOfferData(
       provider.dataForTrip(widget.tripId, widget.offerData),
@@ -131,212 +132,224 @@ class _PickupOtpScreenState extends State<PickupOtpScreen> {
       loadId: TripOfferData(widget.offerData).loadId,
       child: Scaffold(
         backgroundColor: colorbackground,
-        bottomNavigationBar: _verified
-            ? null
-            : TripBottomBar(
-                children: [
-                  AutoPickupWaitingCard(tripId: widget.tripId, offer: offer),
-                ],
-              ),
+        // The bar is in the body, not a bottom bar, so Verify OTP stays above
+        // the keyboard.
         body: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(25, 4, 25, 22),
-            child: SingleChildScrollView(
-              child: Column(
-                children: [
-                  TripPageHeader(
-                    showBack: false,
-                    title: 'Verify Trip',
-                    subtitle: 'Shipment in Progress',
-                  ),
-                  const SizedBox(height: 16),
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.fromLTRB(18, 20, 18, 20),
-                    decoration: BoxDecoration(
-                      color: colorSurface,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Column(
-                      children: [
-                        if (locked && !_verified) ...[
-                          const _LockedBanner(),
-                          const SizedBox(height: 20),
-                        ],
-                        AppLocalizedText(
-                          'Enter the 5 Digit OTP',
-                          style: TextStyle(
-                            fontFamily: Fonts.satoshiBold,
-                            color: colorregulartext,
-                            fontSize: 18,
-                            fontWeight: FontWeight.w700,
-                          ),
+          bottom: _verified,
+          child: Column(
+            children: [
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(25, 4, 25, 22),
+                  child: Column(
+                    children: [
+                      TripPageHeader(
+                        showBack: false,
+                        title: 'Verify Trip',
+                        subtitle: 'Shipment in Progress',
+                      ),
+                      const SizedBox(height: 16),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.fromLTRB(18, 20, 18, 20),
+                        decoration: BoxDecoration(
+                          color: colorSurface,
+                          borderRadius: BorderRadius.circular(12),
                         ),
-                        const SizedBox(height: 7),
-                        AppLocalizedText(
-                          'Ask the customer for the OTP to verify pickup and start the trip.',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: Fonts.sizeRegular,
-                            color: colorregulartext,
-                          ),
+                        child: Column(
+                          children: [
+                            if (locked && !_verified) ...[
+                              const _LockedBanner(),
+                              const SizedBox(height: 20),
+                            ],
+                            AppLocalizedText(
+                              'Enter the 5 Digit OTP',
+                              style: TextStyle(
+                                fontFamily: Fonts.satoshiBold,
+                                color: colorregulartext,
+                                fontSize: 18,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(height: 7),
+                            AppLocalizedText(
+                              'Ask the customer for the OTP to verify pickup and start the trip.',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: Fonts.sizeRegular,
+                                color: colorregulartext,
+                              ),
+                            ),
+                            const SizedBox(height: 24),
+                            TripOtpFields(
+                              key: const ValueKey('pickup-otp-fields'),
+                              length: 5,
+                              hasError: _wrong || locked,
+                              success: _verified,
+                              enabled: !locked && !_verified,
+                              onChanged: (value) {
+                                _otp = value;
+                                if (value.isNotEmpty &&
+                                    (_wrong || _otpError != null)) {
+                                  setState(() {
+                                    _wrong = false;
+                                    _otpError = null;
+                                  });
+                                }
+                              },
+                            ),
+                            if (_otpError != null)
+                              Center(child: FieldErrorText(_otpError!)),
+                            if (_wrong && !locked) ...[
+                              const SizedBox(height: 10),
+                              AppLocalizedText(
+                                'pickup_otp_incorrect_${switch (attemptsLeft) {
+                                      0 => 'zero',
+                                      1 => 'one',
+                                      _ => 'other',
+                                    }}'
+                                    .tr(args: ['$attemptsLeft']),
+                                key: const ValueKey('pickup-otp-incorrect'),
+                                translate: false,
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  color: themed(0xFFD32F2F),
+                                  fontSize: Fonts.sizeRegular,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                            if (_verified || locked) const SizedBox(height: 22),
+                            if (_verified)
+                              Row(
+                                key: const ValueKey('pickup-otp-verified'),
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(
+                                    Icons.check_circle_rounded,
+                                    color: colorStatusGreen,
+                                    size: 28,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  AppLocalizedText(
+                                    'pickup_otp_verified'.tr(),
+                                    style: TextStyle(
+                                      color: colorStatusGreen,
+                                      fontSize: Fonts.sizeBold + 2,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ],
+                              )
+                            else if (locked)
+                              _LockedOtp(
+                                onCall: () => dialCustomer(
+                                  context,
+                                  tripId: widget.tripId,
+                                  offerData: widget.offerData,
+                                ),
+                              ),
+                          ],
                         ),
-                        const SizedBox(height: 24),
-                        TripOtpFields(
-                          key: const ValueKey('pickup-otp-fields'),
-                          length: 5,
-                          hasError: _wrong || locked,
-                          success: _verified,
-                          enabled: !locked && !_verified,
-                          onChanged: (value) {
-                            _otp = value;
-                            if (value.isNotEmpty &&
-                                (_wrong || _otpError != null)) {
-                              setState(() {
-                                _wrong = false;
-                                _otpError = null;
-                              });
-                            }
-                          },
-                        ),
-                        if (_otpError != null)
-                          Center(child: FieldErrorText(_otpError!)),
-                        if (_wrong && !locked) ...[
-                          const SizedBox(height: 10),
-                          AppLocalizedText(
-                            'pickup_otp_incorrect_${switch (attemptsLeft) {
-                                  0 => 'zero',
-                                  1 => 'one',
-                                  _ => 'other',
-                                }}'
-                                .tr(args: ['$attemptsLeft']),
-                            key: const ValueKey('pickup-otp-incorrect'),
-                            translate: false,
-                            textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 18),
+                      if (locked && !_verified)
+                        TextButton(
+                          onPressed: provider.isLoading ? null : _help,
+                          child: AppLocalizedText(
+                            'Unable to verify?',
                             style: TextStyle(
-                              color: themed(0xFFD32F2F),
+                              color: themed(0xFF262AC1),
+                              fontSize: Fonts.sizeRegular,
+                              fontWeight: FontWeight.w600,
+                              decoration: TextDecoration.underline,
+                              decorationColor: themed(0xFF262AC1),
+                            ),
+                          ),
+                        )
+                      else
+                        SizedBox(
+                          width: double.infinity,
+                          height: 48,
+                          child: OutlinedButton(
+                            style: ButtonStyle(
+                              side: WidgetStateProperty.all(
+                                BorderSide(color: themed(0xFF262AC1), width: 1),
+                              ),
+                              shape: WidgetStateProperty.all(
+                                RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(
+                                    DesignMetrics.buttonRadius,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            onPressed: provider.isLoading || _verified
+                                ? null
+                                : _help,
+                            child: AppLocalizedText(
+                              'Unable to Verify?',
+                              style: TextStyle(
+                                color: colorregulartext,
+                                fontSize: Fonts.sizeRegular,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                        ),
+                      // DA-22: the driver is at the pickup, so cancelling here
+                      // pauses the account (the sheet warns first).
+                      if (!_verified) ...[
+                        const SizedBox(height: 6),
+                        TextButton(
+                          key: const ValueKey('pickup-otp-cancel'),
+                          onPressed: provider.isLoading
+                              ? null
+                              : () => CancelJobSheet.show(
+                                  context,
+                                  tripId: widget.tripId,
+                                  offer: TripOfferData(
+                                    provider.dataForTrip(
+                                      widget.tripId,
+                                      widget.offerData,
+                                    ),
+                                  ),
+                                  reachedPickup: true,
+                                ),
+                          child: AppLocalizedText(
+                            'cancel_job_button'.tr(),
+                            style: TextStyle(
+                              color: themed(0xFFC62828),
                               fontSize: Fonts.sizeRegular,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
-                        ],
-                        const SizedBox(height: 22),
-                        if (_verified)
-                          Row(
-                            key: const ValueKey('pickup-otp-verified'),
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(
-                                Icons.check_circle_rounded,
-                                color: colorStatusGreen,
-                                size: 28,
-                              ),
-                              const SizedBox(width: 8),
-                              AppLocalizedText(
-                                'pickup_otp_verified'.tr(),
-                                style: TextStyle(
-                                  color: colorStatusGreen,
-                                  fontSize: Fonts.sizeBold + 2,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ],
-                          )
-                        else if (locked)
-                          _LockedOtp(
-                            onCall: () => dialCustomer(
-                              context,
-                              tripId: widget.tripId,
-                              offerData: widget.offerData,
-                            ),
-                          )
-                        else
-                          TripPrimaryButton(
-                            label: 'Verify OTP',
-                            height: 48,
-                            loading: provider.isLoading,
-                            onPressed: _verify,
-                          ),
+                        ),
                       ],
-                    ),
+                    ],
                   ),
-                  const SizedBox(height: 18),
-                  if (locked && !_verified)
-                    TextButton(
-                      onPressed: provider.isLoading ? null : _help,
-                      child: AppLocalizedText(
-                        'Unable to verify?',
-                        style: TextStyle(
-                          color: themed(0xFF262AC1),
-                          fontSize: Fonts.sizeRegular,
-                          fontWeight: FontWeight.w600,
-                          decoration: TextDecoration.underline,
-                          decorationColor: themed(0xFF262AC1),
-                        ),
-                      ),
-                    )
-                  else
-                    SizedBox(
-                      width: double.infinity,
-                      height: 48,
-                      child: OutlinedButton(
-                        style: ButtonStyle(
-                          side: WidgetStateProperty.all(
-                            BorderSide(color: themed(0xFF262AC1), width: 1),
-                          ),
-                          shape: WidgetStateProperty.all(
-                            RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(
-                                DesignMetrics.buttonRadius,
-                              ),
-                            ),
-                          ),
-                        ),
-                        onPressed: provider.isLoading || _verified
-                            ? null
-                            : _help,
-                        child: AppLocalizedText(
-                          'Unable to Verify?',
-                          style: TextStyle(
-                            color: colorregulartext,
-                            fontSize: Fonts.sizeRegular,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ),
-                    ),
-                  // DA-22: the driver is at the pickup, so cancelling here
-                  // pauses the account (the sheet warns first).
-                  if (!_verified) ...[
-                    const SizedBox(height: 6),
-                    TextButton(
-                      key: const ValueKey('pickup-otp-cancel'),
-                      onPressed: provider.isLoading
-                          ? null
-                          : () => CancelJobSheet.show(
-                              context,
-                              tripId: widget.tripId,
-                              offer: TripOfferData(
-                                provider.dataForTrip(
-                                  widget.tripId,
-                                  widget.offerData,
-                                ),
-                              ),
-                              reachedPickup: true,
-                            ),
-                      child: AppLocalizedText(
-                        'cancel_job_button'.tr(),
-                        style: TextStyle(
-                          color: themed(0xFFC62828),
-                          fontSize: Fonts.sizeRegular,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ],
-                ],
+                ),
               ),
-            ),
+              if (!_verified)
+                TripBottomBar(
+                  children: [
+                    if (!typing)
+                      AutoPickupWaitingCard(
+                        tripId: widget.tripId,
+                        offer: offer,
+                      ),
+                    if (!locked) ...[
+                      if (!typing) const SizedBox(height: 10),
+                      TripPrimaryButton(
+                        label: 'Verify OTP',
+                        height: 48,
+                        loading: provider.isLoading,
+                        onPressed: _verify,
+                      ),
+                    ],
+                  ],
+                ),
+            ],
           ),
         ),
       ),

@@ -44,12 +44,9 @@ class TripFromToCard extends StatelessWidget {
               value: toPickup,
             ),
           ],
-          TripExtraStops(
-            addresses: offer.stopAddresses,
-            padding: const EdgeInsets.only(bottom: 6),
-          ),
           _FromToRow(
             key: const ValueKey('from-to-from'),
+            color: RouteDot.pickup,
             label: 'From',
             address: offer.pickupAddress,
             metricLabel: 'Away',
@@ -61,8 +58,14 @@ class TripFromToCard extends StatelessWidget {
             to: 'Drop',
             value: trip.isEmpty ? offer.tripDistance : trip,
           ),
+          // Between the pickup and the drop, as they are driven.
+          TripExtraStops(
+            addresses: offer.stopAddresses,
+            padding: const EdgeInsets.only(bottom: 6),
+          ),
           _FromToRow(
             key: const ValueKey('from-to-to'),
+            color: RouteDot.drop,
             label: 'To',
             address: offer.dropAddress,
             metricLabel: 'Trip Distance',
@@ -169,14 +172,16 @@ class _FromToRow extends StatelessWidget {
   const _FromToRow({
     super.key,
     this.icon,
+    this.color,
     required this.label,
     required this.address,
     this.metricLabel,
     this.metric,
   });
 
-  /// Defaults to the design's map pin.
+  /// The driver's own place; pickup and drop show the route dot in [color].
   final IconData? icon;
+  final Color? color;
   final String label;
   final String address;
   final String? metricLabel;
@@ -202,7 +207,10 @@ class _FromToRow extends StatelessWidget {
           if (icon case final icon?)
             Icon(icon, size: 20, color: colorsecondary)
           else
-            AppIcon(CommonImages.Map_Point, size: 20, color: colorregulartext),
+            SizedBox(
+              width: 20,
+              child: Center(child: RouteDot(color ?? RouteDot.pickup)),
+            ),
           const SizedBox(width: 10),
           Expanded(
             child: Column(

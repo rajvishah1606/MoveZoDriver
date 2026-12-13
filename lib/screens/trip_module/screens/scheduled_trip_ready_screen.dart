@@ -83,6 +83,51 @@ class _ScheduledTripReadyScreenState extends State<ScheduledTripReadyScreen> {
     final canStart = _canStart = _isOpen;
     return Scaffold(
       backgroundColor: colorbackground,
+      bottomNavigationBar: TripBottomBar(
+        children: [
+          if (!canStart && opens != null) ...[
+            AppLocalizedText(
+              'scheduled_start_opens'.tr(args: [_when(opens)]),
+              key: const ValueKey('scheduled-start-locked'),
+              translate: false,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: colorRegularSubText,
+                fontSize: Fonts.sizeRegular,
+              ),
+            ),
+            const SizedBox(height: 8),
+          ],
+          TripPrimaryButton(
+            key: const ValueKey('scheduled-start-button'),
+            label: 'Start Trip & Get Direction',
+            showArrow: true,
+            onPressed: !canStart
+                ? null
+                : () {
+                    // DA-20: no "head out now" warning once on the way.
+                    ScheduledJobReminders.navigationStarted(tripId);
+                    if (offer.isScheduled) {
+                      // The customer is told the partner is on the way.
+                      context.read<TripProvider?>()?.startForPickup(
+                        tripId,
+                        offer.scheduledAt,
+                        headOut: HeadOut.timeOf(offer),
+                      );
+                    }
+                    Navigator.pushReplacement(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => PickupDirectionScreen(
+                          tripId: tripId,
+                          offerData: offerData,
+                        ),
+                      ),
+                    );
+                  },
+          ),
+        ],
+      ),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(25, 4, 25, 20),
@@ -121,48 +166,6 @@ class _ScheduledTripReadyScreenState extends State<ScheduledTripReadyScreen> {
               pickupAt: offer.scheduledAt,
             ),
             const SizedBox(height: 16),
-            if (!canStart && opens != null) ...[
-              AppLocalizedText(
-                'scheduled_start_opens'.tr(args: [_when(opens)]),
-                key: const ValueKey('scheduled-start-locked'),
-                translate: false,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: colorRegularSubText,
-                  fontSize: Fonts.sizeRegular,
-                ),
-              ),
-              const SizedBox(height: 8),
-            ],
-            TripPrimaryButton(
-              key: const ValueKey('scheduled-start-button'),
-              label: 'Start Trip & Get Direction',
-              showArrow: true,
-              onPressed: !canStart
-                  ? null
-                  : () {
-                      // DA-20: no "head out now" warning once on the way.
-                      ScheduledJobReminders.navigationStarted(tripId);
-                      if (offer.isScheduled) {
-                        // The customer is told the partner is on the way.
-                        context.read<TripProvider?>()?.startForPickup(
-                          tripId,
-                          offer.scheduledAt,
-                          headOut: HeadOut.timeOf(offer),
-                        );
-                      }
-                      Navigator.pushReplacement(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => PickupDirectionScreen(
-                            tripId: tripId,
-                            offerData: offerData,
-                          ),
-                        ),
-                      );
-                    },
-            ),
-            const SizedBox(height: 9),
             OutlinedButton(
               // Phone call to the customer's mobile number via the dialer.
               onPressed: () =>

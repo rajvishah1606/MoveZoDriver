@@ -1,4 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
+import 'package:movezodriver/core/widgets/route_rail.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/constants/color_constant.dart';
@@ -32,10 +33,9 @@ class TripExtraStops extends StatelessWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(
-                    Icons.radio_button_checked_rounded,
-                    size: 13,
-                    color: colorStatusAmber,
+                  Padding(
+                    padding: const EdgeInsets.only(top: 5),
+                    child: RouteDot(RouteDot.stop),
                   ),
                   const SizedBox(width: 6),
                   Expanded(

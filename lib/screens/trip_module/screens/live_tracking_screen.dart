@@ -282,6 +282,21 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
       loadId: TripOfferData(widget.offerData).loadId,
       child: Scaffold(
         backgroundColor: colorbackground,
+        bottomNavigationBar: TripBottomBar(
+          children: [
+            _arrivalSwipe(tripData, offer, nextStop),
+            if (nextStop != null)
+              Padding(
+                key: const ValueKey('trip-stops-first'),
+                padding: const EdgeInsets.only(top: 8),
+                child: AppLocalizedText(
+                  'trip_stops_first'.tr(),
+                  translate: false,
+                  textAlign: TextAlign.center,
+                ),
+              ),
+          ],
+        ),
         body: SafeArea(
           child: ListView(
             padding: const EdgeInsets.fromLTRB(25, 4, 25, 18),
@@ -332,18 +347,6 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
                 const SizedBox(height: 16),
                 TripAddressChangeCard(offer: offer),
               ],
-              const SizedBox(height: 16),
-              _arrivalSwipe(tripData, offer, nextStop),
-              if (nextStop != null)
-                Padding(
-                  key: const ValueKey('trip-stops-first'),
-                  padding: const EdgeInsets.only(top: 8),
-                  child: AppLocalizedText(
-                    'trip_stops_first'.tr(),
-                    translate: false,
-                    textAlign: TextAlign.center,
-                  ),
-                ),
               const SizedBox(height: 16),
               TripSupportActions(
                 tripId: widget.tripId,

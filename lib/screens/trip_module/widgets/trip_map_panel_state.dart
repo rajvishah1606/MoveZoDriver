@@ -585,7 +585,7 @@ class _TripMapPanelState extends State<TripMapPanel>
                     value: remaining == null
                         ? '—'
                         : '${approximate ? '~' : ''}'
-                              '${(remaining.meters / 1000).toStringAsFixed(2)} KM',
+                              '${(remaining.meters / 1000).toStringAsFixed(1)} KM',
                   ),
                 ),
                 Positioned(

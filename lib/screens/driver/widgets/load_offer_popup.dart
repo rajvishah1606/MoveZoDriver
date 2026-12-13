@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:movezodriver/core/widgets/route_rail.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -222,7 +223,7 @@ class _LoadOfferPopupState extends State<LoadOfferPopup> {
                       children: [
                         _Stop(
                           label: 'request_pickup_side'.tr(),
-                          color: orderBlue,
+                          color: RouteDot.pickup,
                           place: offer.pickupPlace,
                           km: offer.pickupLegKm,
                           address: offer.pickupAddress,
@@ -234,7 +235,7 @@ class _LoadOfferPopupState extends State<LoadOfferPopup> {
                         ),
                         _Stop(
                           label: 'request_drop_side'.tr(),
-                          color: themed(0xFFB3261E),
+                          color: RouteDot.drop,
                           place: offer.dropPlace,
                           km: offer.tripLegKm,
                           address: offer.dropAddress,
@@ -519,67 +520,42 @@ class _Stop extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final name = address.isEmpty || address == '—' ? place : address;
-    final dot = Container(
-      width: 12,
-      height: 12,
-      decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-    );
-    final line = Expanded(
-      child: Container(width: 1.5, color: themed(0xFFE3E3E3)),
-    );
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+    return RouteRailRow(
+      color: color,
+      lineHeight: Fonts.sizeRegular * 1.3,
+      first: first,
+      last: !first,
+      spacing: 0,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(
-            width: 12,
-            child: Column(
-              children: first
-                  ? [const SizedBox(height: 4), dot, line]
-                  : [line, dot, const SizedBox(height: 4)],
+          AppLocalizedText(
+            [
+              label,
+              if (place.isNotEmpty && place != '—' && place != address)
+                '- $place',
+              if (km != null) '(${TripOfferData.kmLabel(km!)})',
+            ].join(' '),
+            translate: false,
+            style: TextStyle(
+              fontSize: Fonts.sizeRegular,
+              height: 1.3,
+              color: colorRegularSubText,
             ),
           ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Padding(
-              padding: EdgeInsets.only(bottom: first ? 0 : 0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (!first)
-                    Divider(height: 22, color: themed(0xFFE3E3E3))
-                  else
-                    const SizedBox.shrink(),
-                  AppLocalizedText(
-                    [
-                      label,
-                      if (place.isNotEmpty && place != '—' && place != address)
-                        '- $place',
-                      if (km != null) '(${TripOfferData.kmLabel(km!)})',
-                    ].join(' '),
-                    translate: false,
-                    style: TextStyle(
-                      fontSize: Fonts.sizeRegular,
-                      color: colorRegularSubText,
-                    ),
-                  ),
-                  AppLocalizedText(
-                    name,
-                    translate: false,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 16,
-                      height: 1.25,
-                      fontWeight: FontWeight.w500,
-                      color: colorregulartext,
-                    ),
-                  ),
-                  if (first) const SizedBox(height: 12),
-                ],
-              ),
+          AppLocalizedText(
+            name,
+            translate: false,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 16,
+              height: 1.25,
+              fontWeight: FontWeight.w500,
+              color: colorregulartext,
             ),
           ),
+          if (first) Divider(height: 22, color: themed(0xFFE3E3E3)),
         ],
       ),
     );

@@ -1,4 +1,5 @@
 import 'package:movezodriver/core/services/scheduled_job_limit.dart';
+import 'package:movezodriver/core/widgets/route_rail.dart';
 import 'dart:async';
 
 import 'package:easy_localization/easy_localization.dart';
@@ -793,58 +794,43 @@ class _Route extends StatelessWidget {
     double? km, {
     required bool first,
   }) {
-    final dot = Container(
-      width: 12,
-      height: 12,
-      decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-    );
-    final line = Expanded(
-      child: Container(width: 2, color: themed(0xFFEDECEF)),
-    );
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+    return RouteRailRow(
+      color: color,
+      lineHeight: 12 * 1.3,
+      first: first,
+      last: !first,
+      spacing: 0,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Column(
-            children: first
-                ? [const SizedBox(height: 2), dot, line]
-                : [line, dot, const SizedBox(height: 4)],
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (!first) ...[Divider(height: 25, color: themed(0xFFEDECEF))],
-                AppLocalizedText(
-                  km == null
-                      ? label.tr()
-                      : '${label.tr()} (${TripOfferData.kmLabel(km)})',
-                  translate: false,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w500,
-                    color: colorRegularSubText,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                AppLocalizedText(
-                  address.isEmpty ? 'active_search_no_address'.tr() : address,
-                  translate: false,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w500,
-                    height: 1.4,
-                    color: colorregulartext,
-                  ),
-                ),
-              ],
+          AppLocalizedText(
+            km == null
+                ? label.tr()
+                : '${label.tr()} (${TripOfferData.kmLabel(km)})',
+            translate: false,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
+              height: 1.3,
+              color: colorRegularSubText,
             ),
           ),
+          const SizedBox(height: 2),
+          AppLocalizedText(
+            address.isEmpty ? 'active_search_no_address'.tr() : address,
+            translate: false,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w500,
+              height: 1.4,
+              color: colorregulartext,
+            ),
+          ),
+          if (first) Divider(height: 25, color: themed(0xFFEDECEF)),
         ],
       ),
     );
@@ -856,17 +842,11 @@ class _Route extends StatelessWidget {
       _stop(
         'active_search_pickup',
         pickup,
-        colorsecondary,
+        RouteDot.pickup,
         pickupKm,
         first: true,
       ),
-      _stop(
-        'active_search_drop',
-        drop,
-        themed(0xFFBA1A1A),
-        dropKm,
-        first: false,
-      ),
+      _stop('active_search_drop', drop, RouteDot.drop, dropKm, first: false),
     ],
   );
 }

@@ -260,40 +260,6 @@ class PickupCustomerCard extends StatelessWidget {
   }
 }
 
-Widget _routeDot(Color color) => Container(
-  width: 10,
-  height: 10,
-  margin: const EdgeInsets.symmetric(horizontal: 1),
-  decoration: BoxDecoration(
-    shape: BoxShape.circle,
-    color: color,
-    border: Border.all(color: color.withValues(alpha: 0.25), width: 2.5),
-  ),
-);
-
-class _DashedConnector extends CustomPainter {
-  const _DashedConnector(this.color);
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..strokeWidth = 1.5
-      ..strokeCap = StrokeCap.round;
-    for (var y = 2.0; y < size.height - 2; y += 6) {
-      canvas.drawLine(
-        Offset(size.width / 2, y),
-        Offset(size.width / 2, (y + 3).clamp(0, size.height - 2)),
-        paint,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(_DashedConnector old) => old.color != color;
-}
-
 /// The app's standard route: pickup, every stop in order, then the drop, as
 /// one timeline (a marker each, joined by a dashed line) with the full
 /// address of each (Direction to Pick-up, Live Tracking, Payment, Order
@@ -310,12 +276,13 @@ class PickupDropRoute extends StatelessWidget {
       _RouteRow(
         label: 'Pickup',
         address: offer.pickupAddress,
-        marker: _routeDot(colorsecondary),
+        color: RouteDot.pickup,
       ),
       for (final (index, stop) in stops.indexed)
         _RouteRow(
           label: 'trip_stop_label'.tr(args: ['${index + 1}']),
           address: stop.address,
+          color: RouteDot.stop,
           marker: stop.isDone
               ? Icon(
                   Icons.check_circle_rounded,
@@ -327,7 +294,7 @@ class PickupDropRoute extends StatelessWidget {
       _RouteRow(
         label: 'Drop',
         address: offer.dropAddress,
-        marker: _routeDot(themed(0xFFFF3F46)),
+        color: RouteDot.drop,
       ),
     ];
     return Column(
@@ -349,11 +316,15 @@ class _RouteRow {
   const _RouteRow({
     required this.label,
     required this.address,
-    required this.marker,
+    required this.color,
+    this.marker,
   });
   final String label;
   final String address;
-  final Widget marker;
+  final Color color;
+
+  /// A stop's number or tick in place of the dot.
+  final Widget? marker;
 }
 
 class _StopNumber extends StatelessWidget {
@@ -399,62 +370,36 @@ class _RouteTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final line = themed(0xFFD0D0D0);
-    Widget connector(bool show) => Expanded(
-      child: show
-          ? CustomPaint(
-              painter: _DashedConnector(line),
-              size: const Size(18, double.infinity),
-            )
-          : const SizedBox.shrink(),
-    );
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+    final labelSize = (style.fontSize ?? 12) - 1;
+    return RouteRailRow(
+      color: row.color,
+      marker: row.marker,
+      lineHeight: labelSize * 1.3,
+      first: first,
+      last: last,
+      spacing: 12,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(
-            width: 18,
-            child: Column(
-              children: [
-                const SizedBox(height: 2),
-                SizedBox(height: 4, child: first ? null : _line(line)),
-                Center(child: row.marker),
-                connector(!last),
-              ],
+          AppLocalizedText(
+            row.label,
+            style: style.copyWith(
+              fontSize: labelSize,
+              height: 1.3,
+              color: colorRegularSubText,
             ),
           ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Padding(
-              padding: EdgeInsets.only(bottom: last ? 0 : 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  AppLocalizedText(
-                    row.label,
-                    style: style.copyWith(
-                      fontSize: (style.fontSize ?? 12) - 1,
-                      color: colorRegularSubText,
-                    ),
-                  ),
-                  const SizedBox(height: 1),
-                  AppLocalizedText(
-                    row.address,
-                    translate: false,
-                    style: style.copyWith(
-                      color: colorregulartext,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
-              ),
+          const SizedBox(height: 1),
+          AppLocalizedText(
+            row.address,
+            translate: false,
+            style: style.copyWith(
+              color: colorregulartext,
+              fontWeight: FontWeight.w600,
             ),
           ),
         ],
       ),
     );
   }
-
-  Widget _line(Color color) =>
-      Center(child: Container(width: 1.5, color: color));
 }
