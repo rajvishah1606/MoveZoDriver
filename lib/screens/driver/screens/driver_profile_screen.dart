@@ -23,7 +23,10 @@ class DriverProfileScreen extends StatelessWidget {
           children: [
             AppLocalizedText(
               'profile'.tr(),
-              style: TextStyle(fontSize: 21, fontWeight: FontWeight.w700),
+              style: TextStyle(
+                fontSize: Fonts.sizeHeading,
+                fontWeight: FontWeight.w700,
+              ),
             ),
             const SizedBox(height: 16),
             DriverSurfaceCard(

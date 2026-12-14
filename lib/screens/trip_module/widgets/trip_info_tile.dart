@@ -38,7 +38,7 @@ class TripInfoTile extends StatelessWidget {
                   fontFamily: Fonts.satoshiRegular,
                   color: colorRegularSubText,
                   fontWeight: FontWeight.w500,
-                  fontSize: 9,
+                  fontSize: Fonts.sizeCaption,
                   height: 1.2,
                 ),
               ),
@@ -49,7 +49,7 @@ class TripInfoTile extends StatelessWidget {
                 style: TextStyle(
                   fontFamily: Fonts.satoshiBold,
                   color: colorregulartext,
-                  fontSize: 11,
+                  fontSize: Fonts.sizeRegular,
                   fontWeight: FontWeight.w600,
                   height: 1.2,
                 ),

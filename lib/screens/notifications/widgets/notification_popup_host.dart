@@ -186,7 +186,7 @@ class NotificationPopup extends StatelessWidget {
                           Text(
                             label,
                             style: TextStyle(
-                              fontSize: Fonts.sizeRegular + 1,
+                              fontSize: Fonts.sizeRegular,
                               color: colorRegularSubText,
                             ),
                           ),
@@ -197,7 +197,7 @@ class NotificationPopup extends StatelessWidget {
                               notice.title,
                               translate: false,
                               style: TextStyle(
-                                fontSize: Fonts.sizeBold + 8,
+                                fontSize: Fonts.sizeHeading,
                                 height: 1.15,
                                 fontWeight: FontWeight.w900,
                                 color: colorregulartext,
@@ -210,7 +210,7 @@ class NotificationPopup extends StatelessWidget {
                               notice.message,
                               translate: false,
                               style: TextStyle(
-                                fontSize: Fonts.sizeRegular + 1,
+                                fontSize: Fonts.sizeRegular,
                                 color: colorRegularSubText,
                               ),
                             ),
@@ -250,7 +250,7 @@ class NotificationPopup extends StatelessWidget {
                         child: Text(
                           'ok'.tr(),
                           style: TextStyle(
-                            fontSize: Fonts.sizeBold + 1,
+                            fontSize: Fonts.sizeBold,
                             fontWeight: FontWeight.w600,
                           ),
                         ),

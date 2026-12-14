@@ -346,8 +346,6 @@ class _NewRequestScreenState extends State<NewRequestScreen> {
                                   ? _sendBid
                                   : null,
                               showArrow: true,
-                              height: 46,
-                              borderRadius: DesignMetrics.buttonRadius,
                             )
                           : TripPrimaryButton(
                               label: 'Accept Job',
@@ -356,8 +354,6 @@ class _NewRequestScreenState extends State<NewRequestScreen> {
                                   ? _accept
                                   : null,
                               showArrow: true,
-                              height: 46,
-                              borderRadius: DesignMetrics.buttonRadius,
                             ),
                     ),
                   ],
@@ -492,7 +488,7 @@ class _NewRequestScreenState extends State<NewRequestScreen> {
                           AppLocalizedText(
                             '$minutes:$seconds',
                             style: TextStyle(
-                              fontSize: 34,
+                              fontSize: Fonts.sizeDisplay,
                               fontWeight: FontWeight.w700,
                               color: colorregulartext,
                               height: 1,
@@ -702,7 +698,7 @@ class _NewRequestScreenState extends State<NewRequestScreen> {
                     AppLocalizedText(
                       'bid_loaders_title'.tr(),
                       style: TextStyle(
-                        fontSize: Fonts.sizeRegular - 1,
+                        fontSize: Fonts.sizeRegular,
                         fontWeight: FontWeight.w600,
                         color: colorregulartext,
                       ),
@@ -710,7 +706,7 @@ class _NewRequestScreenState extends State<NewRequestScreen> {
                     AppLocalizedText(
                       'bid_loaders_body'.tr(),
                       style: TextStyle(
-                        fontSize: 7.5,
+                        fontSize: Fonts.sizeCaption,
                         color: colorRegularSubText,
                       ),
                     ),
@@ -763,7 +759,10 @@ class _NewRequestScreenState extends State<NewRequestScreen> {
                 children: [
                   AppLocalizedText(
                     (previous == null ? 'bid_enter' : 'bid_rebid_label').tr(),
-                    style: TextStyle(fontSize: 7.5, color: colorRegularSubText),
+                    style: TextStyle(
+                      fontSize: Fonts.sizeCaption,
+                      color: colorRegularSubText,
+                    ),
                   ),
                   TextField(
                     controller: _bid,
@@ -773,7 +772,7 @@ class _NewRequestScreenState extends State<NewRequestScreen> {
                       LengthLimitingTextInputFormatter(7),
                     ],
                     style: TextStyle(
-                      fontSize: Fonts.sizeRegular + 1,
+                      fontSize: Fonts.sizeRegular,
                       color: colorregulartext,
                     ),
                     decoration: plain('₹650'),
@@ -797,7 +796,7 @@ class _NewRequestScreenState extends State<NewRequestScreen> {
             AppLocalizedText(
               'bid_previous'.tr(args: [TripOfferData.formatAmount(previous)]),
               style: TextStyle(
-                fontSize: Fonts.sizeRegular - 2,
+                fontSize: Fonts.sizeCaption,
                 color: colorRegularSubText,
               ),
             ),
@@ -812,7 +811,7 @@ class _NewRequestScreenState extends State<NewRequestScreen> {
               child: AppLocalizedText(
                 'bid_loader_details'.tr(),
                 style: TextStyle(
-                  fontSize: Fonts.sizeRegular + 1,
+                  fontSize: Fonts.sizeBold,
                   fontWeight: FontWeight.w700,
                   color: colorregulartext,
                 ),
@@ -823,7 +822,7 @@ class _NewRequestScreenState extends State<NewRequestScreen> {
               child: AppLocalizedText(
                 'bid_add'.tr(),
                 style: TextStyle(
-                  fontSize: Fonts.sizeRegular - 1,
+                  fontSize: Fonts.sizeRegular,
                   fontWeight: FontWeight.w700,
                   color: _loaderNames.length < _loaders
                       ? colorsecondary

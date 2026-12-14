@@ -1,5 +1,6 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:movezodriver/core/constants/common_font.dart';
 import '../../../core/constants/color_constant.dart';
 import '../../../core/widgets/app_localized_text.dart';
 
@@ -88,7 +89,7 @@ class _VehicleOptionSheetState extends State<VehicleOptionSheet> {
                         Text(
                           widget.label.tr(),
                           style: TextStyle(
-                            fontSize: 20,
+                            fontSize: Fonts.sizeHeading,
                             fontWeight: FontWeight.w700,
                             color: colorregulartext,
                           ),
@@ -97,7 +98,7 @@ class _VehicleOptionSheetState extends State<VehicleOptionSheet> {
                         Text(
                           'vehicle_picker_hint'.tr(),
                           style: TextStyle(
-                            fontSize: 12,
+                            fontSize: Fonts.sizeRegular,
                             color: colorRegularSubText,
                           ),
                         ),
@@ -162,7 +163,7 @@ class _VehicleOptionSheetState extends State<VehicleOptionSheet> {
                 'vehicle_picker_count'.tr(args: ['${visible.length}']),
                 style: TextStyle(
                   color: colorRegularSubText,
-                  fontSize: 11,
+                  fontSize: Fonts.sizeRegular,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -247,7 +248,7 @@ class _VehicleOptionSheetState extends State<VehicleOptionSheet> {
                                       child: AppLocalizedText(
                                         widget.displayValue(value),
                                         style: TextStyle(
-                                          fontSize: 15,
+                                          fontSize: Fonts.sizeBold,
                                           fontWeight: selected
                                               ? FontWeight.w700
                                               : FontWeight.w500,

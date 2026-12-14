@@ -230,7 +230,7 @@ class WalletSectionTitle extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontSize: Fonts.sizeRegular + 1,
+              fontSize: Fonts.sizeBold,
               fontWeight: FontWeight.w700,
               color: colorregulartext,
             ),
@@ -242,7 +242,7 @@ class WalletSectionTitle extends StatelessWidget {
             child: AppLocalizedText(
               action!.tr(),
               style: TextStyle(
-                fontSize: Fonts.sizeRegular - 1,
+                fontSize: Fonts.sizeRegular,
                 fontWeight: FontWeight.w700,
                 color: colorsecondary,
               ),
@@ -286,7 +286,7 @@ class WalletBalanceCard extends StatelessWidget {
               'wallet_available_balance'.tr(),
               style: const TextStyle(
                 color: Colors.white,
-                fontSize: Fonts.sizeRegular - 1,
+                fontSize: Fonts.sizeRegular,
               ),
             ),
             const SizedBox(height: 2),
@@ -295,7 +295,7 @@ class WalletBalanceCard extends StatelessWidget {
               translate: false,
               style: const TextStyle(
                 color: Colors.white,
-                fontSize: 24,
+                fontSize: Fonts.sizeDisplay,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -303,7 +303,7 @@ class WalletBalanceCard extends StatelessWidget {
               'wallet_balance_sources'.tr(),
               style: const TextStyle(
                 color: Colors.white,
-                fontSize: Fonts.sizeRegular - 1,
+                fontSize: Fonts.sizeRegular,
               ),
             ),
             if (actions != null) ...[const SizedBox(height: 10), actions!],
@@ -344,7 +344,7 @@ class TransactionTile extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontSize: Fonts.sizeRegular + 0.5,
+                            fontSize: Fonts.sizeBold,
                             fontWeight: FontWeight.w600,
                             color: colorregulartext,
                           ),
@@ -363,19 +363,25 @@ class TransactionTile extends StatelessWidget {
                     translate: false,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 9.5, color: colorRegularSubText),
+                    style: TextStyle(
+                      fontSize: Fonts.sizeCaption,
+                      color: colorRegularSubText,
+                    ),
                   ),
                   AppLocalizedText(
                     transactionDate(transaction.at),
                     translate: false,
-                    style: TextStyle(fontSize: 7.5, color: colorRegularSubText),
+                    style: TextStyle(
+                      fontSize: Fonts.sizeCaption,
+                      color: colorRegularSubText,
+                    ),
                   ),
                   if (duesLine != null)
                     AppLocalizedText(
                       duesLine,
                       translate: false,
                       style: TextStyle(
-                        fontSize: 7.5,
+                        fontSize: Fonts.sizeCaption,
                         fontWeight: FontWeight.w600,
                         color: colorRegularSubText,
                       ),
@@ -401,7 +407,7 @@ class TransactionTile extends StatelessWidget {
                     label.tr(),
                     translate: false,
                     style: TextStyle(
-                      fontSize: 9,
+                      fontSize: Fonts.sizeCaption,
                       fontWeight: FontWeight.w600,
                       color: statusColor,
                     ),
@@ -434,7 +440,7 @@ class EarningModeChip extends StatelessWidget {
         mode.label,
         translate: false,
         style: TextStyle(
-          fontSize: Fonts.sizeRegular - 2,
+          fontSize: Fonts.sizeCaption,
           fontWeight: FontWeight.w700,
           color: color,
         ),
@@ -465,7 +471,7 @@ class CommissionSavedCard extends StatelessWidget {
             'wallet_commission_saved'.tr(args: ['₹${formatRupees(amount)}']),
             translate: false,
             style: TextStyle(
-              fontSize: Fonts.sizeRegular + 0.5,
+              fontSize: Fonts.sizeBold,
               fontWeight: FontWeight.w700,
               color: colorStatusGreen,
             ),
@@ -500,7 +506,7 @@ class TotalOutstandingCard extends StatelessWidget {
               AppLocalizedText(
                 'wallet_total_outstanding'.tr(),
                 style: TextStyle(
-                  fontSize: Fonts.sizeRegular + 0.5,
+                  fontSize: Fonts.sizeBold,
                   fontWeight: FontWeight.w600,
                   color: colorregulartext,
                 ),
@@ -509,7 +515,10 @@ class TotalOutstandingCard extends StatelessWidget {
                 'wallet_outstanding_reason'.tr(),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 7.5, color: colorRegularSubText),
+                style: TextStyle(
+                  fontSize: Fonts.sizeCaption,
+                  color: colorRegularSubText,
+                ),
               ),
             ],
           ),
@@ -519,7 +528,7 @@ class TotalOutstandingCard extends StatelessWidget {
           '-₹${formatRupees(amount, decimals: true)}',
           translate: false,
           style: TextStyle(
-            fontSize: 15,
+            fontSize: Fonts.sizeBold,
             fontWeight: FontWeight.w600,
             color: walletDebit,
           ),
@@ -549,7 +558,7 @@ class WalletInfoLine extends StatelessWidget {
           text,
           translate: false,
           style: TextStyle(
-            fontSize: Fonts.sizeRegular - 1,
+            fontSize: Fonts.sizeRegular,
             color: colorRegularSubText,
           ),
         ),
@@ -596,7 +605,7 @@ class WalletNoteCard extends StatelessWidget {
               AppLocalizedText(
                 title.tr(),
                 style: TextStyle(
-                  fontSize: Fonts.sizeRegular + 1,
+                  fontSize: Fonts.sizeBold,
                   fontWeight: FontWeight.w600,
                   color: colorregulartext,
                 ),
@@ -605,7 +614,7 @@ class WalletNoteCard extends StatelessWidget {
               AppLocalizedText(
                 body.tr(),
                 style: TextStyle(
-                  fontSize: Fonts.sizeRegular - 1,
+                  fontSize: Fonts.sizeRegular,
                   color: colorRegularSubText,
                 ),
               ),
@@ -662,7 +671,10 @@ class WalletPartyHeader extends StatelessWidget {
             if (showRole)
               AppLocalizedText(
                 'wallet_driver'.tr(),
-                style: TextStyle(fontSize: 7.5, color: colorRegularSubText),
+                style: TextStyle(
+                  fontSize: Fonts.sizeCaption,
+                  color: colorRegularSubText,
+                ),
               ),
             Row(
               children: [
@@ -673,7 +685,7 @@ class WalletPartyHeader extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: Fonts.sizeRegular + 1,
+                      fontSize: Fonts.sizeBold,
                       fontWeight: FontWeight.w700,
                       color: colorregulartext,
                     ),
@@ -689,7 +701,10 @@ class WalletPartyHeader extends StatelessWidget {
                   AppLocalizedText(
                     ' ${party.rating} (${party.trips} Trips)',
                     translate: false,
-                    style: TextStyle(fontSize: 8, color: colorRegularSubText),
+                    style: TextStyle(
+                      fontSize: Fonts.sizeCaption,
+                      color: colorRegularSubText,
+                    ),
                   ),
                 ],
               ],
@@ -699,13 +714,19 @@ class WalletPartyHeader extends StatelessWidget {
               translate: false,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 8, color: colorRegularSubText),
+              style: TextStyle(
+                fontSize: Fonts.sizeCaption,
+                color: colorRegularSubText,
+              ),
             ),
             if (showOrder)
               AppLocalizedText(
                 party.orderId,
                 translate: false,
-                style: TextStyle(fontSize: 8, color: colorRegularSubText),
+                style: TextStyle(
+                  fontSize: Fonts.sizeCaption,
+                  color: colorRegularSubText,
+                ),
               ),
           ],
         ),
@@ -728,14 +749,14 @@ class WalletRoute extends StatelessWidget {
     final from = party.from.trim();
     final to = party.to.trim();
     final text = TextStyle(
-      fontSize: Fonts.sizeRegular - 1,
+      fontSize: Fonts.sizeRegular,
       height: 1.3,
       fontWeight: FontWeight.w600,
       color: colorregulartext,
     );
     Widget place(Color dot, String value, {bool last = false}) => RouteRailRow(
       color: dot,
-      lineHeight: (Fonts.sizeRegular - 1) * 1.3,
+      lineHeight: Fonts.sizeRegular * 1.3,
       first: !last,
       last: last,
       spacing: 10,
@@ -759,7 +780,10 @@ class WalletRoute extends StatelessWidget {
           AppLocalizedText(
             party.when,
             translate: false,
-            style: TextStyle(fontSize: 7.5, color: colorRegularSubText),
+            style: TextStyle(
+              fontSize: Fonts.sizeCaption,
+              color: colorRegularSubText,
+            ),
           ),
         ],
       ],
@@ -782,7 +806,11 @@ class WalletPill extends StatelessWidget {
     ),
     child: AppLocalizedText(
       text.tr(),
-      style: TextStyle(fontSize: 8, fontWeight: FontWeight.w600, color: color),
+      style: TextStyle(
+        fontSize: Fonts.sizeCaption,
+        fontWeight: FontWeight.w600,
+        color: color,
+      ),
     ),
   );
 }
@@ -844,7 +872,7 @@ class WalletOptionTile extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: Fonts.sizeRegular - 1.5,
+                      fontSize: Fonts.sizeRegular,
                       color: colorRegularSubText,
                     ),
                   ),

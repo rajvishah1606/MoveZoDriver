@@ -86,7 +86,7 @@ class VehicleStatusChip extends StatelessWidget {
             status.labelKey.tr(),
             translate: false,
             style: TextStyle(
-              fontSize: Fonts.sizeRegular - 0.5,
+              fontSize: Fonts.sizeRegular,
               fontWeight: FontWeight.w700,
               color: color,
             ),

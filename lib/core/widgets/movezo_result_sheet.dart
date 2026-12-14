@@ -51,7 +51,7 @@ Future<void> showMovezoResultSheet(
               amount,
               translate: false,
               style: TextStyle(
-                fontSize: 28,
+                fontSize: Fonts.sizeDisplay,
                 fontWeight: FontWeight.w700,
                 color: colorsecondary,
               ),
@@ -61,7 +61,7 @@ Future<void> showMovezoResultSheet(
             title.tr(),
             textAlign: TextAlign.center,
             style: TextStyle(
-              fontSize: Fonts.sizeBold - 1,
+              fontSize: Fonts.sizeTitle,
               fontWeight: FontWeight.w700,
               color: colorregulartext,
             ),
@@ -72,7 +72,7 @@ Future<void> showMovezoResultSheet(
               message.tr(),
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: Fonts.sizeRegular - 1,
+                fontSize: Fonts.sizeRegular,
                 color: colorRegularSubText,
               ),
             ),

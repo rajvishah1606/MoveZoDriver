@@ -37,7 +37,7 @@ class FeedbackSectionTitle extends StatelessWidget {
         ],
       ),
       style: TextStyle(
-        fontSize: Fonts.sizeRegular + 1,
+        fontSize: Fonts.sizeBold,
         fontWeight: FontWeight.w700,
         color: colorregulartext,
       ),
@@ -78,7 +78,7 @@ class TripFeedbackSummary extends StatelessWidget {
   Widget build(BuildContext context) {
     Widget stop(Color dot, String text, {bool last = false}) => RouteRailRow(
       color: dot,
-      lineHeight: (Fonts.sizeRegular - 1) * 1.3,
+      lineHeight: Fonts.sizeRegular * 1.3,
       first: !last,
       last: last,
       child: AppLocalizedText(
@@ -87,7 +87,7 @@ class TripFeedbackSummary extends StatelessWidget {
         maxLines: 2,
         overflow: TextOverflow.ellipsis,
         style: TextStyle(
-          fontSize: Fonts.sizeRegular - 1,
+          fontSize: Fonts.sizeRegular,
           height: 1.3,
           fontWeight: FontWeight.w600,
           color: colorregulartext,
@@ -134,7 +134,7 @@ class TripFeedbackSummary extends StatelessWidget {
                     AppLocalizedText(
                       'feedback_customer'.tr(),
                       style: TextStyle(
-                        fontSize: 7.5,
+                        fontSize: Fonts.sizeCaption,
                         color: colorRegularSubText,
                       ),
                     ),
@@ -147,7 +147,7 @@ class TripFeedbackSummary extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              fontSize: Fonts.sizeRegular + 1,
+                              fontSize: Fonts.sizeBold,
                               fontWeight: FontWeight.w700,
                               color: colorregulartext,
                             ),
@@ -164,7 +164,7 @@ class TripFeedbackSummary extends StatelessWidget {
                             ' ${offer.customerRating}',
                             translate: false,
                             style: TextStyle(
-                              fontSize: 8,
+                              fontSize: Fonts.sizeCaption,
                               color: colorRegularSubText,
                             ),
                           ),
@@ -176,7 +176,10 @@ class TripFeedbackSummary extends StatelessWidget {
                       translate: false,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 8, color: colorRegularSubText),
+                      style: TextStyle(
+                        fontSize: Fonts.sizeCaption,
+                        color: colorRegularSubText,
+                      ),
                     ),
                   ],
                 ),
@@ -188,7 +191,7 @@ class TripFeedbackSummary extends StatelessWidget {
                     offer.orderId,
                     translate: false,
                     style: TextStyle(
-                      fontSize: Fonts.sizeRegular - 1,
+                      fontSize: Fonts.sizeRegular,
                       fontWeight: FontWeight.w700,
                       color: colorregulartext,
                     ),
@@ -206,7 +209,7 @@ class TripFeedbackSummary extends StatelessWidget {
                     child: AppLocalizedText(
                       'Delivered',
                       style: TextStyle(
-                        fontSize: 8,
+                        fontSize: Fonts.sizeCaption,
                         fontWeight: FontWeight.w600,
                         color: colorsecondary,
                       ),
@@ -250,7 +253,7 @@ class TripFeedbackSummary extends StatelessWidget {
                 child: AppLocalizedText(
                   'feedback_total_amount'.tr(),
                   style: TextStyle(
-                    fontSize: Fonts.sizeRegular - 1,
+                    fontSize: Fonts.sizeRegular,
                     fontWeight: FontWeight.w600,
                     color: colorregulartext,
                   ),
@@ -260,7 +263,7 @@ class TripFeedbackSummary extends StatelessWidget {
                 offer.fare == '—' ? '—' : '₹${offer.fare}',
                 translate: false,
                 style: TextStyle(
-                  fontSize: 20,
+                  fontSize: Fonts.sizeHeading,
                   fontWeight: FontWeight.w700,
                   color: colorregulartext,
                 ),
@@ -353,7 +356,7 @@ class _Choice extends StatelessWidget {
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 8.5,
+                  fontSize: Fonts.sizeCaption,
                   height: 1.15,
                   fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
                   color: color,
@@ -404,7 +407,10 @@ class FeedbackTextBox extends StatelessWidget {
           color: colorRegularSubText,
         ),
         errorText: errorText,
-        counterStyle: TextStyle(fontSize: 7.5, color: colorRegularSubText),
+        counterStyle: TextStyle(
+          fontSize: Fonts.sizeCaption,
+          color: colorRegularSubText,
+        ),
         contentPadding: const EdgeInsets.all(10),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),
@@ -498,7 +504,7 @@ class FeedbackMediaPicker extends StatelessWidget {
                         'Upload Media',
                         textAlign: TextAlign.center,
                         style: TextStyle(
-                          fontSize: 7.5,
+                          fontSize: Fonts.sizeCaption,
                           color: colorRegularSubText,
                         ),
                       ),

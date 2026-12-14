@@ -24,7 +24,7 @@ class VehicleFlowTitle extends StatelessWidget {
           title.tr(),
           style: TextStyle(
             fontFamily: Fonts.satoshiBold,
-            fontSize: 20,
+            fontSize: Fonts.sizeHeading,
             fontWeight: FontWeight.w700,
             color: colorregulartext,
           ),
@@ -33,7 +33,7 @@ class VehicleFlowTitle extends StatelessWidget {
         AppLocalizedText(
           hint.tr(),
           style: TextStyle(
-            fontSize: Fonts.sizeRegular + 1,
+            fontSize: Fonts.sizeRegular,
             color: colorRegularSubText,
           ),
         ),
@@ -112,7 +112,7 @@ class VehicleOptionCard extends StatelessWidget {
                 label,
                 translate: false,
                 style: TextStyle(
-                  fontSize: Fonts.sizeBold + 1,
+                  fontSize: Fonts.sizeBold,
                   fontWeight: FontWeight.w600,
                   color: colorregulartext,
                 ),
@@ -166,7 +166,7 @@ class VehicleFlowNote extends StatelessWidget {
             text,
             translate: false,
             style: TextStyle(
-              fontSize: Fonts.sizeRegular + 0.5,
+              fontSize: Fonts.sizeBold,
               fontWeight: FontWeight.w600,
               color: colorregulartext,
             ),
@@ -276,7 +276,7 @@ class VehiclePlatePreview extends StatelessWidget {
                     'IND',
                     style: TextStyle(
                       color: Colors.white,
-                      fontSize: 9,
+                      fontSize: Fonts.sizeCaption,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -289,7 +289,7 @@ class VehiclePlatePreview extends StatelessWidget {
                   child: Text(
                     text,
                     style: TextStyle(
-                      fontSize: 28,
+                      fontSize: Fonts.sizeDisplay,
                       fontWeight: FontWeight.w700,
                       letterSpacing: 1.5,
                       color: number.isEmpty ? const Color(0xFFB0B0B0) : ink,

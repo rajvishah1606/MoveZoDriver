@@ -27,8 +27,6 @@ class OrderRouteAddresses extends StatelessWidget {
   /// Lines per address before it is cut with "…".
   final int maxLines;
 
-  /// Route lines in the order designs (9.5pt).
-  static const _fontSize = Fonts.sizeRegular - 1.5;
   static const _lineHeight = 1.3;
 
   @override
@@ -45,7 +43,7 @@ class OrderRouteAddresses extends StatelessWidget {
         for (final (index, row) in rows.indexed)
           RouteRailRow(
             color: row.$1,
-            lineHeight: _fontSize * _lineHeight,
+            lineHeight: Fonts.sizeRegular * _lineHeight,
             first: index == 0,
             last: index == rows.length - 1,
             spacing: 4,
@@ -61,7 +59,7 @@ class OrderRouteAddresses extends StatelessWidget {
     maxLines: maxLines,
     overflow: TextOverflow.ellipsis,
     style: TextStyle(
-      fontSize: _fontSize,
+      fontSize: Fonts.sizeRegular,
       fontWeight: fontWeight,
       height: _lineHeight,
       color: colorregulartext,

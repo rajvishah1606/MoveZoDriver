@@ -1,3 +1,4 @@
+import 'package:movezodriver/core/widgets/movezo_primary_button.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
@@ -8,7 +9,6 @@ import '../../../core/services/api_service.dart';
 import '../../../core/widgets/app_localized_text.dart';
 import '../data/settings_api.dart';
 import '../../../core/widgets/movezo_dialog.dart';
-import '../../../core/constants/design_metrics.dart';
 
 /// DP-24: request account deletion (app-store and DPDP requirement). The
 /// request goes to the team for review; an open one is shown instead of the
@@ -195,7 +195,7 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
                   title: AppLocalizedText(
                     'delete_account_understand'.tr(),
                     style: TextStyle(
-                      fontSize: Fonts.sizeRegular + 1,
+                      fontSize: Fonts.sizeRegular,
                       color: colorregulartext,
                     ),
                   ),
@@ -208,29 +208,13 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
                   ),
                   const SizedBox(height: 10),
                 ],
-                FilledButton(
+                MovezoPrimaryButton(
                   key: const ValueKey('delete-account-submit'),
-                  onPressed: _sending ? null : _submit,
-                  style: FilledButton.styleFrom(
-                    backgroundColor: Colors.red.shade700,
-                    foregroundColor: Colors.white,
-                    minimumSize: const Size.fromHeight(46),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(
-                        DesignMetrics.buttonRadius,
-                      ),
-                    ),
-                  ),
-                  child: _sending
-                      ? const SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.white,
-                          ),
-                        )
-                      : AppLocalizedText('delete_account_submit'.tr()),
+                  label: 'delete_account_submit'.tr(),
+                  onPressed: _submit,
+                  icon: null,
+                  loading: _sending,
+                  color: Colors.red.shade700,
                 ),
               ],
             ],
@@ -283,7 +267,7 @@ class _Info extends StatelessWidget {
               AppLocalizedText(
                 body.tr(args: bodyArgs),
                 style: TextStyle(
-                  fontSize: Fonts.sizeRegular + 0.5,
+                  fontSize: Fonts.sizeRegular,
                   height: 1.45,
                   color: colorRegularSubText,
                 ),

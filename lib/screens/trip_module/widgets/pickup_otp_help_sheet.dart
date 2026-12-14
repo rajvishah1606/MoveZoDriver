@@ -1,5 +1,7 @@
+import 'package:movezodriver/core/widgets/movezo_primary_button.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:movezodriver/core/constants/common_font.dart';
 import 'package:provider/provider.dart';
 import '../models/trip_offer_data.dart';
 import '../provider/trip_provider.dart';
@@ -68,7 +70,7 @@ class _PickupOtpHelpSheetState extends State<PickupOtpHelpSheet> {
                   child: Text(
                     'pickup_help_title'.tr(),
                     style: const TextStyle(
-                      fontSize: 18,
+                      fontSize: Fonts.sizeTitle,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -168,7 +170,8 @@ class _PickupOtpHelpSheetState extends State<PickupOtpHelpSheet> {
                   key: const ValueKey('pickup-help-message'),
                 ),
               ),
-            OutlinedButton(
+            MovezoOutlinedButton(
+              label: 'pickup_help_check_status'.tr(),
               onPressed: disabled
                   ? null
                   : () => _action(() async {
@@ -182,7 +185,6 @@ class _PickupOtpHelpSheetState extends State<PickupOtpHelpSheet> {
                           ? 'pickup_help_verified'.tr()
                           : 'pickup_help_pending'.tr();
                     }),
-              child: Text('pickup_help_check_status'.tr()),
             ),
             // DA-17: the other way out when the OTP cannot be verified.
             TextButton.icon(

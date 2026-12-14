@@ -93,7 +93,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                         child: AppLocalizedText(
                           TransactionsScreen.tabs[i].$1.tr(),
                           style: TextStyle(
-                            fontSize: Fonts.sizeRegular - 1,
+                            fontSize: Fonts.sizeRegular,
                             fontWeight: FontWeight.w600,
                             color: selected ? Colors.white : colorregulartext,
                           ),
@@ -144,7 +144,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                                     args: ['${entry.value.length}'],
                                   ),
                                   style: TextStyle(
-                                    fontSize: Fonts.sizeRegular - 1.5,
+                                    fontSize: Fonts.sizeRegular,
                                     color: themed(0xFF6B7489),
                                   ),
                                 ),
@@ -161,7 +161,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                                   key: ValueKey('plan-cost-${entry.key}'),
                                   translate: false,
                                   style: TextStyle(
-                                    fontSize: Fonts.sizeRegular - 0.5,
+                                    fontSize: Fonts.sizeRegular,
                                     fontWeight: FontWeight.w600,
                                     color: colorStatusGreen,
                                   ),

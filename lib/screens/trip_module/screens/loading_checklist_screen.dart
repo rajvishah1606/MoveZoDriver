@@ -1,3 +1,4 @@
+import 'package:movezodriver/core/widgets/movezo_primary_button.dart';
 import '../models/trip_offer_data.dart';
 import 'package:movezodriver/core/widgets/app_localized_text.dart';
 import 'dart:io';
@@ -16,7 +17,6 @@ import '../widgets/loading_checklist_tile.dart';
 import '../widgets/customer_notified_toast.dart';
 import 'live_tracking_screen.dart';
 import 'package:movezodriver/core/constants/common_font.dart';
-import '../../../core/constants/design_metrics.dart';
 
 class LoadingChecklistScreen extends StatefulWidget {
   const LoadingChecklistScreen({
@@ -202,7 +202,7 @@ class _LoadingChecklistScreenState extends State<LoadingChecklistScreen> {
                                           'Upload Media',
                                           maxLines: 1,
                                           style: TextStyle(
-                                            fontSize: Fonts.sizeRegular - 1,
+                                            fontSize: Fonts.sizeRegular,
                                             color: colorregulartext,
                                           ),
                                         ),
@@ -264,30 +264,11 @@ class _LoadingChecklistScreenState extends State<LoadingChecklistScreen> {
                 // No skipping a checklist the job requires.
                 Visibility(
                   visible: !required,
-                  child: SizedBox(
-                    width: double.infinity,
-                    height: 46,
-                    child: OutlinedButton(
-                      onPressed: provider.isLoading
-                          ? null
-                          : () => _start(skipped: true),
-                      style: OutlinedButton.styleFrom(
-                        side: BorderSide(color: colorborder),
-                        foregroundColor: colorregulartext,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(
-                            DesignMetrics.buttonRadius,
-                          ),
-                        ),
-                      ),
-                      child: AppLocalizedText(
-                        'skip'.tr(),
-                        style: TextStyle(
-                          fontSize: Fonts.sizeBold,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
+                  child: MovezoOutlinedButton(
+                    label: 'skip'.tr(),
+                    onPressed: provider.isLoading
+                        ? null
+                        : () => _start(skipped: true),
                   ),
                 ),
                 const SizedBox(height: 10),

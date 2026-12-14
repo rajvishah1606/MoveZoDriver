@@ -98,7 +98,7 @@ class TripStepLabels extends StatelessWidget {
   /// scaling and starts wrapping instead.
   static const _maxScaleDown = 1.12;
 
-  static const _labelFontSize = 9.5;
+  static const _labelFontSize = Fonts.sizeCaption;
 
   TextStyle get _labelStyle => TextStyle(
     fontFamily: Fonts.satoshiRegular,

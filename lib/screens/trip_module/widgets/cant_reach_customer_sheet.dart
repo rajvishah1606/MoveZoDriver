@@ -95,7 +95,7 @@ class _CantReachCustomerSheetState extends State<CantReachCustomerSheet> {
                     'cant_reach_title'.tr(),
                     style: TextStyle(
                       fontFamily: Fonts.satoshiBold,
-                      fontSize: 18,
+                      fontSize: Fonts.sizeTitle,
                       fontWeight: FontWeight.w700,
                       color: colorregulartext,
                     ),
@@ -180,7 +180,7 @@ class _OptionTile extends StatelessWidget {
                 AppLocalizedText(
                   subtitle,
                   style: TextStyle(
-                    fontSize: Fonts.sizeRegular - 1,
+                    fontSize: Fonts.sizeRegular,
                     color: colorRegularSubText,
                   ),
                 ),

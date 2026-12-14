@@ -145,7 +145,7 @@ class _LegDivider extends StatelessWidget {
             '$from → $to',
             style: TextStyle(
               fontFamily: Fonts.satoshiMedium,
-              fontSize: 10,
+              fontSize: Fonts.sizeCaption,
               color: colorRegularSubText,
             ),
           ),
@@ -191,7 +191,7 @@ class _FromToRow extends StatelessWidget {
   Widget build(BuildContext context) {
     TextStyle small() => TextStyle(
       fontFamily: Fonts.satoshiRegular,
-      fontSize: 9,
+      fontSize: Fonts.sizeCaption,
       fontWeight: FontWeight.w500,
       color: colorRegularSubText,
     );

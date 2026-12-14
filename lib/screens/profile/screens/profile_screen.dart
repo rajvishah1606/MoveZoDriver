@@ -206,7 +206,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                             style: TextStyle(
                                               fontFamily: Fonts.satoshiBold,
                                               fontWeight: FontWeight.w700,
-                                              fontSize: Fonts.sizeRegular + 1,
+                                              fontSize: Fonts.sizeBold,
                                               color: colorregulartext,
                                             ),
                                           ),
@@ -230,7 +230,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                         style: TextStyle(
                                           fontWeight: FontWeight.w500,
                                           fontFamily: Fonts.satoshiRegular,
-                                          fontSize: 8.5,
+                                          fontSize: Fonts.sizeCaption,
                                           color: colorRegularSubText,
                                         ),
                                       ),
@@ -240,7 +240,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                         style: TextStyle(
                                           fontFamily: Fonts.satoshiRegular,
                                           fontWeight: FontWeight.w500,
-                                          fontSize: 8.5,
+                                          fontSize: Fonts.sizeCaption,
                                           color: colorRegularSubText,
                                         ),
                                       ),
@@ -430,24 +430,8 @@ class _AddGstinButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => OutlinedButton(
     onPressed: onPressed,
-    style: OutlinedButton.styleFrom(
-      // A little smaller than a standard button, to sit in the menu row.
-      minimumSize: const Size(72, 28),
-      padding: const EdgeInsets.symmetric(horizontal: 10),
-      foregroundColor: colorsecondary,
-      side: BorderSide(color: colorsecondary, width: 1.1),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
-      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-      visualDensity: VisualDensity.compact,
-    ),
-    child: AppLocalizedText(
-      'add_gstin'.tr(),
-      style: const TextStyle(
-        fontFamily: Fonts.satoshiBold,
-        fontSize: Fonts.sizeRegular,
-        fontWeight: FontWeight.w700,
-      ),
-    ),
+    style: movezoCompactButtonStyle,
+    child: AppLocalizedText('add_gstin'.tr()),
   );
 }
 
@@ -574,7 +558,7 @@ class _AddGstinSheetState extends State<_AddGstinSheet> {
                 'add_gstin'.tr(),
                 style: TextStyle(
                   fontFamily: Fonts.satoshiBold,
-                  fontSize: 18,
+                  fontSize: Fonts.sizeTitle,
                   fontWeight: FontWeight.w700,
                   color: colorregulartext,
                 ),

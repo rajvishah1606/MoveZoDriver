@@ -347,7 +347,7 @@ class _StopNumber extends StatelessWidget {
     child: Text(
       '$number',
       style: TextStyle(
-        fontSize: 10,
+        fontSize: Fonts.sizeCaption,
         height: 1,
         fontWeight: FontWeight.w700,
         color: active ? Colors.white : colorStatusAmber,
@@ -370,11 +370,10 @@ class _RouteTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final labelSize = (style.fontSize ?? 12) - 1;
     return RouteRailRow(
       color: row.color,
       marker: row.marker,
-      lineHeight: labelSize * 1.3,
+      lineHeight: Fonts.sizeRegular * 1.3,
       first: first,
       last: last,
       spacing: 12,
@@ -384,7 +383,7 @@ class _RouteTile extends StatelessWidget {
           AppLocalizedText(
             row.label,
             style: style.copyWith(
-              fontSize: labelSize,
+              fontSize: Fonts.sizeRegular,
               height: 1.3,
               color: colorRegularSubText,
             ),

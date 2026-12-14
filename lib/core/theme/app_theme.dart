@@ -124,11 +124,55 @@ abstract final class MovezoTheme {
           borderRadius: BorderRadius.all(Radius.circular(10)),
         ),
       ),
-      // Buttons never round more than 5 (default Material buttons are pills).
-      filledButtonTheme: FilledButtonThemeData(style: _buttonShape),
-      elevatedButtonTheme: ElevatedButtonThemeData(style: _buttonShape),
-      outlinedButtonTheme: OutlinedButtonThemeData(style: _buttonShape),
-      textButtonTheme: TextButtonThemeData(style: _buttonShape),
+      // Any plain Material button matches [MovezoPrimaryButton].
+      filledButtonTheme: FilledButtonThemeData(
+        style: _buttonStyle.copyWith(
+          backgroundColor: _unlessDisabled(colorsecondary),
+          foregroundColor: _unlessDisabled(Colors.white),
+        ),
+      ),
+      elevatedButtonTheme: ElevatedButtonThemeData(style: _buttonStyle),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: _buttonStyle.copyWith(
+          foregroundColor: _unlessDisabled(colorregulartext),
+          iconColor: _unlessDisabled(colorsecondary),
+          side: WidgetStateProperty.resolveWith(
+            (states) => BorderSide(
+              color: states.contains(WidgetState.disabled)
+                  ? colorborder
+                  : colorsecondary,
+            ),
+          ),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: _buttonStyle.copyWith(
+          minimumSize: const WidgetStatePropertyAll(Size(64, 40)),
+          foregroundColor: _unlessDisabled(colorsecondary),
+        ),
+      ),
+      floatingActionButtonTheme: FloatingActionButtonThemeData(
+        backgroundColor: colorsecondary,
+        foregroundColor: Colors.white,
+        extendedTextStyle: _buttonStyle.textStyle!.resolve(const {}),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(DesignMetrics.buttonRadius),
+        ),
+      ),
+      popupMenuTheme: PopupMenuThemeData(
+        color: colorSurface,
+        surfaceTintColor: Colors.transparent,
+        labelTextStyle: WidgetStatePropertyAll(
+          TextStyle(
+            fontFamily: Fonts.fontFamily,
+            fontFamilyFallback: Fonts.fallback,
+            fontSize: Fonts.sizeRegular,
+            fontWeight: FontWeight.w500,
+            color: colorregulartext,
+          ),
+        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      ),
       checkboxTheme: CheckboxThemeData(
         fillColor: WidgetStateProperty.resolveWith(
           (states) =>
@@ -147,7 +191,24 @@ abstract final class MovezoTheme {
     );
   }
 
-  static final _buttonShape = ButtonStyle(
+  /// Null leaves Material's own disabled colour.
+  static WidgetStateProperty<Color?> _unlessDisabled(Color color) =>
+      WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.disabled) ? null : color,
+      );
+
+  static final _buttonStyle = ButtonStyle(
+    minimumSize: const WidgetStatePropertyAll(
+      Size(64, DesignMetrics.controlHeight),
+    ),
+    textStyle: const WidgetStatePropertyAll(
+      TextStyle(
+        fontFamily: Fonts.fontFamily,
+        fontFamilyFallback: Fonts.fallback,
+        fontSize: Fonts.sizeBold,
+        fontWeight: FontWeight.w700,
+      ),
+    ),
     shape: WidgetStatePropertyAll(
       RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(DesignMetrics.buttonRadius),
@@ -160,13 +221,13 @@ abstract final class MovezoTheme {
     return TextTheme(
       headlineLarge: TextStyle(
         fontFamily: Fonts.fontFamily,
-        fontSize: 24,
+        fontSize: Fonts.sizeDisplay,
         fontWeight: FontWeight.w700,
         color: foreground,
       ),
       headlineMedium: TextStyle(
         fontFamily: Fonts.fontFamily,
-        fontSize: 20,
+        fontSize: Fonts.sizeHeading,
         fontWeight: FontWeight.w700,
         color: foreground,
       ),

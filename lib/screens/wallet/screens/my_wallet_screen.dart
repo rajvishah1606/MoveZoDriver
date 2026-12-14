@@ -102,7 +102,7 @@ class _MyWalletScreenState extends State<MyWalletScreen> {
                                   'account_frozen_pay_first'.tr(),
                                   translate: false,
                                   style: TextStyle(
-                                    fontSize: 12,
+                                    fontSize: Fonts.sizeRegular,
                                     color: colorregulartext,
                                   ),
                                 ),
@@ -233,7 +233,7 @@ class _MyWalletScreenState extends State<MyWalletScreen> {
                                     args: ['${summary.freeShipmentsLeft}'],
                                   ),
                                   style: TextStyle(
-                                    fontSize: Fonts.sizeRegular + 0.5,
+                                    fontSize: Fonts.sizeBold,
                                     fontWeight: FontWeight.w600,
                                     color: colorregulartext,
                                   ),
@@ -243,7 +243,7 @@ class _MyWalletScreenState extends State<MyWalletScreen> {
                                     args: ['${summary.freeShipmentsLeft}'],
                                   ),
                                   style: TextStyle(
-                                    fontSize: 8,
+                                    fontSize: Fonts.sizeCaption,
                                     color: colorRegularSubText,
                                   ),
                                 ),
@@ -460,7 +460,7 @@ class _StatTile extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 7.5,
+                    fontSize: Fonts.sizeCaption,
                     fontWeight: FontWeight.w500,
                     color: colorregulartext,
                   ),
@@ -480,7 +480,7 @@ class _StatTile extends StatelessWidget {
                         TextSpan(
                           text: '  $valueSuffix',
                           style: TextStyle(
-                            fontSize: 7.5,
+                            fontSize: Fonts.sizeCaption,
                             color: colorregulartext,
                           ),
                         ),
@@ -494,7 +494,10 @@ class _StatTile extends StatelessWidget {
                   translate: false,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 7.5, color: colorRegularSubText),
+                  style: TextStyle(
+                    fontSize: Fonts.sizeCaption,
+                    color: colorRegularSubText,
+                  ),
                 ),
               ],
             ),

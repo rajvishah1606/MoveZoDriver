@@ -78,7 +78,7 @@ class ReferralHeroBanner extends StatelessWidget {
               AppLocalizedText(
                 titleTop.tr(),
                 style: TextStyle(
-                  fontSize: 24.9,
+                  fontSize: Fonts.sizeDisplay,
                   fontWeight: FontWeight.w700,
                   height: 1.15,
                   color: themed(0xFF010101),
@@ -88,7 +88,7 @@ class ReferralHeroBanner extends StatelessWidget {
                 titleBottom,
                 translate: false,
                 style: const TextStyle(
-                  fontSize: 24.9,
+                  fontSize: Fonts.sizeDisplay,
                   fontWeight: FontWeight.w700,
                   height: 1.15,
                   color: Color(0xFF3F68FF),
@@ -98,7 +98,7 @@ class ReferralHeroBanner extends StatelessWidget {
               AppLocalizedText(
                 body.tr(),
                 style: TextStyle(
-                  fontSize: 11,
+                  fontSize: Fonts.sizeRegular,
                   height: 1.25,
                   color: themed(0xFF010101),
                 ),
@@ -120,7 +120,7 @@ class ReferralHeroBanner extends StatelessWidget {
                       child: AppLocalizedText(
                         action!.tr(),
                         style: const TextStyle(
-                          fontSize: 10,
+                          fontSize: Fonts.sizeCaption,
                           color: Colors.white,
                         ),
                       ),
@@ -184,7 +184,7 @@ class ReferralTile extends StatelessWidget {
                         translate: false,
                         maxLines: 1,
                         style: TextStyle(
-                          fontSize: 15,
+                          fontSize: Fonts.sizeBold,
                           fontWeight: FontWeight.w700,
                           color: themed(0xFF333333),
                         ),
@@ -197,12 +197,12 @@ class ReferralTile extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: value == null
                           ? TextStyle(
-                              fontSize: 11,
+                              fontSize: Fonts.sizeRegular,
                               fontWeight: FontWeight.w700,
                               color: themed(0xFF333333),
                             )
                           : TextStyle(
-                              fontSize: 8,
+                              fontSize: Fonts.sizeCaption,
                               fontWeight: FontWeight.w500,
                               color: themed(0xFF656565),
                             ),
@@ -256,7 +256,10 @@ class ReferralCodeCard extends StatelessWidget {
                   summary.code.isEmpty ? '—' : summary.code,
                   key: const ValueKey('referral-code'),
                   translate: false,
-                  style: TextStyle(fontSize: 21.4, color: themed(0xFF010101)),
+                  style: TextStyle(
+                    fontSize: Fonts.sizeHeading,
+                    color: themed(0xFF010101),
+                  ),
                 ),
               ),
               InkResponse(
@@ -302,7 +305,7 @@ class ReferralShareButton extends StatelessWidget {
               AppLocalizedText(
                 'refer_share_invite_link'.tr(),
                 style: const TextStyle(
-                  fontSize: 16,
+                  fontSize: Fonts.sizeTitle,
                   fontWeight: FontWeight.w700,
                   color: Colors.white,
                 ),

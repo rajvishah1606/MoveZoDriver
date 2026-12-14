@@ -1,3 +1,4 @@
+import 'package:movezodriver/core/widgets/movezo_primary_button.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -144,10 +145,10 @@ class _Flex15ScreenState extends State<Flex15Screen> {
               _body('You will receive Flex 15 job offers.'),
             ]),
             const SizedBox(height: 14),
-            OutlinedButton(
+            MovezoOutlinedButton(
               key: const ValueKey('flex-opt-out'),
+              label: 'Opt out of Flex 15',
               onPressed: flex.loading ? null : _optOut,
-              child: const AppLocalizedText('Opt out of Flex 15'),
             ),
           ],
           if (flex.error != null)
@@ -358,20 +359,17 @@ Future<void> _formSheet(
               decoration: InputDecoration(hintText: hint),
             ),
             const SizedBox(height: 10),
-            OutlinedButton.icon(
+            MovezoOutlinedButton(
+              label: paths.isEmpty
+                  ? 'Add photos (optional)'
+                  : '${paths.length} photo(s)',
               onPressed: sending
                   ? null
                   : () async {
                       final picked = await _pickEvidence();
                       setState(() => paths = picked);
                     },
-              icon: const Icon(Icons.attach_file),
-              label: AppLocalizedText(
-                paths.isEmpty
-                    ? 'Add photos (optional)'
-                    : '${paths.length} photo(s)',
-                translate: paths.isEmpty,
-              ),
+              leadingIcon: Icons.attach_file,
             ),
             const SizedBox(height: 12),
             TripPrimaryButton(

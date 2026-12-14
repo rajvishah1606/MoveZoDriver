@@ -1,5 +1,6 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:movezodriver/core/constants/common_font.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/constants/color_constant.dart';
@@ -114,7 +115,7 @@ class InviteDriverScreen extends StatelessWidget {
                   child: AppLocalizedText(
                     'refer_terms_title'.tr(),
                     style: const TextStyle(
-                      fontSize: 12,
+                      fontSize: Fonts.sizeRegular,
                       fontWeight: FontWeight.w700,
                       color: Colors.white,
                     ),
@@ -131,7 +132,7 @@ class InviteDriverScreen extends StatelessWidget {
                           '•  ',
                           translate: false,
                           style: TextStyle(
-                            fontSize: 10,
+                            fontSize: Fonts.sizeCaption,
                             color: themed(0xFF333333),
                           ),
                         ),
@@ -139,7 +140,7 @@ class InviteDriverScreen extends StatelessWidget {
                           child: AppLocalizedText(
                             term.tr(),
                             style: TextStyle(
-                              fontSize: 10,
+                              fontSize: Fonts.sizeCaption,
                               fontWeight: FontWeight.w500,
                               color: themed(0xFF333333),
                             ),

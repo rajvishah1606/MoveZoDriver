@@ -1,3 +1,4 @@
+import 'package:movezodriver/core/widgets/movezo_primary_button.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
@@ -6,7 +7,6 @@ import '../../../core/constants/common_app_bar.dart';
 import '../../../core/constants/common_font.dart';
 import '../../../core/widgets/app_localized_text.dart';
 import '../models/trip_offer_data.dart';
-import '../../../core/constants/design_metrics.dart';
 
 /// One office-shifting approval (COI, freight lift, security…).
 class TripApproval {
@@ -98,7 +98,7 @@ class ApprovalsGateScreen extends StatelessWidget {
                 child: AppLocalizedText(
                   'approval_checklist'.tr(),
                   style: TextStyle(
-                    fontSize: Fonts.sizeRegular + 1,
+                    fontSize: Fonts.sizeBold,
                     fontWeight: FontWeight.w700,
                     color: colorregulartext,
                   ),
@@ -143,7 +143,7 @@ class ApprovalsGateScreen extends StatelessWidget {
                                 AppLocalizedText(
                                   approval.description.tr(),
                                   style: TextStyle(
-                                    fontSize: Fonts.sizeRegular - 1.5,
+                                    fontSize: Fonts.sizeRegular,
                                     color: colorRegularSubText,
                                   ),
                                 ),
@@ -190,7 +190,7 @@ class _Pill extends StatelessWidget {
         text,
         translate: false,
         style: TextStyle(
-          fontSize: Fonts.sizeRegular - 1,
+          fontSize: Fonts.sizeRegular,
           fontWeight: FontWeight.w600,
           color: color,
         ),
@@ -244,7 +244,7 @@ class TripApprovalsTile extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: Fonts.sizeRegular - 2,
+                  fontSize: Fonts.sizeCaption,
                   color: colorRegularSubText,
                 ),
               ),
@@ -258,22 +258,8 @@ class TripApprovalsTile extends StatelessWidget {
               builder: (_) => ApprovalsGateScreen(offerData: offerData),
             ),
           ),
-          style: FilledButton.styleFrom(
-            backgroundColor: colorsecondary,
-            minimumSize: const Size(0, 28),
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(DesignMetrics.buttonRadius),
-            ),
-          ),
-          child: AppLocalizedText(
-            'approval_review'.tr(),
-            style: const TextStyle(
-              fontSize: Fonts.sizeRegular - 1,
-              fontWeight: FontWeight.w600,
-              color: Colors.white,
-            ),
-          ),
+          style: movezoCompactButtonStyle,
+          child: AppLocalizedText('approval_review'.tr()),
         ),
       ],
     ),

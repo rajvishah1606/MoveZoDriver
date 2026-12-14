@@ -93,7 +93,8 @@ class CommonAppBar extends StatelessWidget implements PreferredSizeWidget {
                   textAlign: TextAlign.center,
                   style: AppTextStyles.bold,
                 ),
-                if (subtitle != null)
+                if (subtitle != null) ...[
+                  const SizedBox(height: 3),
                   AppLocalizedText(
                     subtitle!.tr(),
                     maxLines: 1,
@@ -101,6 +102,7 @@ class CommonAppBar extends StatelessWidget implements PreferredSizeWidget {
                     textAlign: TextAlign.center,
                     style: AppTextStyles.regular,
                   ),
+                ],
               ],
             ),
 

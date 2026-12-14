@@ -1,3 +1,4 @@
+import 'package:movezodriver/core/widgets/movezo_primary_button.dart';
 import 'dart:async';
 import 'dart:ui' as ui;
 import 'package:movezodriver/core/widgets/app_localized_text.dart';

@@ -1,3 +1,4 @@
+import 'package:movezodriver/core/widgets/movezo_primary_button.dart';
 import 'dart:async';
 
 import 'package:movezodriver/core/widgets/app_localized_text.dart';
@@ -166,11 +167,10 @@ class _ScheduledTripReadyScreenState extends State<ScheduledTripReadyScreen> {
               pickupAt: offer.scheduledAt,
             ),
             const SizedBox(height: 16),
-            OutlinedButton(
-              // Phone call to the customer's mobile number via the dialer.
+            MovezoOutlinedButton(
+              label: 'Can’t Reach Customer',
               onPressed: () =>
                   dialCustomer(context, tripId: tripId, offerData: offerData),
-              child: const AppLocalizedText('Can’t Reach Customer'),
             ),
             const SizedBox(height: 12),
             TripSupportActions(

@@ -1,9 +1,9 @@
+import 'package:movezodriver/core/widgets/movezo_primary_button.dart';
 import 'kyc_requirements_notice.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../../core/widgets/app_localized_text.dart';
 import '../provider/kyc_provider.dart';
 import 'kyc_form_components.dart';
 import 'manual_kyc_documents.dart';
@@ -133,11 +133,11 @@ class _KycVerificationTabsState extends State<KycVerificationTabs> {
         if (!manual && kyc.isAadhaarDone && missing.isNotEmpty) ...[
           KycPendingNotice(documents: KycPendingNotice.names(missing)),
           const SizedBox(height: 10),
-          OutlinedButton.icon(
+          MovezoOutlinedButton(
             key: const ValueKey('kyc-upload-manually'),
+            label: 'kyc_upload_manually'.tr(),
             onPressed: () => setState(() => _method = 0),
-            icon: const Icon(Icons.upload_file_outlined, size: 18),
-            label: AppLocalizedText('kyc_upload_manually'.tr()),
+            leadingIcon: Icons.upload_file_outlined,
           ),
         ],
       ],

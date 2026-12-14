@@ -133,7 +133,7 @@ class _PayoutChangeOtpSheetState extends State<PayoutChangeOtpSheet> {
             AppLocalizedText(
               'payout_change_otp_title'.tr(),
               style: TextStyle(
-                fontSize: Fonts.sizeBold + 2,
+                fontSize: Fonts.sizeTitle,
                 fontWeight: FontWeight.w700,
                 color: colorregulartext,
               ),
@@ -144,7 +144,7 @@ class _PayoutChangeOtpSheetState extends State<PayoutChangeOtpSheet> {
         AppLocalizedText(
           'payout_change_otp_body'.tr(args: [_maskedPhone]),
           style: TextStyle(
-            fontSize: Fonts.sizeRegular + 1,
+            fontSize: Fonts.sizeRegular,
             height: 1.4,
             color: colorRegularSubText,
           ),
@@ -163,7 +163,7 @@ class _PayoutChangeOtpSheetState extends State<PayoutChangeOtpSheet> {
           },
           onSubmitted: (_) => _verify(),
           style: TextStyle(
-            fontSize: 22,
+            fontSize: Fonts.sizeHeading,
             letterSpacing: 12,
             fontWeight: FontWeight.w700,
             color: colorregulartext,

@@ -87,7 +87,7 @@ class _TripOtpFieldsState extends State<TripOtpFields> {
                 child: Text(
                   index < code.length ? code[index] : '',
                   style: AppTextStyles.regular.copyWith(
-                    fontSize: 18,
+                    fontSize: Fonts.sizeTitle,
                     height: 1,
                     color: colorregulartext,
                   ),

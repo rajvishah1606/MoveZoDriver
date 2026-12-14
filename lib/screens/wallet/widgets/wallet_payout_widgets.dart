@@ -94,7 +94,7 @@ class _ReportIssueSheetState extends State<_ReportIssueSheet> {
           AppLocalizedText(
             'wallet_report_issue'.tr(),
             style: TextStyle(
-              fontSize: Fonts.sizeBold + 2,
+              fontSize: Fonts.sizeTitle,
               fontWeight: FontWeight.w700,
               color: colorregulartext,
             ),
@@ -209,7 +209,7 @@ class _SettlementsScreenState extends State<SettlementsScreen> {
                                 '₹${formatRupees(s.amount, decimals: true)}',
                                 translate: false,
                                 style: TextStyle(
-                                  fontSize: 16,
+                                  fontSize: Fonts.sizeTitle,
                                   fontWeight: FontWeight.w700,
                                   color: colorregulartext,
                                 ),

@@ -75,7 +75,7 @@ class _InviteFormState extends State<_InviteForm> {
             'invite_member'.tr(),
             style: TextStyle(
               fontFamily: Fonts.satoshiBold,
-              fontSize: Fonts.sizeBold + 2,
+              fontSize: Fonts.sizeTitle,
               fontWeight: FontWeight.w700,
               color: colorregulartext,
             ),

@@ -85,7 +85,7 @@ class _TripReceiverDetailsState extends State<TripReceiverDetails> {
 
   TextStyle get _valueStyle => TextStyle(
     fontFamily: Fonts.satoshiRegular,
-    fontSize: Fonts.sizeRegular + 1,
+    fontSize: Fonts.sizeRegular,
     color: colorregulartext,
   );
 
@@ -185,7 +185,7 @@ class _TripReceiverDetailsState extends State<TripReceiverDetails> {
                       label,
                       style: TextStyle(
                         fontFamily: Fonts.satoshiRegular,
-                        fontSize: Fonts.sizeRegular - 2,
+                        fontSize: Fonts.sizeCaption,
                         color: accent,
                       ),
                     ),

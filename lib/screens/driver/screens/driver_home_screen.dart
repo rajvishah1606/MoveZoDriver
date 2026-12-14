@@ -959,11 +959,7 @@ class _KycAlertCard extends StatelessWidget {
               FilledButton(
                 key: const ValueKey('home-kyc-alert-action'),
                 onPressed: onPressed,
-                style: FilledButton.styleFrom(
-                  backgroundColor: colorsecondary,
-                  foregroundColor: Colors.white,
-                  visualDensity: VisualDensity.compact,
-                ),
+                style: movezoCompactButtonStyle,
                 child: AppLocalizedText('kyc_complete_action'.tr()),
               ),
             ],
@@ -1001,7 +997,7 @@ class HomeHeader extends StatelessWidget {
                 TextSpan(
                   text: 'hello'.tr(),
                   style: TextStyle(
-                    fontSize: 18,
+                    fontSize: Fonts.sizeTitle,
                     color: colorregulartext,
                     fontWeight: FontWeight.w700,
                   ),
@@ -1290,7 +1286,7 @@ class _EarningsCard extends StatelessWidget {
                         ? '—'
                         : '₹${formatRupees(today.earnings.round())}',
                     style: TextStyle(
-                      fontSize: 18,
+                      fontSize: Fonts.sizeTitle,
                       fontWeight: FontWeight.w700,
                       color: themed(0XFF1A1C1C),
                     ),
@@ -1474,7 +1470,7 @@ class _CapacityCardState extends State<_CapacityCard> {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              fontSize: Fonts.sizeRegular + 1,
+                              fontSize: Fonts.sizeBold,
                               color: colorregulartext,
                               fontWeight: FontWeight.w700,
                             ),
@@ -1490,7 +1486,7 @@ class _CapacityCardState extends State<_CapacityCard> {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 9.5,
+                        fontSize: Fonts.sizeCaption,
                         color: themed(0xFF777777),
                       ),
                     ),
@@ -1670,7 +1666,7 @@ class _CapacityRouteRow extends StatelessWidget {
             'capacity_commission'.tr(args: ['0%']),
             translate: false,
             style: TextStyle(
-              fontSize: Fonts.sizeRegular - 1,
+              fontSize: Fonts.sizeRegular,
               fontWeight: FontWeight.w700,
               color: colorStatusGreen,
             ),
@@ -1735,7 +1731,7 @@ class _CapacitySpaceSheetState extends State<_CapacitySpaceSheet> {
               AppLocalizedText(
                 'capacity_space_title'.tr(),
                 style: TextStyle(
-                  fontSize: Fonts.sizeBold + 2,
+                  fontSize: Fonts.sizeTitle,
                   fontWeight: FontWeight.w700,
                   color: colorregulartext,
                 ),
@@ -1943,7 +1939,10 @@ class _CapacityBox extends StatelessWidget {
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 9, color: themed(0xFF4F4F53)),
+              style: TextStyle(
+                fontSize: Fonts.sizeCaption,
+                color: themed(0xFF4F4F53),
+              ),
             ),
             const SizedBox(height: 4),
             child,
@@ -2006,7 +2005,7 @@ Future<void> showPoolingInfoSheet(BuildContext context) =>
                 AppLocalizedText(
                   'pooling_info_title'.tr(),
                   style: TextStyle(
-                    fontSize: Fonts.sizeBold + 4,
+                    fontSize: Fonts.sizeTitle,
                     fontWeight: FontWeight.w700,
                     color: colorregulartext,
                   ),
@@ -2041,7 +2040,7 @@ Future<void> showPoolingInfoSheet(BuildContext context) =>
                         AppLocalizedText(
                           'pooling_chip'.tr(),
                           style: TextStyle(
-                            fontSize: Fonts.sizeRegular + 1,
+                            fontSize: Fonts.sizeBold,
                             fontWeight: FontWeight.w700,
                             color: colorsecondary,
                           ),
@@ -2383,7 +2382,7 @@ class DriverBidsSheet extends StatelessWidget {
                     child: AppLocalizedText(
                       labels[selected],
                       style: const TextStyle(
-                        fontSize: 16,
+                        fontSize: Fonts.sizeTitle,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -2807,7 +2806,7 @@ class _MiniTag extends StatelessWidget {
       text,
       style: TextStyle(
         color: gray ? themed(0xFF555555) : themed(0xFF262AC2),
-        fontSize: 9,
+        fontSize: Fonts.sizeCaption,
       ),
     ),
   );

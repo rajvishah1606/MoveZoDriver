@@ -122,7 +122,7 @@ class PastOrderCard extends StatelessWidget {
                         amountLabel(order.amount),
                         translate: false,
                         style: TextStyle(
-                          fontSize: 15,
+                          fontSize: Fonts.sizeBold,
                           fontWeight: FontWeight.w700,
                           color: colorregulartext,
                         ),
@@ -159,5 +159,5 @@ class PastOrderCard extends StatelessWidget {
   }
 
   static TextStyle get _subStyle =>
-      TextStyle(fontSize: Fonts.sizeRegular - 3, color: colorRegularSubText);
+      TextStyle(fontSize: Fonts.sizeCaption, color: colorRegularSubText);
 }

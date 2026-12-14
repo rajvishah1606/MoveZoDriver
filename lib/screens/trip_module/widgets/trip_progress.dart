@@ -69,7 +69,7 @@ class _TripProgress extends StatelessWidget {
               style: TextStyle(
                 fontFamily: Fonts.satoshiRegular,
                 color: colorRegularSubText,
-                fontSize: 9.5,
+                fontSize: Fonts.sizeCaption,
                 height: 1.2,
               ),
             ),

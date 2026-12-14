@@ -91,7 +91,7 @@ class _TripReminderCardState extends State<TripReminderCard> {
                     style: TextStyle(
                       fontFamily: Fonts.satoshiRegular,
                       color: colorRegularSubText,
-                      fontSize: Fonts.sizeRegular - 1,
+                      fontSize: Fonts.sizeRegular,
                     ),
                   ),
                 ],
@@ -163,7 +163,7 @@ class _TripReminderCardState extends State<TripReminderCard> {
                   style: TextStyle(
                     fontFamily: Fonts.satoshiRegular,
                     color: colorRegularSubText,
-                    fontSize: Fonts.sizeRegular - 1,
+                    fontSize: Fonts.sizeRegular,
                   ),
                 ),
               ],

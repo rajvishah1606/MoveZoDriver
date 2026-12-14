@@ -46,7 +46,10 @@ class TripShipmentSummaryCard extends StatelessWidget {
                   translate: false,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 8, color: colorRegularSubText),
+                  style: TextStyle(
+                    fontSize: Fonts.sizeCaption,
+                    color: colorRegularSubText,
+                  ),
                 ),
               ],
             ],
@@ -85,7 +88,7 @@ class TripShipmentSummaryCard extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: Fonts.sizeRegular - 1,
+                    fontSize: Fonts.sizeRegular,
                     fontWeight: FontWeight.w600,
                     color: colorsecondary,
                   ),

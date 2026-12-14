@@ -530,7 +530,7 @@ class _InvoiceCard extends StatelessWidget {
                 AppLocalizedText(
                   '₹${offer.fare}',
                   style: TextStyle(
-                    fontSize: 20,
+                    fontSize: Fonts.sizeHeading,
                     fontWeight: FontWeight.w700,
                     color: colorregulartext,
                   ),
@@ -610,7 +610,10 @@ class _SummaryAction extends StatelessWidget {
                   subtitle,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 9, color: colorRegularSubText),
+                  style: TextStyle(
+                    fontSize: Fonts.sizeCaption,
+                    color: colorRegularSubText,
+                  ),
                 ),
               ],
             ),

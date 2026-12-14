@@ -91,27 +91,10 @@ class _DialogSheet<T> extends StatelessWidget {
           icon: null,
           onPressed: () => Navigator.pop(context, action.value),
         )
-      : SizedBox(
-          height: DesignMetrics.controlHeight,
-          child: OutlinedButton(
-            key: action.key,
-            onPressed: () => Navigator.pop(context, action.value),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: colorregulartext,
-              side: BorderSide(color: colorsecondary),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(DesignMetrics.buttonRadius),
-              ),
-            ),
-            child: AppLocalizedText(
-              action.label,
-              style: TextStyle(
-                fontFamily: Fonts.satoshiBold,
-                fontSize: Fonts.sizeBold,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
+      : MovezoOutlinedButton(
+          key: action.key,
+          label: action.label,
+          onPressed: () => Navigator.pop(context, action.value),
         );
 
   @override
@@ -137,7 +120,7 @@ class _DialogSheet<T> extends StatelessWidget {
                       title,
                       style: TextStyle(
                         fontFamily: Fonts.satoshiBold,
-                        fontSize: Fonts.sizeBold,
+                        fontSize: Fonts.sizeTitle,
                         fontWeight: FontWeight.w700,
                         color: colorregulartext,
                       ),

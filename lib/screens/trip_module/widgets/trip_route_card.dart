@@ -106,7 +106,7 @@ class TripRouteCard extends StatelessWidget {
                     translate: false,
                     style: TextStyle(
                       fontFamily: Fonts.satoshiBold,
-                      fontSize: Fonts.sizeBold + 1,
+                      fontSize: Fonts.sizeBold,
                       fontWeight: FontWeight.w700,
                       color: colorregulartext,
                     ),
@@ -266,7 +266,7 @@ class _RouteLeg extends StatelessWidget {
                       translate: false,
                       style: TextStyle(
                         fontFamily: Fonts.satoshiMedium,
-                        fontSize: Fonts.sizeRegular + 0.5,
+                        fontSize: Fonts.sizeBold,
                         fontWeight: FontWeight.w600,
                         color: colorRegularSubText,
                       ),

@@ -1,3 +1,4 @@
+import 'package:movezodriver/core/widgets/movezo_primary_button.dart';
 import 'dart:async';
 
 import 'package:easy_localization/easy_localization.dart';
@@ -148,7 +149,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   child: AppLocalizedText(
                     title.tr(),
                     style: TextStyle(
-                      fontSize: Fonts.sizeBold + 2,
+                      fontSize: Fonts.sizeTitle,
                       fontWeight: FontWeight.w700,
                       color: colorregulartext,
                     ),
@@ -208,13 +209,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 if (multiple)
                   Padding(
                     padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-                    child: FilledButton(
+                    child: MovezoPrimaryButton(
+                      label: 'settings_done'.tr(),
                       onPressed: () => Navigator.pop(sheetContext, chosen),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: colorsecondary,
-                        minimumSize: const Size.fromHeight(44),
-                      ),
-                      child: AppLocalizedText('settings_done'.tr()),
+                      icon: null,
                     ),
                   ),
               ],
@@ -463,7 +461,7 @@ class _NavRow extends StatelessWidget {
               value!,
               translate: false,
               style: TextStyle(
-                fontSize: Fonts.sizeRegular + 1,
+                fontSize: Fonts.sizeRegular,
                 color: colorRegularSubText,
               ),
             ),

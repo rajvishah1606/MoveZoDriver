@@ -210,7 +210,7 @@ class VehicleExpiryChip extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: Fonts.sizeRegular - 0.5,
+                fontSize: Fonts.sizeRegular,
                 fontWeight: FontWeight.w700,
                 color: color,
               ),

@@ -1,3 +1,4 @@
+import 'package:movezodriver/core/widgets/movezo_primary_button.dart';
 import '../../../core/widgets/field_error_text.dart';
 import 'package:movezodriver/core/widgets/app_localized_text.dart';
 import 'package:easy_localization/easy_localization.dart';
@@ -15,7 +16,6 @@ import '../widgets/customer_dialer.dart';
 import '../widgets/trip_components.dart';
 import '../widgets/pickup_otp_help_sheet.dart';
 import 'loading_checklist_screen.dart';
-import '../../../core/constants/design_metrics.dart';
 
 class PickupOtpScreen extends StatefulWidget {
   const PickupOtpScreen({
@@ -167,7 +167,7 @@ class _PickupOtpScreenState extends State<PickupOtpScreen> {
                               style: TextStyle(
                                 fontFamily: Fonts.satoshiBold,
                                 color: colorregulartext,
-                                fontSize: 18,
+                                fontSize: Fonts.sizeTitle,
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
@@ -235,7 +235,7 @@ class _PickupOtpScreenState extends State<PickupOtpScreen> {
                                     'pickup_otp_verified'.tr(),
                                     style: TextStyle(
                                       color: colorStatusGreen,
-                                      fontSize: Fonts.sizeBold + 2,
+                                      fontSize: Fonts.sizeTitle,
                                       fontWeight: FontWeight.w700,
                                     ),
                                   ),
@@ -268,34 +268,11 @@ class _PickupOtpScreenState extends State<PickupOtpScreen> {
                           ),
                         )
                       else
-                        SizedBox(
-                          width: double.infinity,
-                          height: 48,
-                          child: OutlinedButton(
-                            style: ButtonStyle(
-                              side: WidgetStateProperty.all(
-                                BorderSide(color: themed(0xFF262AC1), width: 1),
-                              ),
-                              shape: WidgetStateProperty.all(
-                                RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(
-                                    DesignMetrics.buttonRadius,
-                                  ),
-                                ),
-                              ),
-                            ),
-                            onPressed: provider.isLoading || _verified
-                                ? null
-                                : _help,
-                            child: AppLocalizedText(
-                              'Unable to Verify?',
-                              style: TextStyle(
-                                color: colorregulartext,
-                                fontSize: Fonts.sizeRegular,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                          ),
+                        MovezoOutlinedButton(
+                          label: 'Unable to Verify?',
+                          onPressed: provider.isLoading || _verified
+                              ? null
+                              : _help,
                         ),
                       // DA-22: the driver is at the pickup, so cancelling here
                       // pauses the account (the sheet warns first).
@@ -342,7 +319,6 @@ class _PickupOtpScreenState extends State<PickupOtpScreen> {
                       if (!typing) const SizedBox(height: 10),
                       TripPrimaryButton(
                         label: 'Verify OTP',
-                        height: 48,
                         loading: provider.isLoading,
                         onPressed: _verify,
                       ),
@@ -410,7 +386,7 @@ class _LockedBanner extends StatelessWidget {
                 translate: false,
                 style: TextStyle(
                   color: themed(0xFFD32F2F),
-                  fontSize: Fonts.sizeRegular - 2,
+                  fontSize: Fonts.sizeCaption,
                 ),
               ),
             ],
@@ -435,14 +411,13 @@ class _LockedOtp extends StatelessWidget {
         translate: false,
         textAlign: TextAlign.center,
         style: TextStyle(
-          fontSize: Fonts.sizeRegular - 1,
+          fontSize: Fonts.sizeRegular,
           color: colorRegularSubText,
         ),
       ),
       const SizedBox(height: 16),
       TripPrimaryButton(
         label: 'pickup_otp_call_customer'.tr(),
-        height: 48,
         onPressed: onCall,
       ),
     ],

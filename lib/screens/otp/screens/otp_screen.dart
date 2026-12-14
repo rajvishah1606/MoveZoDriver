@@ -192,7 +192,7 @@ class _OtpScreenState extends State<OtpScreen> {
                               textAlignVertical: TextAlignVertical.center,
                               // Medium-size, regular-weight OTP digits.
                               style: AppTextStyles.regular.copyWith(
-                                fontSize: 18,
+                                fontSize: Fonts.sizeTitle,
                                 height: 1.2,
                                 color: colorregulartext,
                               ),
@@ -237,7 +237,6 @@ class _OtpScreenState extends State<OtpScreen> {
                         ? 'please_wait'.tr()
                         : 'verify_otp'.tr(),
                     onPressed: provider.isLoading ? null : _verifyOtp,
-                    height: 45,
                   ),
                   const SizedBox(height: 16),
                   Center(

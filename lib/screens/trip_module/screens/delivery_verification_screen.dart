@@ -597,7 +597,7 @@ class _AddPhotoTile extends StatelessWidget {
               'Upload Media',
               maxLines: 1,
               style: TextStyle(
-                fontSize: Fonts.sizeRegular - 1,
+                fontSize: Fonts.sizeRegular,
                 color: colorregulartext,
               ),
             ),

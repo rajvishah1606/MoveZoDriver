@@ -398,7 +398,7 @@ class _ChequePhoto extends StatelessWidget {
                   AppLocalizedText(
                     'cheque_photo'.tr(),
                     style: TextStyle(
-                      fontSize: Fonts.sizeRegular + 1,
+                      fontSize: Fonts.sizeBold,
                       fontWeight: FontWeight.w600,
                       color: colorregulartext,
                     ),
@@ -554,7 +554,7 @@ class _VerifiedCard extends StatelessWidget {
                   title,
                   style: TextStyle(
                     color: color,
-                    fontSize: Fonts.sizeRegular + 1,
+                    fontSize: Fonts.sizeBold,
                     fontWeight: FontWeight.w700,
                   ),
                 ),

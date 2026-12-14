@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:movezodriver/core/constants/common_font.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/constants/color_constant.dart';
@@ -97,7 +98,7 @@ class UpcomingOrderPanel extends StatelessWidget {
                                   translate: false,
                                   textAlign: TextAlign.center,
                                   style: TextStyle(
-                                    fontSize: 14,
+                                    fontSize: Fonts.sizeRegular,
                                     color: colorRegularSubText,
                                   ),
                                 ),
@@ -149,7 +150,7 @@ class _Header extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontSize: 18,
+              fontSize: Fonts.sizeTitle,
               fontWeight: FontWeight.w700,
               color: colorregulartext,
             ),
@@ -217,7 +218,7 @@ class _OrderCard extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      fontSize: 16,
+                      fontSize: Fonts.sizeTitle,
                       fontWeight: FontWeight.w500,
                       color: Colors.white,
                     ),
@@ -228,7 +229,7 @@ class _OrderCard extends StatelessWidget {
                   key: const ValueKey('upcoming-order-fare'),
                   translate: false,
                   style: const TextStyle(
-                    fontSize: 20,
+                    fontSize: Fonts.sizeHeading,
                     height: 1.4,
                     fontWeight: FontWeight.w700,
                     color: Colors.white,
@@ -333,7 +334,7 @@ class _Stop extends StatelessWidget {
                   ].join(' '),
                   translate: false,
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: Fonts.sizeRegular,
                     height: 16 / 12,
                     fontWeight: FontWeight.w500,
                     color: themed(0xFF5F5E5E),
@@ -345,7 +346,7 @@ class _Stop extends StatelessWidget {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 16,
+                    fontSize: Fonts.sizeTitle,
                     height: 24 / 16,
                     fontWeight: FontWeight.w500,
                     color: themed(0xFF1A1C1C),
@@ -394,7 +395,7 @@ class _Help extends StatelessWidget {
                   'help_card_title'.tr(),
                   translate: false,
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: Fonts.sizeRegular,
                     fontWeight: FontWeight.w700,
                     color: colorregulartext,
                   ),
@@ -403,7 +404,10 @@ class _Help extends StatelessWidget {
                 AppLocalizedText(
                   'help_card_subtitle'.tr(),
                   translate: false,
-                  style: TextStyle(fontSize: 10, color: colorPlaceHolder),
+                  style: TextStyle(
+                    fontSize: Fonts.sizeCaption,
+                    color: colorPlaceHolder,
+                  ),
                 ),
               ],
             ),
@@ -413,7 +417,7 @@ class _Help extends StatelessWidget {
             'help_card_action'.tr(),
             translate: false,
             style: TextStyle(
-              fontSize: 12,
+              fontSize: Fonts.sizeRegular,
               fontWeight: FontWeight.w700,
               color: orderBlue,
             ),
@@ -453,7 +457,7 @@ class _Cancel extends StatelessWidget {
                     'upcoming_order_cancel'.tr(),
                     translate: false,
                     style: const TextStyle(
-                      fontSize: 12,
+                      fontSize: Fonts.sizeRegular,
                       fontWeight: FontWeight.w700,
                       color: _red,
                       decoration: TextDecoration.underline,
@@ -479,7 +483,7 @@ class _Cancel extends StatelessWidget {
                   'upcoming_order_free_cancel'.tr(),
                   translate: false,
                   style: TextStyle(
-                    fontSize: 10,
+                    fontSize: Fonts.sizeCaption,
                     height: 1.35,
                     fontWeight: FontWeight.w500,
                     color: green,

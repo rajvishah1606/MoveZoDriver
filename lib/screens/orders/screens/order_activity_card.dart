@@ -127,7 +127,7 @@ class OrderActivityCard extends StatelessWidget {
                           schedule,
                           translate: false,
                           style: TextStyle(
-                            fontSize: 8,
+                            fontSize: Fonts.sizeCaption,
                             color: colorRegularSubText,
                           ),
                         ),
@@ -231,13 +231,16 @@ class OrderActivityCard extends StatelessWidget {
     children: [
       AppLocalizedText(
         label,
-        style: TextStyle(fontSize: 7.5, color: colorRegularSubText),
+        style: TextStyle(
+          fontSize: Fonts.sizeCaption,
+          color: colorRegularSubText,
+        ),
       ),
       const SizedBox(height: 2),
       AppLocalizedText(
         value,
         style: TextStyle(
-          fontSize: Fonts.sizeRegular - 1.5,
+          fontSize: Fonts.sizeRegular,
           color: orderBlue,
           fontWeight: FontWeight.w700,
         ),
@@ -334,7 +337,10 @@ class OrderCardHeader extends StatelessWidget {
               vehicle,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 8, color: themed(0xFF777777)),
+              style: TextStyle(
+                fontSize: Fonts.sizeCaption,
+                color: themed(0xFF777777),
+              ),
             ),
           ],
         ),
@@ -346,7 +352,7 @@ class OrderCardHeader extends StatelessWidget {
             orderId,
             translate: false,
             style: TextStyle(
-              fontSize: Fonts.sizeRegular - 1.5,
+              fontSize: Fonts.sizeRegular,
               fontWeight: FontWeight.w700,
               color: themed(0xFF222222),
             ),
@@ -362,7 +368,7 @@ class OrderCardHeader extends StatelessWidget {
               status,
               style: TextStyle(
                 color: cancelled ? themed(0xFFD32F2F) : themed(0xFF2BB500),
-                fontSize: 7.5,
+                fontSize: Fonts.sizeCaption,
                 fontWeight: FontWeight.w600,
               ),
             ),

@@ -91,7 +91,7 @@ class _ConfirmSheet extends StatelessWidget {
                           title.tr(),
                           style: TextStyle(
                             fontFamily: Fonts.satoshiBold,
-                            fontSize: Fonts.sizeBold,
+                            fontSize: Fonts.sizeTitle,
                             fontWeight: FontWeight.w700,
                             color: colorregulartext,
                           ),
@@ -130,28 +130,9 @@ class _ConfirmSheet extends StatelessWidget {
                 children: [
                   if (showCancel) ...[
                     Expanded(
-                      child: SizedBox(
-                        height: DesignMetrics.controlHeight,
-                        child: OutlinedButton(
-                          onPressed: () => Navigator.pop(context, false),
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: colorregulartext,
-                            side: BorderSide(color: colorsecondary),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(
-                                DesignMetrics.buttonRadius,
-                              ),
-                            ),
-                          ),
-                          child: AppLocalizedText(
-                            cancelLabel.tr(),
-                            style: TextStyle(
-                              fontFamily: Fonts.satoshiBold,
-                              fontSize: Fonts.sizeBold,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
+                      child: MovezoOutlinedButton(
+                        label: cancelLabel.tr(),
+                        onPressed: () => Navigator.pop(context, false),
                       ),
                     ),
                     const SizedBox(width: 10),

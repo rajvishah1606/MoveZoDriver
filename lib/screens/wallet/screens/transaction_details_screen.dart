@@ -1,3 +1,4 @@
+import 'package:movezodriver/core/widgets/movezo_primary_button.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
@@ -44,7 +45,7 @@ class TransactionDetailsScreen extends StatelessWidget {
             child: AppLocalizedText(
               label.tr(),
               style: TextStyle(
-                fontSize: Fonts.sizeRegular - 1,
+                fontSize: Fonts.sizeRegular,
                 color: colorregulartext,
               ),
             ),
@@ -58,7 +59,7 @@ class TransactionDetailsScreen extends StatelessWidget {
               translate: false,
               textAlign: TextAlign.end,
               style: TextStyle(
-                fontSize: Fonts.sizeRegular - 1,
+                fontSize: Fonts.sizeRegular,
                 color: colorregulartext,
               ),
             ),
@@ -93,7 +94,7 @@ class TransactionDetailsScreen extends StatelessWidget {
                       AppLocalizedText(
                         transactionTitle(t),
                         style: TextStyle(
-                          fontSize: Fonts.sizeRegular + 0.5,
+                          fontSize: Fonts.sizeBold,
                           fontWeight: FontWeight.w600,
                           color: colorregulartext,
                         ),
@@ -102,7 +103,7 @@ class TransactionDetailsScreen extends StatelessWidget {
                         transactionSubtitle(t),
                         translate: false,
                         style: TextStyle(
-                          fontSize: 9.5,
+                          fontSize: Fonts.sizeCaption,
                           color: colorRegularSubText,
                         ),
                       ),
@@ -110,7 +111,7 @@ class TransactionDetailsScreen extends StatelessWidget {
                         transactionDate(t.at),
                         translate: false,
                         style: TextStyle(
-                          fontSize: 7.5,
+                          fontSize: Fonts.sizeCaption,
                           color: colorRegularSubText,
                         ),
                       ),
@@ -124,7 +125,7 @@ class TransactionDetailsScreen extends StatelessWidget {
                       signedAmount(t),
                       translate: false,
                       style: TextStyle(
-                        fontSize: 15,
+                        fontSize: Fonts.sizeBold,
                         fontWeight: FontWeight.w600,
                         color: t.isCredit ? walletCredit : walletDebit,
                       ),
@@ -150,7 +151,7 @@ class TransactionDetailsScreen extends StatelessWidget {
                     AppLocalizedText(
                       'wallet_transaction_information'.tr(),
                       style: TextStyle(
-                        fontSize: Fonts.sizeRegular + 1,
+                        fontSize: Fonts.sizeBold,
                         fontWeight: FontWeight.w600,
                         color: colorregulartext,
                       ),
@@ -170,7 +171,7 @@ class TransactionDetailsScreen extends StatelessWidget {
                         duesLine,
                         translate: false,
                         style: TextStyle(
-                          fontSize: Fonts.sizeRegular - 1,
+                          fontSize: Fonts.sizeRegular,
                           fontWeight: FontWeight.w600,
                           color: colorregulartext,
                         ),
@@ -199,7 +200,7 @@ class TransactionDetailsScreen extends StatelessWidget {
                           party.orderId,
                           translate: false,
                           style: TextStyle(
-                            fontSize: Fonts.sizeRegular - 1,
+                            fontSize: Fonts.sizeRegular,
                             fontWeight: FontWeight.w700,
                             color: colorregulartext,
                           ),
@@ -231,22 +232,8 @@ class TransactionDetailsScreen extends StatelessWidget {
               onPressed:
                   onContactSupport ??
                   () => showReportIssueSheet(context, transactionId: t.id),
-              style: FilledButton.styleFrom(
-                backgroundColor: colorsecondary,
-                padding: const EdgeInsets.symmetric(horizontal: 10),
-                minimumSize: const Size(0, 30),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(5),
-                ),
-              ),
-              child: AppLocalizedText(
-                'wallet_report_issue'.tr(),
-                style: const TextStyle(
-                  fontSize: Fonts.sizeRegular,
-                  fontWeight: FontWeight.w600,
-                  color: Colors.white,
-                ),
-              ),
+              style: movezoCompactButtonStyle,
+              child: AppLocalizedText('wallet_report_issue'.tr()),
             ),
           ),
         ],

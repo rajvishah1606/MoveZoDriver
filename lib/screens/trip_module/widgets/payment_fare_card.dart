@@ -135,7 +135,7 @@ class PaymentFareCard extends StatelessWidget {
               AppLocalizedText(
                 offer.fare == '—' ? '—' : '₹${offer.fare}',
                 style: style.copyWith(
-                  fontSize: 18,
+                  fontSize: Fonts.sizeTitle,
                   fontWeight: FontWeight.w700,
                 ),
               ),

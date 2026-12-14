@@ -300,21 +300,15 @@ class _PayoutAccountScreenState extends State<PayoutAccountScreen> {
                     // Adding another: back to the saved accounts.
                     if (_hasSaved(provider)) ...[
                       const SizedBox(height: 10),
-                      SizedBox(
-                        width: double.infinity,
-                        height: 46,
-                        child: OutlinedButton(
-                          key: const ValueKey('payout-add-cancel'),
-                          onPressed: provider.isLoading
-                              ? null
-                              : () async {
-                                  await provider.loadAccount();
-                                  if (mounted) {
-                                    setState(() => _editing = false);
-                                  }
-                                },
-                          child: AppLocalizedText('cancel'.tr()),
-                        ),
+                      MovezoOutlinedButton(
+                        key: const ValueKey('payout-add-cancel'),
+                        label: 'cancel'.tr(),
+                        onPressed: provider.isLoading
+                            ? null
+                            : () async {
+                                await provider.loadAccount();
+                                if (mounted) setState(() => _editing = false);
+                              },
                       ),
                     ],
                   ],
@@ -523,7 +517,7 @@ class _SavedMethod extends StatelessWidget {
                         child: AppLocalizedText(
                           'payout_primary'.tr(),
                           style: TextStyle(
-                            fontSize: Fonts.sizeRegular - 1,
+                            fontSize: Fonts.sizeRegular,
                             fontWeight: FontWeight.w700,
                             color: colorsecondary,
                           ),
@@ -589,11 +583,7 @@ class _SavedMethod extends StatelessWidget {
                   FilledButton.icon(
                     key: ValueKey('payout-set-primary-${upi ? 'upi' : 'bank'}'),
                     onPressed: onSetPrimary,
-                    style: FilledButton.styleFrom(
-                      backgroundColor: colorsecondary,
-                      foregroundColor: Colors.white,
-                      visualDensity: VisualDensity.compact,
-                    ),
+                    style: movezoCompactButtonStyle,
                     icon: const Icon(Icons.star_outline_rounded, size: 16),
                     label: AppLocalizedText('payout_set_primary'.tr()),
                   ),
@@ -602,9 +592,7 @@ class _SavedMethod extends StatelessWidget {
                   const SizedBox(height: 8),
                   OutlinedButton.icon(
                     onPressed: verifying ? null : onVerify,
-                    style: OutlinedButton.styleFrom(
-                      visualDensity: VisualDensity.compact,
-                    ),
+                    style: movezoCompactButtonStyle,
                     icon: verifying
                         ? const SizedBox(
                             width: 14,

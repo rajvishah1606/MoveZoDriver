@@ -89,7 +89,7 @@ class TripScheduledSlotCard extends StatelessWidget {
                     translate: date == null,
                     style: TextStyle(
                       fontFamily: Fonts.satoshiBold,
-                      fontSize: Fonts.sizeBold + 3,
+                      fontSize: Fonts.sizeTitle,
                       fontWeight: FontWeight.w800,
                       color: colorsecondary,
                     ),

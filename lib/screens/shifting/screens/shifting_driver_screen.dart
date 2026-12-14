@@ -125,8 +125,6 @@ class ShiftingDriverScreen extends StatelessWidget {
                               ? null
                               : () => _accept(context, item),
                           showArrow: true,
-                          height: 46,
-                          borderRadius: 10,
                         ),
                       ),
                     ],

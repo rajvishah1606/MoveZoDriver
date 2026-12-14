@@ -82,7 +82,7 @@ class _LegalDocumentScreenState extends State<LegalDocumentScreen> {
                 document.title,
                 translate: false,
                 style: TextStyle(
-                  fontSize: 18,
+                  fontSize: Fonts.sizeTitle,
                   fontWeight: FontWeight.w700,
                   color: colorregulartext,
                 ),

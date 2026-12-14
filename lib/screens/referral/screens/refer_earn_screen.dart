@@ -1,5 +1,6 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:movezodriver/core/constants/common_font.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/constants/color_constant.dart';
@@ -168,7 +169,10 @@ class _Step extends StatelessWidget {
                 child: AppLocalizedText(
                   '$number',
                   translate: false,
-                  style: const TextStyle(fontSize: 21.4, color: Colors.white),
+                  style: const TextStyle(
+                    fontSize: Fonts.sizeHeading,
+                    color: Colors.white,
+                  ),
                 ),
               ),
               if (!last)
@@ -194,7 +198,7 @@ class _Step extends StatelessWidget {
                 AppLocalizedText(
                   title.tr(),
                   style: TextStyle(
-                    fontSize: 14,
+                    fontSize: Fonts.sizeBold,
                     fontWeight: FontWeight.w700,
                     color: colorregulartext,
                   ),
@@ -202,7 +206,10 @@ class _Step extends StatelessWidget {
                 const SizedBox(height: 3),
                 AppLocalizedText(
                   body.tr(),
-                  style: TextStyle(fontSize: 10, color: colorRegularSubText),
+                  style: TextStyle(
+                    fontSize: Fonts.sizeCaption,
+                    color: colorRegularSubText,
+                  ),
                 ),
               ],
             ),

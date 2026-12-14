@@ -290,7 +290,7 @@ class _LoadOfferPopupState extends State<LoadOfferPopup> {
                             'bid_closed'.tr(),
                             textAlign: TextAlign.center,
                             style: TextStyle(
-                              fontSize: Fonts.sizeRegular + 1,
+                              fontSize: Fonts.sizeRegular,
                               color: colorRegularSubText,
                             ),
                           )
@@ -316,7 +316,6 @@ class _LoadOfferPopupState extends State<LoadOfferPopup> {
                                               : 'bid_rebid'.tr())
                                         : 'Accept Job',
                                     loading: busy,
-                                    height: 46,
                                     onPressed: _seconds <= 0
                                         ? null
                                         : (isBid ? _sendBid : _accept),
@@ -396,7 +395,7 @@ class _Fare extends StatelessWidget {
                 clock!,
                 translate: false,
                 style: const TextStyle(
-                  fontSize: 22,
+                  fontSize: Fonts.sizeHeading,
                   fontWeight: FontWeight.w600,
                   color: Colors.white,
                 ),
@@ -420,7 +419,7 @@ class _Fare extends StatelessWidget {
                   key: const ValueKey('offer-earning'),
                   translate: false,
                   style: const TextStyle(
-                    fontSize: 28,
+                    fontSize: Fonts.sizeDisplay,
                     fontWeight: FontWeight.w700,
                     color: Colors.white,
                   ),
@@ -488,7 +487,7 @@ class _Facts extends StatelessWidget {
         key: const ValueKey('offer-facts'),
         translate: false,
         style: TextStyle(
-          fontSize: 12,
+          fontSize: Fonts.sizeRegular,
           fontWeight: FontWeight.w500,
           color: orderBlue,
         ),
@@ -549,7 +548,7 @@ class _Stop extends StatelessWidget {
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontSize: 16,
+              fontSize: Fonts.sizeTitle,
               height: 1.25,
               fontWeight: FontWeight.w500,
               color: colorregulartext,

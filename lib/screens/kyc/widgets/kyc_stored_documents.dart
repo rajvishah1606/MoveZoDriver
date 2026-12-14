@@ -225,7 +225,7 @@ class _StoredDocumentCardState extends State<_StoredDocumentCard> {
                         maxLines: label == 'kyc_doc_address' ? 2 : 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: Fonts.sizeRegular + 1,
+                          fontSize: Fonts.sizeBold,
                           height: 1.25,
                           fontWeight: FontWeight.w700,
                           color: colorregulartext,
@@ -278,7 +278,7 @@ class _StoredDocumentCardState extends State<_StoredDocumentCard> {
               translate: false,
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: 15,
+                fontSize: Fonts.sizeBold,
                 fontWeight: FontWeight.w700,
                 letterSpacing: 2.5,
                 color: colorregulartext,
@@ -394,7 +394,7 @@ class KycDetailsCard extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: Fonts.sizeRegular + 1,
+                      fontSize: Fonts.sizeBold,
                       height: 1.25,
                       fontWeight: FontWeight.w700,
                       color: colorregulartext,

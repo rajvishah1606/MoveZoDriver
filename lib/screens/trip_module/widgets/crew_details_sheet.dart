@@ -45,7 +45,7 @@ Future<void> showCrewDetailsSheet(BuildContext context, TripOfferData offer) =>
                       AppLocalizedText(
                         'crew_subtitle'.tr(),
                         style: TextStyle(
-                          fontSize: Fonts.sizeRegular - 1,
+                          fontSize: Fonts.sizeRegular,
                           color: colorRegularSubText,
                         ),
                       ),
@@ -103,7 +103,10 @@ class _CrewMember extends StatelessWidget {
     final role = _text(['roleLabel', 'role']);
     final status = _text(['tripStatus', 'status']);
     final step = _step(status);
-    final small = TextStyle(fontSize: 8, color: colorRegularSubText);
+    final small = TextStyle(
+      fontSize: Fonts.sizeCaption,
+      color: colorRegularSubText,
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -132,7 +135,7 @@ class _CrewMember extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontSize: Fonts.sizeRegular + 1,
+                            fontSize: Fonts.sizeBold,
                             fontWeight: FontWeight.w700,
                             color: colorregulartext,
                           ),
@@ -152,7 +155,7 @@ class _CrewMember extends StatelessWidget {
                           child: AppLocalizedText(
                             role,
                             style: TextStyle(
-                              fontSize: 7.5,
+                              fontSize: Fonts.sizeCaption,
                               color: colorsecondary,
                             ),
                           ),
@@ -179,7 +182,7 @@ class _CrewMember extends StatelessWidget {
           overflow: TextOverflow.ellipsis,
           translate: false,
           style: TextStyle(
-            fontSize: Fonts.sizeRegular - 1,
+            fontSize: Fonts.sizeRegular,
             fontWeight: FontWeight.w600,
             color: colorregulartext,
           ),
@@ -190,7 +193,7 @@ class _CrewMember extends StatelessWidget {
           overflow: TextOverflow.ellipsis,
           translate: false,
           style: TextStyle(
-            fontSize: Fonts.sizeRegular - 1,
+            fontSize: Fonts.sizeRegular,
             fontWeight: FontWeight.w600,
             color: colorregulartext,
           ),
@@ -203,7 +206,7 @@ class _CrewMember extends StatelessWidget {
                 _text(['orderId', 'bookingReference'], offer.orderId),
                 translate: false,
                 style: TextStyle(
-                  fontSize: Fonts.sizeRegular - 1,
+                  fontSize: Fonts.sizeRegular,
                   fontWeight: FontWeight.w700,
                   color: colorregulartext,
                 ),
@@ -219,7 +222,7 @@ class _CrewMember extends StatelessWidget {
                     )
                     .join(' '),
                 style: TextStyle(
-                  fontSize: 8,
+                  fontSize: Fonts.sizeCaption,
                   fontWeight: FontWeight.w600,
                   color: themed(0xFF2BB500),
                 ),

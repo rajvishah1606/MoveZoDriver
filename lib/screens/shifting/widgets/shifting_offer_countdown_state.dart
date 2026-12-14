@@ -65,7 +65,7 @@ class _ShiftingOfferCountdownState extends State<ShiftingOfferCountdown> {
                   label,
                   translate: false,
                   style: TextStyle(
-                    fontSize: 29,
+                    fontSize: Fonts.sizeDisplay,
                     fontWeight: FontWeight.w700,
                     color: colorregulartext,
                   ),

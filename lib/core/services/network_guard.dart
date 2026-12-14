@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:movezodriver/core/constants/common_font.dart';
 import 'package:http/http.dart' as http;
 
 import '../routes/app_navigator.dart';
@@ -67,7 +68,10 @@ abstract final class NetworkGuard {
                   Expanded(
                     child: Text(
                       messageKey.tr(),
-                      style: const TextStyle(color: Colors.white, fontSize: 13),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: Fonts.sizeRegular,
+                      ),
                     ),
                   ),
                 ],

@@ -52,7 +52,7 @@ class _LicenceClassPickerState extends State<LicenceClassPicker> {
         AppLocalizedText(
           'licence_classes'.tr(),
           style: TextStyle(
-            fontSize: Fonts.sizeRegular + 1,
+            fontSize: Fonts.sizeBold,
             fontWeight: FontWeight.w600,
             color: colorregulartext,
           ),

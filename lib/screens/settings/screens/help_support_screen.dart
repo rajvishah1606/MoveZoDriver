@@ -91,7 +91,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                                   topic.category,
                                   translate: false,
                                   style: TextStyle(
-                                    fontSize: Fonts.sizeRegular - 1,
+                                    fontSize: Fonts.sizeRegular,
                                     fontWeight: FontWeight.w700,
                                     color: colorsecondary,
                                   ),
@@ -211,7 +211,7 @@ class _HelpTopicScreenState extends State<HelpTopicScreen> {
                     topic.title,
                     translate: false,
                     style: TextStyle(
-                      fontSize: 18,
+                      fontSize: Fonts.sizeTitle,
                       fontWeight: FontWeight.w700,
                       color: colorregulartext,
                     ),

@@ -1,5 +1,6 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:movezodriver/core/constants/common_font.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../core/constants/color_constant.dart';
@@ -113,7 +114,7 @@ class _SupportDisputeScreenState extends State<SupportDisputeScreen> {
             padding: const EdgeInsets.only(top: 5, left: 4),
             child: AppLocalizedText(
               _reasonError!.tr(),
-              style: TextStyle(fontSize: 11, color: error),
+              style: TextStyle(fontSize: Fonts.sizeRegular, color: error),
             ),
           ),
         const FeedbackSectionTitle('dispute_description', required: true),

@@ -120,7 +120,7 @@ class KycFormPage extends StatelessWidget {
                             'skip'.tr(),
                             // Readable tap target at the top of the page.
                             style: const TextStyle(
-                              fontSize: 14,
+                              fontSize: Fonts.sizeBold,
                               fontWeight: FontWeight.w600,
                               letterSpacing: 0.5,
                             ),
@@ -393,25 +393,28 @@ class _KycTextFieldState extends State<KycTextField> {
           datePickerTheme: DatePickerThemeData(
             backgroundColor: colorSurface,
             headerForegroundColor: colorregulartext,
-            headerHelpStyle: const TextStyle(fontSize: 14),
+            headerHelpStyle: const TextStyle(fontSize: Fonts.sizeRegular),
             headerHeadlineStyle: const TextStyle(
-              fontSize: 26,
+              fontSize: Fonts.sizeDisplay,
               fontWeight: FontWeight.w700,
             ),
-            weekdayStyle: TextStyle(fontSize: 13, color: colorRegularSubText),
-            dayStyle: const TextStyle(fontSize: 14),
-            yearStyle: const TextStyle(fontSize: 16),
+            weekdayStyle: TextStyle(
+              fontSize: Fonts.sizeRegular,
+              color: colorRegularSubText,
+            ),
+            dayStyle: const TextStyle(fontSize: Fonts.sizeRegular),
+            yearStyle: const TextStyle(fontSize: Fonts.sizeTitle),
             dayForegroundColor: _pickerForeground(),
             yearForegroundColor: _pickerForeground(),
           ),
           textTheme: theme.textTheme.copyWith(
             titleSmall: TextStyle(
-              fontSize: 14,
+              fontSize: Fonts.sizeBold,
               fontWeight: FontWeight.w600,
               color: colorregulartext,
             ),
             labelLarge: const TextStyle(
-              fontSize: 14,
+              fontSize: Fonts.sizeBold,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -1158,11 +1161,11 @@ class KycMethodTabs extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: i == selectedIndex
                               ? AppTextStyles.bold.copyWith(
-                                  fontSize: Fonts.sizeRegular + 1,
+                                  fontSize: Fonts.sizeRegular,
                                   color: colorWhite,
                                 )
                               : AppTextStyles.regular.copyWith(
-                                  fontSize: Fonts.sizeRegular + 1,
+                                  fontSize: Fonts.sizeRegular,
                                 ),
                         ),
                       ),
@@ -1408,11 +1411,7 @@ class KycPendingNotice extends StatelessWidget {
                 FilledButton(
                   key: const ValueKey('kyc-pending-action'),
                   onPressed: onAction,
-                  style: FilledButton.styleFrom(
-                    backgroundColor: colorsecondary,
-                    foregroundColor: Colors.white,
-                    visualDensity: VisualDensity.compact,
-                  ),
+                  style: movezoCompactButtonStyle,
                   child: AppLocalizedText('verify_kyc'.tr()),
                 ),
               ],

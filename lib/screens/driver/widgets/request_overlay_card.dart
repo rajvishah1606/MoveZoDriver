@@ -1,15 +1,16 @@
+import 'package:movezodriver/core/widgets/movezo_primary_button.dart';
 import 'dart:async';
 import 'dart:convert';
 
 import 'package:android_intent_plus/android_intent.dart';
 import 'package:android_intent_plus/flag.dart';
 import 'package:flutter/material.dart';
+import 'package:movezodriver/core/constants/common_font.dart';
 import 'package:flutter_overlay_window/flutter_overlay_window.dart';
 
 import '../../../core/constants/api_endpoints.dart';
 import '../../../core/services/api_service.dart';
 import '../../../core/services/shared_preferences.dart';
-import '../../../core/constants/design_metrics.dart';
 
 /// The request popup drawn over other apps while the app is in the
 /// background (Figma "New Request": fare, shipment summary, pickup and drop,
@@ -141,7 +142,7 @@ class _RequestOverlayCardState extends State<RequestOverlayCard> {
           label.isEmpty ? '—' : label,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontSize: 14, color: _ink),
+          style: const TextStyle(fontSize: Fonts.sizeRegular, color: _ink),
         ),
       ],
     ),
@@ -181,13 +182,19 @@ class _RequestOverlayCardState extends State<RequestOverlayCard> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               if (!first) const Divider(height: 22),
-              Text(label, style: const TextStyle(fontSize: 13, color: _grey)),
+              Text(
+                label,
+                style: const TextStyle(
+                  fontSize: Fonts.sizeRegular,
+                  color: _grey,
+                ),
+              ),
               Text(
                 place.isEmpty ? '—' : place,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
-                  fontSize: 18,
+                  fontSize: Fonts.sizeTitle,
                   height: 1.2,
                   color: _ink,
                   fontWeight: FontWeight.w500,
@@ -245,7 +252,7 @@ class _RequestOverlayCardState extends State<RequestOverlayCard> {
                   Text(
                     clock,
                     style: const TextStyle(
-                      fontSize: 24,
+                      fontSize: Fonts.sizeDisplay,
                       color: Colors.white,
                       fontWeight: FontWeight.w500,
                     ),
@@ -256,12 +263,15 @@ class _RequestOverlayCardState extends State<RequestOverlayCard> {
                     children: [
                       const Text(
                         'EST. EARNING',
-                        style: TextStyle(fontSize: 12, color: Colors.white70),
+                        style: TextStyle(
+                          fontSize: Fonts.sizeRegular,
+                          color: Colors.white70,
+                        ),
                       ),
                       Text(
                         _text('fare').isEmpty ? '—' : '₹${_text('fare')}',
                         style: const TextStyle(
-                          fontSize: 30,
+                          fontSize: Fonts.sizeDisplay,
                           color: Colors.white,
                           fontWeight: FontWeight.w700,
                         ),
@@ -288,7 +298,7 @@ class _RequestOverlayCardState extends State<RequestOverlayCard> {
                           const Text(
                             'Summary of Shipment',
                             style: TextStyle(
-                              fontSize: 15,
+                              fontSize: Fonts.sizeBold,
                               fontWeight: FontWeight.w700,
                               color: _ink,
                             ),
@@ -299,7 +309,7 @@ class _RequestOverlayCardState extends State<RequestOverlayCard> {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
-                                fontSize: 11,
+                                fontSize: Fonts.sizeRegular,
                                 color: _grey,
                               ),
                             ),
@@ -313,7 +323,7 @@ class _RequestOverlayCardState extends State<RequestOverlayCard> {
                         Text(
                           _text('orderId'),
                           style: const TextStyle(
-                            fontSize: 12,
+                            fontSize: Fonts.sizeRegular,
                             fontWeight: FontWeight.w700,
                             color: _ink,
                           ),
@@ -331,7 +341,7 @@ class _RequestOverlayCardState extends State<RequestOverlayCard> {
                           child: const Text(
                             'New Request',
                             style: TextStyle(
-                              fontSize: 11,
+                              fontSize: Fonts.sizeRegular,
                               fontWeight: FontWeight.w600,
                               color: _blue,
                             ),
@@ -387,12 +397,15 @@ class _RequestOverlayCardState extends State<RequestOverlayCard> {
                   children: [
                     const Text(
                       'Pick-Up Time',
-                      style: TextStyle(fontSize: 12, color: _grey),
+                      style: TextStyle(
+                        fontSize: Fonts.sizeRegular,
+                        color: _grey,
+                      ),
                     ),
                     Text(
                       _text('pickupTime'),
                       style: const TextStyle(
-                        fontSize: 14,
+                        fontSize: Fonts.sizeBold,
                         fontWeight: FontWeight.w700,
                         color: _blue,
                       ),
@@ -405,49 +418,19 @@ class _RequestOverlayCardState extends State<RequestOverlayCard> {
               child: Row(
                 children: [
                   Expanded(
-                    child: OutlinedButton(
+                    child: MovezoOutlinedButton(
                       key: const ValueKey('overlay-decline'),
+                      label: 'Decline',
                       onPressed: _answering ? null : () => _answer('reject'),
-                      style: OutlinedButton.styleFrom(
-                        minimumSize: const Size(0, 48),
-                        foregroundColor: _ink,
-                        side: const BorderSide(color: Color(0xFFDADADA)),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(
-                            DesignMetrics.buttonRadius,
-                          ),
-                        ),
-                      ),
-                      child: const Text(
-                        'Decline',
-                        style: TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
                     ),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
-                    child: FilledButton(
+                    child: MovezoPrimaryButton(
                       key: const ValueKey('overlay-accept'),
+                      label: isBid ? 'Send Bid' : 'Accept Job',
                       onPressed: _answering ? null : () => _answer('accept'),
-                      style: FilledButton.styleFrom(
-                        minimumSize: const Size(0, 48),
-                        backgroundColor: _blue,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(
-                            DesignMetrics.buttonRadius,
-                          ),
-                        ),
-                      ),
-                      child: Text(
-                        isBid ? 'Send Bid' : 'Accept Job',
-                        style: const TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
+                      icon: null,
                     ),
                   ),
                 ],

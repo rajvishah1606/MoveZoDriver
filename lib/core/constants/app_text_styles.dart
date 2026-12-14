@@ -24,5 +24,5 @@ abstract final class AppTextStyles {
 
   /// Large page title under the logo on auth / KYC screens.
   static TextStyle get pageTitle =>
-      bold.copyWith(fontSize: 20, height: 23 / 20);
+      bold.copyWith(fontSize: Fonts.sizeHeading, height: 23 / 20);
 }

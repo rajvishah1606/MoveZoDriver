@@ -1,3 +1,4 @@
+import 'package:movezodriver/core/widgets/movezo_primary_button.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
@@ -9,7 +10,6 @@ import '../../orders/screens/order_navigation.dart';
 import '../models/trip_offer_data.dart';
 import '../widgets/trip_components.dart';
 import 'epod_invoice_screen.dart';
-import '../../../core/constants/design_metrics.dart';
 
 /// DA-21 last step: delivery done, and what the driver earned on it.
 class DeliveryEarningsScreen extends StatefulWidget {
@@ -64,7 +64,7 @@ class _DeliveryEarningsScreenState extends State<DeliveryEarningsScreen> {
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontFamily: Fonts.satoshiBold,
-                fontSize: 24,
+                fontSize: Fonts.sizeDisplay,
                 fontWeight: FontWeight.w700,
                 color: colorregulartext,
               ),
@@ -74,7 +74,7 @@ class _DeliveryEarningsScreenState extends State<DeliveryEarningsScreen> {
               'delivery_complete_body'.tr(),
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: Fonts.sizeRegular + 1,
+                fontSize: Fonts.sizeRegular,
                 color: colorRegularSubText,
               ),
             ),
@@ -122,25 +122,11 @@ class _DeliveryEarningsScreenState extends State<DeliveryEarningsScreen> {
               ),
             ),
             const SizedBox(height: 24),
-            FilledButton(
+            MovezoPrimaryButton(
               key: const ValueKey('delivery-earnings-home'),
+              label: 'delivery_back_home'.tr(),
               onPressed: _leaving ? null : _home,
-              style: FilledButton.styleFrom(
-                backgroundColor: colorsecondary,
-                minimumSize: const Size.fromHeight(48),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(
-                    DesignMetrics.buttonRadius,
-                  ),
-                ),
-              ),
-              child: AppLocalizedText(
-                'delivery_back_home'.tr(),
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
+              icon: null,
             ),
             TextButton(
               onPressed: () => Navigator.push(

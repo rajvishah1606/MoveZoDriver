@@ -103,7 +103,7 @@ class _OutstandingDuesScreenState extends State<OutstandingDuesScreen>
                                 due.party.orderId,
                                 translate: false,
                                 style: TextStyle(
-                                  fontSize: Fonts.sizeRegular - 1,
+                                  fontSize: Fonts.sizeRegular,
                                   fontWeight: FontWeight.w700,
                                   color: colorregulartext,
                                 ),
@@ -127,7 +127,7 @@ class _OutstandingDuesScreenState extends State<OutstandingDuesScreen>
                                 AppLocalizedText(
                                   due.commissionLabel,
                                   style: TextStyle(
-                                    fontSize: Fonts.sizeRegular - 1,
+                                    fontSize: Fonts.sizeRegular,
                                     color: colorregulartext,
                                   ),
                                 ),
@@ -135,7 +135,7 @@ class _OutstandingDuesScreenState extends State<OutstandingDuesScreen>
                                   '-₹${formatRupees(summary.outstanding, decimals: true)}',
                                   translate: false,
                                   style: TextStyle(
-                                    fontSize: Fonts.sizeRegular + 1,
+                                    fontSize: Fonts.sizeBold,
                                     fontWeight: FontWeight.w700,
                                     color: walletDebit,
                                   ),
@@ -166,23 +166,9 @@ class _OutstandingDuesScreenState extends State<OutstandingDuesScreen>
                         : null,
                   ),
                   const SizedBox(height: 10),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 46,
-                    child: OutlinedButton(
-                      onPressed: () => open(const DuesBreakdownScreen()),
-                      style: OutlinedButton.styleFrom(
-                        side: BorderSide(color: colorsecondary),
-                        foregroundColor: colorregulartext,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(5),
-                        ),
-                      ),
-                      child: AppLocalizedText(
-                        'wallet_view_breakdown'.tr(),
-                        style: const TextStyle(fontSize: Fonts.sizeBold),
-                      ),
-                    ),
+                  MovezoOutlinedButton(
+                    label: 'wallet_view_breakdown'.tr(),
+                    onPressed: () => open(const DuesBreakdownScreen()),
                   ),
                 ],
               ),
@@ -213,14 +199,17 @@ class _Reason extends StatelessWidget {
             AppLocalizedText(
               title.tr(),
               style: TextStyle(
-                fontSize: Fonts.sizeRegular + 1,
+                fontSize: Fonts.sizeBold,
                 fontWeight: FontWeight.w600,
                 color: colorregulartext,
               ),
             ),
             AppLocalizedText(
               body.tr(),
-              style: TextStyle(fontSize: 7.5, color: colorRegularSubText),
+              style: TextStyle(
+                fontSize: Fonts.sizeCaption,
+                color: colorRegularSubText,
+              ),
             ),
           ],
         ),
@@ -274,7 +263,7 @@ class _DuesBreakdownScreenState extends State<DuesBreakdownScreen>
                                     : '₹${formatRupees(due.fare)}',
                                 translate: false,
                                 style: TextStyle(
-                                  fontSize: Fonts.sizeRegular - 1,
+                                  fontSize: Fonts.sizeRegular,
                                   fontWeight: FontWeight.w700,
                                   color: colorregulartext,
                                 ),
@@ -299,7 +288,7 @@ class _DuesBreakdownScreenState extends State<DuesBreakdownScreen>
                               child: AppLocalizedText(
                                 due.commissionLabel,
                                 style: TextStyle(
-                                  fontSize: Fonts.sizeRegular - 1,
+                                  fontSize: Fonts.sizeRegular,
                                   color: colorregulartext,
                                 ),
                               ),
@@ -308,7 +297,7 @@ class _DuesBreakdownScreenState extends State<DuesBreakdownScreen>
                               '-₹${formatRupees(due.commission, decimals: true)}',
                               translate: false,
                               style: TextStyle(
-                                fontSize: Fonts.sizeRegular - 1,
+                                fontSize: Fonts.sizeRegular,
                                 color: colorregulartext,
                               ),
                             ),
@@ -510,7 +499,7 @@ class _PayOutstandingScreenState extends State<PayOutstandingScreen>
                         '₹${formatRupees(summary.outstanding, decimals: true)}',
                         translate: false,
                         style: TextStyle(
-                          fontSize: 16,
+                          fontSize: Fonts.sizeTitle,
                           fontWeight: FontWeight.w700,
                           color: colorregulartext,
                         ),
@@ -522,7 +511,7 @@ class _PayOutstandingScreenState extends State<PayOutstandingScreen>
                 AppLocalizedText(
                   'wallet_pay_method_in_checkout'.tr(),
                   style: TextStyle(
-                    fontSize: Fonts.sizeRegular - 1,
+                    fontSize: Fonts.sizeRegular,
                     color: colorRegularSubText,
                   ),
                 ),
@@ -631,7 +620,7 @@ class WalletAmountField extends StatelessWidget {
             '₹',
             translate: false,
             style: TextStyle(
-              fontSize: 20,
+              fontSize: Fonts.sizeHeading,
               fontWeight: FontWeight.w700,
               color: colorsecondary,
             ),
@@ -654,7 +643,10 @@ class WalletAmountField extends StatelessWidget {
                   RegExp(r'^\d{0,7}(\.\d{0,2})?'),
                 ),
               ],
-              style: TextStyle(fontSize: 18, color: colorregulartext),
+              style: TextStyle(
+                fontSize: Fonts.sizeTitle,
+                color: colorregulartext,
+              ),
               // Plain field: the outer box is the border (the app theme
               // would add its own).
               decoration: InputDecoration(
@@ -665,7 +657,10 @@ class WalletAmountField extends StatelessWidget {
                 contentPadding: EdgeInsets.zero,
                 isDense: true,
                 hintText: '250',
-                hintStyle: TextStyle(fontSize: 18, color: themed(0xFFB8BFCF)),
+                hintStyle: TextStyle(
+                  fontSize: Fonts.sizeTitle,
+                  color: themed(0xFFB8BFCF),
+                ),
               ),
             ),
           ),

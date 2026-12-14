@@ -408,7 +408,7 @@ class _ActiveJobSearchViewState extends State<_ActiveJobSearchView>
                 indicatorSize: TabBarIndicatorSize.tab,
                 dividerColor: Colors.transparent,
                 labelStyle: const TextStyle(
-                  fontSize: Fonts.sizeRegular + 1,
+                  fontSize: Fonts.sizeBold,
                   fontWeight: FontWeight.w700,
                 ),
                 tabs: [
@@ -566,7 +566,11 @@ class _JobCard extends StatelessWidget {
         : at != null
         ? _schedule(at)
         : totalText;
-    const white = TextStyle(fontSize: 13, color: Colors.white, height: 1.6);
+    const white = TextStyle(
+      fontSize: Fonts.sizeRegular,
+      color: Colors.white,
+      height: 1.6,
+    );
     return Container(
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
@@ -590,11 +594,11 @@ class _JobCard extends StatelessWidget {
                     left,
                     translate: false,
                     style: at != null
-                        ? white.copyWith(fontSize: 15)
+                        ? white.copyWith(fontSize: Fonts.sizeRegular)
                         // Larger than Figma's 12 to be readable; the price
                         // beside it stays the larger of the two.
                         : white.copyWith(
-                            fontSize: 16,
+                            fontSize: Fonts.sizeTitle,
                             fontWeight: FontWeight.w600,
                           ),
                   ),
@@ -609,14 +613,14 @@ class _JobCard extends StatelessWidget {
                       AppLocalizedText(
                         totalText,
                         translate: false,
-                        style: white.copyWith(fontSize: 12),
+                        style: white.copyWith(fontSize: Fonts.sizeRegular),
                       ),
                     if (amount != null)
                       AppLocalizedText(
                         _FareLine._rupees(amount),
                         translate: false,
                         style: const TextStyle(
-                          fontSize: 20,
+                          fontSize: Fonts.sizeHeading,
                           fontWeight: FontWeight.w700,
                           color: Colors.white,
                         ),
@@ -656,7 +660,7 @@ class _JobCard extends StatelessWidget {
                     ? 'active_job_office_shifting'
                     : 'active_job_home_shifting',
                 style: TextStyle(
-                  fontSize: 12,
+                  fontSize: Fonts.sizeRegular,
                   fontWeight: FontWeight.w700,
                   color: colorsecondary,
                 ),
@@ -683,7 +687,6 @@ class _JobCard extends StatelessWidget {
                       label: 'accept_job'.tr(),
                       loading: accepting,
                       showArrow: true,
-                      height: 46,
                       onPressed: blocked ? null : onAccept,
                     ),
                   ),
@@ -727,7 +730,7 @@ class _SuspensionBanner extends StatelessWidget {
             'job_board_suspended'.tr(args: [_clock]),
             translate: false,
             style: TextStyle(
-              fontSize: Fonts.sizeRegular + 0.5,
+              fontSize: Fonts.sizeBold,
               fontWeight: FontWeight.w600,
               color: themed(0xFFB71C1C),
             ),
@@ -759,7 +762,7 @@ class _OnJobBanner extends StatelessWidget {
           child: AppLocalizedText(
             'on_job_board_banner'.tr(),
             style: TextStyle(
-              fontSize: Fonts.sizeRegular + 0.5,
+              fontSize: Fonts.sizeBold,
               fontWeight: FontWeight.w600,
               color: themed(0xFF7A4A00),
             ),
@@ -796,7 +799,7 @@ class _Route extends StatelessWidget {
   }) {
     return RouteRailRow(
       color: color,
-      lineHeight: 12 * 1.3,
+      lineHeight: Fonts.sizeRegular * 1.3,
       first: first,
       last: !first,
       spacing: 0,
@@ -811,7 +814,7 @@ class _Route extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontSize: 12,
+              fontSize: Fonts.sizeRegular,
               fontWeight: FontWeight.w500,
               height: 1.3,
               color: colorRegularSubText,
@@ -824,7 +827,7 @@ class _Route extends StatelessWidget {
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontSize: 16,
+              fontSize: Fonts.sizeTitle,
               fontWeight: FontWeight.w500,
               height: 1.4,
               color: colorregulartext,
@@ -882,7 +885,7 @@ class _EmptyState extends StatelessWidget {
           title.tr(),
           textAlign: TextAlign.center,
           style: TextStyle(
-            fontSize: Fonts.sizeBold + 1,
+            fontSize: Fonts.sizeBold,
             fontWeight: FontWeight.w700,
             color: colorregulartext,
           ),
@@ -892,7 +895,7 @@ class _EmptyState extends StatelessWidget {
           body.tr(),
           textAlign: TextAlign.center,
           style: TextStyle(
-            fontSize: Fonts.sizeRegular + 0.5,
+            fontSize: Fonts.sizeRegular,
             height: 1.4,
             color: colorRegularSubText,
           ),
@@ -928,7 +931,7 @@ class _VehiclePicker extends StatelessWidget {
             AppLocalizedText(
               'active_search_pick_vehicle'.tr(),
               style: TextStyle(
-                fontSize: Fonts.sizeBold + 2,
+                fontSize: Fonts.sizeTitle,
                 fontWeight: FontWeight.w700,
                 color: colorregulartext,
               ),
@@ -991,7 +994,7 @@ class _FareLine extends StatelessWidget {
     final pickup = job.pickupFare;
     final drop = job.dropFare;
     final partStyle = TextStyle(
-      fontSize: Fonts.sizeRegular + 1,
+      fontSize: Fonts.sizeBold,
       fontWeight: FontWeight.w600,
       color: colorregulartext,
     );
@@ -1023,7 +1026,7 @@ class _FareLine extends StatelessWidget {
             _rupees(job.fare!),
             translate: false,
             style: TextStyle(
-              fontSize: 22,
+              fontSize: Fonts.sizeHeading,
               fontWeight: FontWeight.w800,
               color: colorStatusGreen,
             ),

@@ -45,7 +45,10 @@ class MovezoMobileNumberField extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              AppLocalizedText('🇮🇳', style: TextStyle(fontSize: 18)),
+              AppLocalizedText(
+                '🇮🇳',
+                style: TextStyle(fontSize: Fonts.sizeTitle),
+              ),
               SizedBox(width: 7),
               AppLocalizedText(
                 '+91',

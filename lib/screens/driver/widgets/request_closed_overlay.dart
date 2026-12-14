@@ -198,7 +198,7 @@ class _RequestClosedCardState extends State<_RequestClosedCard>
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontFamily: Fonts.satoshiBold,
-                  fontSize: 18,
+                  fontSize: Fonts.sizeTitle,
                   fontWeight: FontWeight.w700,
                   color: colorregulartext,
                 ),
@@ -236,7 +236,7 @@ class _RequestClosedCardState extends State<_RequestClosedCard>
                       AppLocalizedText(
                         'request_no_penalty'.tr(),
                         style: TextStyle(
-                          fontSize: Fonts.sizeRegular - 1,
+                          fontSize: Fonts.sizeRegular,
                           fontWeight: FontWeight.w600,
                           color: themed(0xFF18AE00),
                         ),
@@ -271,7 +271,7 @@ class _RequestClosedCardState extends State<_RequestClosedCard>
                         'request_back_to_board'.tr(args: ['$left']),
                         translate: false,
                         style: TextStyle(
-                          fontSize: Fonts.sizeRegular - 2,
+                          fontSize: Fonts.sizeCaption,
                           color: colorRegularSubText,
                         ),
                       ),

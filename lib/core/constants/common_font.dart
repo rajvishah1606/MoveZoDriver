@@ -11,10 +11,25 @@ class Fonts {
     'NotoSansGujarati',
   ];
 
-  // App-wide text sizes: regular/medium copy uses 11, semi-bold and bold 14.
-  // Headline and amount styles (16+) keep their own sizes.
+  // The one text scale of both MoveZo apps (customer and driver). Use only
+  // these sizes; change a value here to change it everywhere.
+  /// Badges and timestamps.
+  static const double sizeCaption = 10;
+
+  /// Body text, hints and inputs (regular / medium weight).
   static const double sizeRegular = 12;
+
+  /// Emphasised text, card titles and every button label (semi-bold / bold).
   static const double sizeBold = 14;
+
+  /// Popup, sheet and section titles.
+  static const double sizeTitle = 16;
+
+  /// Auth page titles, OTP digits and amounts.
+  static const double sizeHeading = 20;
+
+  /// The single largest figure or headline of a screen.
+  static const double sizeDisplay = 24;
 
   static const String satoshiRegular = fontFamily;
   static const String satoshiMedium = fontFamily;

@@ -1,10 +1,10 @@
+import 'package:movezodriver/core/widgets/movezo_primary_button.dart';
 import 'dart:async';
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../../core/constants/color_constant.dart';
 import '../../../core/constants/common_font.dart';
 import '../../../core/constants/common_images.dart';
 import '../../../core/services/head_out.dart';
@@ -19,7 +19,6 @@ import '../../trip_module/screens/pickup_direction_screen.dart';
 import '../../trip_module/screens/scheduled_trip_ready_screen.dart';
 import '../../trip_module/widgets/head_out_line.dart';
 import '../../vehicle/vehicle_image.dart';
-import '../../../core/constants/design_metrics.dart';
 
 /// DA-20: the next accepted scheduled job on Home. It counts down to the
 /// pickup; from 30 minutes before it, or from the head-out time if earlier,
@@ -296,7 +295,10 @@ class _Card extends StatelessWidget {
         translate: false,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: const TextStyle(color: Colors.white, fontSize: 11),
+        style: const TextStyle(
+          color: Colors.white,
+          fontSize: Fonts.sizeRegular,
+        ),
       ),
       const SizedBox(height: 5),
       Container(
@@ -429,12 +431,15 @@ class _Card extends StatelessWidget {
                       AppLocalizedText(
                         '${_day()} • ${offer.scheduledSlotLabel ?? TripOfferData.clockLabel(at)}',
                         translate: false,
-                        style: const TextStyle(fontSize: 9, color: _muted),
+                        style: const TextStyle(
+                          fontSize: Fonts.sizeCaption,
+                          color: _muted,
+                        ),
                       ),
                       HeadOutLine(
                         offer: offer,
                         color: _blue,
-                        fontSize: 10,
+                        fontSize: Fonts.sizeCaption,
                         pausesRequests: true,
                       ),
                     ],
@@ -452,37 +457,14 @@ class _Card extends StatelessWidget {
     );
   }
 
-  Widget _button() => DecoratedBox(
-    decoration: BoxDecoration(
-      gradient: primaryGradient,
-      borderRadius: BorderRadius.circular(DesignMetrics.buttonRadius),
+  Widget _button() => MovezoPrimaryButton(
+    key: ValueKey(
+      soon ? 'home-next-scheduled-navigate' : 'home-next-scheduled-view',
     ),
-    child: FilledButton.icon(
-      key: ValueKey(
-        soon ? 'home-next-scheduled-navigate' : 'home-next-scheduled-view',
-      ),
-      onPressed: onTap,
-      style: FilledButton.styleFrom(
-        backgroundColor: Colors.transparent,
-        foregroundColor: Colors.white,
-        shadowColor: Colors.transparent,
-        minimumSize: const Size.fromHeight(42),
-        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(DesignMetrics.buttonRadius),
-        ),
-      ),
-      icon: Icon(
-        soon ? Icons.near_me_outlined : Icons.event_note_rounded,
-        size: 17,
-      ),
-      label: AppLocalizedText(
-        (soon ? 'next_job_navigate' : 'view_details').tr(),
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: _bold(13, Colors.white),
-      ),
-    ),
+    label: (soon ? 'next_job_navigate' : 'view_details').tr(),
+    onPressed: onTap,
+    icon: null,
+    leadingIcon: soon ? Icons.near_me_outlined : Icons.event_note_rounded,
   );
 
   @override

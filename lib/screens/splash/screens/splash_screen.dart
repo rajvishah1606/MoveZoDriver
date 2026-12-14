@@ -94,7 +94,7 @@ class SplashScreen extends StatelessWidget {
                                     ).clamp(maxScaleFactor: 1.15),
                                     text: TextSpan(
                                       style: TextStyle(
-                                        fontSize: 30,
+                                        fontSize: Fonts.sizeDisplay,
                                         fontWeight: FontWeight.w700,
                                         fontFamily: Fonts.satoshiBold,
                                         height: 34 / 30,
@@ -400,7 +400,7 @@ class _BenefitCard extends StatelessWidget {
                     title.tr(),
                     maxLines: 1,
                     style: const TextStyle(
-                      fontSize: 10,
+                      fontSize: Fonts.sizeCaption,
                       height: 1.1,
                       fontWeight: FontWeight.w700,
                       color: Color(0xFF1F1F1F),
@@ -411,7 +411,7 @@ class _BenefitCard extends StatelessWidget {
                 AppLocalizedText(
                   subtitle.tr(),
                   style: const TextStyle(
-                    fontSize: 8,
+                    fontSize: Fonts.sizeCaption,
                     height: 1,
                     color: Color(0xFF1F1F1F),
                   ),

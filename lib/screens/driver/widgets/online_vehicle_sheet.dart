@@ -43,7 +43,7 @@ Future<String?> showOnlineVehicleSheet(
           AppLocalizedText(
             'online_vehicle_title'.tr(),
             style: TextStyle(
-              fontSize: Fonts.sizeBold + 2,
+              fontSize: Fonts.sizeTitle,
               fontWeight: FontWeight.w700,
               color: colorregulartext,
             ),

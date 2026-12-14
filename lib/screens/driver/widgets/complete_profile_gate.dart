@@ -1,3 +1,4 @@
+import 'package:movezodriver/core/widgets/movezo_primary_button.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -12,7 +13,6 @@ import '../../profile/provider/profile_provider.dart';
 import '../../vehicle/screens/vehicle_list_screen.dart';
 import '../../vehicle/vehicle_expiry.dart';
 import '../provider/driver_home_provider.dart';
-import '../../../core/constants/design_metrics.dart';
 
 /// Where one mandatory step stands.
 enum ProfileStepState { done, underReview, rejected, missing }
@@ -194,7 +194,7 @@ class CompleteProfileGate extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontFamily: Fonts.satoshiBold,
-                  fontSize: 26,
+                  fontSize: Fonts.sizeDisplay,
                   fontWeight: FontWeight.w700,
                   color: colorregulartext,
                 ),
@@ -207,7 +207,7 @@ class CompleteProfileGate extends StatelessWidget {
                     .tr(),
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  fontSize: Fonts.sizeRegular + 1,
+                  fontSize: Fonts.sizeRegular,
                   color: colorRegularSubText,
                 ),
               ),
@@ -280,40 +280,18 @@ class CompleteProfileGate extends StatelessWidget {
               const SizedBox(height: 8),
               // All verified: on to Home.
               if (steps.isNotEmpty && done == steps.length) ...[
-                FilledButton(
+                MovezoPrimaryButton(
                   key: const ValueKey('complete-profile-next'),
+                  label: 'next'.tr(),
                   onPressed: onNext,
-                  style: FilledButton.styleFrom(
-                    backgroundColor: colorsecondary,
-                    minimumSize: const Size.fromHeight(48),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(
-                        DesignMetrics.buttonRadius,
-                      ),
-                    ),
-                  ),
-                  child: AppLocalizedText(
-                    'next'.tr(),
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
+                  icon: null,
                 ),
                 const SizedBox(height: 10),
               ],
-              OutlinedButton.icon(
+              MovezoOutlinedButton(
+                label: 'complete_profile_check'.tr(),
                 onPressed: profile.isLoading ? null : profile.load,
-                icon: const Icon(Icons.refresh_rounded),
-                label: AppLocalizedText('complete_profile_check'.tr()),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: colorsecondary,
-                  minimumSize: const Size.fromHeight(52),
-                  side: BorderSide(color: colorAppBarButtonBorder),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
+                leadingIcon: Icons.refresh_rounded,
               ),
             ],
           ),

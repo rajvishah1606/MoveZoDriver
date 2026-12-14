@@ -84,7 +84,7 @@ class _InfoSheet extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontFamily: Fonts.satoshiBold,
-                  fontSize: Fonts.sizeBold,
+                  fontSize: Fonts.sizeTitle,
                   fontWeight: FontWeight.w700,
                   color: colorregulartext,
                 ),

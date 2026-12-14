@@ -116,7 +116,7 @@ class BidCard extends StatelessWidget {
           summary(bid),
           translate: false,
           style: TextStyle(
-            fontSize: Fonts.sizeRegular + 1,
+            fontSize: Fonts.sizeBold,
             fontWeight: FontWeight.w600,
             color: colorregulartext,
           ),
@@ -125,40 +125,22 @@ class BidCard extends StatelessWidget {
         Row(
           children: [
             Expanded(
-              child: OutlinedButton(
+              child: MovezoOutlinedButton(
                 key: const ValueKey('bid-withdraw'),
+                label: 'bid_withdraw'.tr(),
                 onPressed: () => _withdraw(context),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: Colors.red.shade700,
-                  side: BorderSide(color: Colors.red.shade300),
-                  minimumSize: const Size(0, 38),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(5),
-                  ),
-                ),
-                child: AppLocalizedText(
-                  'bid_withdraw'.tr(),
-                  style: const TextStyle(fontWeight: FontWeight.w700),
-                ),
+                compact: true,
+                color: Colors.red.shade700,
               ),
             ),
             const SizedBox(width: 10),
             Expanded(
-              child: FilledButton(
+              child: MovezoPrimaryButton(
                 key: const ValueKey('bid-rebid'),
+                label: 'bid_rebid'.tr(),
                 onPressed: () => showRebidSheet(context, bid),
-                style: FilledButton.styleFrom(
-                  backgroundColor: colorsecondary,
-                  foregroundColor: Colors.white,
-                  minimumSize: const Size(0, 38),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(5),
-                  ),
-                ),
-                child: AppLocalizedText(
-                  'bid_rebid'.tr(),
-                  style: const TextStyle(fontWeight: FontWeight.w700),
-                ),
+                icon: null,
+                compact: true,
               ),
             ),
           ],
@@ -252,7 +234,7 @@ class _RebidSheetState extends State<_RebidSheet> {
         AppLocalizedText(
           'bid_rebid'.tr(),
           style: TextStyle(
-            fontSize: Fonts.sizeBold + 4,
+            fontSize: Fonts.sizeTitle,
             fontWeight: FontWeight.w700,
             color: colorregulartext,
           ),
@@ -263,7 +245,7 @@ class _RebidSheetState extends State<_RebidSheet> {
             args: [TripOfferData.formatAmount(widget.bid.amount)],
           ),
           style: TextStyle(
-            fontSize: Fonts.sizeRegular + 1,
+            fontSize: Fonts.sizeRegular,
             color: colorRegularSubText,
           ),
         ),
@@ -281,7 +263,7 @@ class _RebidSheetState extends State<_RebidSheet> {
             if (_error != null) setState(() => _error = null);
           },
           style: TextStyle(
-            fontSize: 22,
+            fontSize: Fonts.sizeHeading,
             fontWeight: FontWeight.w700,
             color: colorregulartext,
           ),

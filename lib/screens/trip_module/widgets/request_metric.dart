@@ -23,7 +23,7 @@ class _RequestMetric extends StatelessWidget {
         overflow: TextOverflow.ellipsis,
         style: TextStyle(
           fontFamily: Fonts.satoshiRegular,
-          fontSize: 9,
+          fontSize: Fonts.sizeCaption,
           color: colorRegularSubText,
           fontWeight: FontWeight.w500,
         ),

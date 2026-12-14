@@ -118,13 +118,14 @@ class _RailPainter extends CustomPainter {
       ..color = lineColor
       ..strokeWidth = 1;
     void dashes(double from, double to) {
-      for (var y = from; y < to; y += 5) {
-        canvas.drawLine(Offset(x, y), Offset(x, (y + 3).clamp(from, to)), line);
+      // Whole dashes only: a cut one would join the next place's first dash.
+      for (var y = from; y + 3 <= to; y += 5) {
+        canvas.drawLine(Offset(x, y), Offset(x, y + 3), line);
       }
     }
 
     final clear = color == null ? 9.0 : radius + 2;
-    if (lineAbove) dashes(0, dotY - clear);
+    if (lineAbove) dashes(1, dotY - clear);
     if (lineBelow) dashes(dotY + clear, size.height);
     if (color case final color?) {
       canvas.drawCircle(Offset(x, dotY), radius, Paint()..color = color);

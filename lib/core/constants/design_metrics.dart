@@ -19,7 +19,10 @@ abstract final class DesignMetrics {
   static const double fieldHorizontalPadding = 10;
   static const double fieldVerticalPadding = 8;
 
+  /// Every action button, and the smaller one used inside cards. The customer
+  /// app uses the same values (`MovezoLayout`).
   static const double controlHeight = 45;
+  static const double compactButtonHeight = 36;
   static const double controlRadius = 10;
 
   /// Every button's corner radius, as in the Figma frames.

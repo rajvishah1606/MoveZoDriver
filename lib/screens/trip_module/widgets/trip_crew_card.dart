@@ -28,7 +28,7 @@ class TripCrewCard extends StatelessWidget {
               child: AppLocalizedText(
                 'crew_view_all'.tr(),
                 style: TextStyle(
-                  fontSize: Fonts.sizeRegular - 1,
+                  fontSize: Fonts.sizeRegular,
                   fontWeight: FontWeight.w700,
                   color: colorsecondary,
                 ),

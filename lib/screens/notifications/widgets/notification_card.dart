@@ -1,5 +1,6 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:movezodriver/core/constants/common_font.dart';
 import 'package:movezodriver/core/constants/color_constant.dart';
 import 'package:movezodriver/core/constants/common_images.dart';
 import 'package:movezodriver/core/widgets/app_icon.dart';
@@ -67,7 +68,10 @@ class NotificationCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final item = notification;
     final step = item.progressStep;
-    final small = TextStyle(fontSize: 8, color: colorRegularSubText);
+    final small = TextStyle(
+      fontSize: Fonts.sizeCaption,
+      color: colorRegularSubText,
+    );
     return InkWell(
       key: ValueKey('notification-${item.id}'),
       onTap: onTap,
@@ -100,7 +104,7 @@ class NotificationCard extends StatelessWidget {
                               item.labelKey.tr(),
                               translate: false,
                               style: TextStyle(
-                                fontSize: 8.5,
+                                fontSize: Fonts.sizeCaption,
                                 fontWeight: FontWeight.w500,
                                 color: _color,
                               ),
@@ -130,7 +134,7 @@ class NotificationCard extends StatelessWidget {
                         item.title,
                         translate: false,
                         style: TextStyle(
-                          fontSize: 12.5,
+                          fontSize: Fonts.sizeBold,
                           fontWeight: FontWeight.w700,
                           color: colorregulartext,
                         ),
@@ -153,7 +157,7 @@ class NotificationCard extends StatelessWidget {
                           ],
                         ),
                         style: TextStyle(
-                          fontSize: 9.5,
+                          fontSize: Fonts.sizeCaption,
                           height: 1.35,
                           color: colorRegularSubText,
                         ),
@@ -250,7 +254,7 @@ class _NotificationProgress extends StatelessWidget {
                       translate: false,
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        fontSize: 9,
+                        fontSize: Fonts.sizeCaption,
                         fontWeight: index <= step
                             ? FontWeight.w700
                             : FontWeight.w400,

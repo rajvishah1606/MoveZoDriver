@@ -1,3 +1,4 @@
+import 'package:movezodriver/core/widgets/movezo_primary_button.dart';
 import 'package:movezodriver/core/widgets/app_localized_text.dart';
 import 'dart:async';
 // HIDDEN(upi): UPI QR collection, to be finished later.
@@ -27,7 +28,6 @@ import 'package:movezodriver/core/constants/common_font.dart';
 // HIDDEN(upi): UPI QR collection, to be finished later.
 // import 'package:movezodriver/core/widgets/app_icon.dart';
 import 'package:movezodriver/core/constants/common_images.dart';
-import '../../../core/constants/design_metrics.dart';
 
 class PostDeliveryPaymentScreen extends StatefulWidget {
   const PostDeliveryPaymentScreen({
@@ -807,9 +807,6 @@ class _ReceivableFooter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const radius = BorderRadius.all(
-      Radius.circular(DesignMetrics.buttonRadius),
-    );
     return Container(
       key: const ValueKey('payment-footer'),
       padding: const EdgeInsets.all(10),
@@ -843,7 +840,7 @@ class _ReceivableFooter extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontFamily: Fonts.satoshiBold,
-                    fontSize: 18,
+                    fontSize: Fonts.sizeTitle,
                     height: 1.3,
                     fontWeight: FontWeight.w700,
                     color: colorregulartext,
@@ -853,50 +850,12 @@ class _ReceivableFooter extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 10),
-          DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: primaryGradient,
-              borderRadius: radius,
-            ),
-            child: FilledButton(
-              onPressed: loading ? null : onReceived,
-              style: FilledButton.styleFrom(
-                backgroundColor: Colors.transparent,
-                disabledBackgroundColor: Colors.transparent,
-                shadowColor: Colors.transparent,
-                minimumSize: const Size(124, 40),
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-                shape: const RoundedRectangleBorder(borderRadius: radius),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  AppLocalizedText(
-                    'Received',
-                    style: TextStyle(
-                      fontFamily: Fonts.satoshiBold,
-                      color: Colors.white,
-                      fontSize: Fonts.sizeBold,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  if (loading)
-                    const SizedBox.square(
-                      dimension: 18,
-                      child: CircularProgressIndicator(
-                        color: Colors.white,
-                        strokeWidth: 2,
-                      ),
-                    )
-                  else
-                    const Icon(
-                      Icons.arrow_forward_rounded,
-                      color: Colors.white,
-                      size: 18,
-                    ),
-                ],
-              ),
+          SizedBox(
+            width: 130,
+            child: MovezoPrimaryButton(
+              label: 'Received',
+              onPressed: onReceived,
+              loading: loading,
             ),
           ),
         ],
@@ -929,7 +888,7 @@ class _PaymentReceivedDialog extends StatelessWidget {
             textAlign: TextAlign.center,
             style: TextStyle(
               fontFamily: Fonts.satoshiBold,
-              fontSize: 18,
+              fontSize: Fonts.sizeTitle,
               fontWeight: FontWeight.w700,
               color: colorregulartext,
             ),
@@ -940,7 +899,7 @@ class _PaymentReceivedDialog extends StatelessWidget {
             translate: false,
             style: TextStyle(
               fontFamily: Fonts.satoshiBold,
-              fontSize: 24,
+              fontSize: Fonts.sizeDisplay,
               fontWeight: FontWeight.w700,
               color: colorsecondary,
             ),

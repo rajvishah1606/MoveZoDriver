@@ -63,7 +63,7 @@ class _WithdrawMoneyScreenState extends State<WithdrawMoneyScreen> {
                 AppLocalizedText(
                   'wallet_payout_accounts'.tr(),
                   style: TextStyle(
-                    fontSize: Fonts.sizeBold + 2,
+                    fontSize: Fonts.sizeTitle,
                     fontWeight: FontWeight.w700,
                     color: colorregulartext,
                   ),
@@ -204,7 +204,7 @@ class _WithdrawMoneyScreenState extends State<WithdrawMoneyScreen> {
             child: AppLocalizedText(
               label.tr(),
               style: TextStyle(
-                fontSize: Fonts.sizeRegular - 1,
+                fontSize: Fonts.sizeRegular,
                 color: strong ? colorsecondary : colorregulartext,
               ),
             ),
@@ -213,7 +213,7 @@ class _WithdrawMoneyScreenState extends State<WithdrawMoneyScreen> {
             value,
             translate: false,
             style: TextStyle(
-              fontSize: strong ? 15 : Fonts.sizeRegular - 1,
+              fontSize: strong ? Fonts.sizeBold : Fonts.sizeRegular,
               fontWeight: strong ? FontWeight.w700 : FontWeight.w400,
               color: strong ? colorsecondary : colorregulartext,
             ),
@@ -290,7 +290,7 @@ class _WithdrawMoneyScreenState extends State<WithdrawMoneyScreen> {
                                 '₹${formatRupees(preset)}',
                                 translate: false,
                                 style: TextStyle(
-                                  fontSize: Fonts.sizeRegular - 1,
+                                  fontSize: Fonts.sizeRegular,
                                   fontWeight: _value == preset
                                       ? FontWeight.w700
                                       : FontWeight.w400,
@@ -370,7 +370,7 @@ class _WithdrawMoneyScreenState extends State<WithdrawMoneyScreen> {
                             child: AppLocalizedText(
                               'wallet_withdrawal_details'.tr(),
                               style: TextStyle(
-                                fontSize: Fonts.sizeRegular + 1,
+                                fontSize: Fonts.sizeBold,
                                 fontWeight: FontWeight.w600,
                                 color: colorregulartext,
                               ),

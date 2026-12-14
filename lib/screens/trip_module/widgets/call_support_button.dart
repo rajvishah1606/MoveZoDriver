@@ -1,14 +1,11 @@
+import 'package:movezodriver/core/widgets/movezo_primary_button.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../../core/constants/color_constant.dart';
-import '../../../core/constants/common_font.dart';
-import '../../../core/widgets/app_localized_text.dart';
 import '../../settings/data/help_support_api.dart';
 import '../../settings/screens/help_support_screen.dart';
 import '../screens/trip_chat_screen.dart';
-import '../../../core/constants/design_metrics.dart';
 
 /// "Call Movezo support" once the trip is under way, when it can no longer be
 /// cancelled: opens the app's chat screen for the trip. Without a trip it
@@ -68,26 +65,10 @@ class _CallSupportButtonState extends State<CallSupportButton> {
   }
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-    height: 44,
-    child: OutlinedButton.icon(
-      key: const ValueKey('call-movezo-support'),
-      onPressed: _busy ? null : _call,
-      style: OutlinedButton.styleFrom(
-        foregroundColor: colorregulartext,
-        side: BorderSide(color: colorsecondary),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(DesignMetrics.buttonRadius),
-        ),
-      ),
-      icon: Icon(Icons.support_agent_rounded, size: 18, color: colorsecondary),
-      label: AppLocalizedText(
-        'call_movezo_support'.tr(),
-        style: const TextStyle(
-          fontSize: Fonts.sizeRegular,
-          fontWeight: FontWeight.w600,
-        ),
-      ),
-    ),
+  Widget build(BuildContext context) => MovezoOutlinedButton(
+    key: const ValueKey('call-movezo-support'),
+    label: 'call_movezo_support'.tr(),
+    onPressed: _busy ? null : _call,
+    leadingIcon: Icons.support_agent_rounded,
   );
 }

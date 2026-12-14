@@ -6,7 +6,6 @@ import 'package:provider/provider.dart';
 
 import '../../../core/constants/color_constant.dart';
 import '../../../core/constants/common_font.dart';
-import '../../../core/constants/design_metrics.dart';
 import '../../../core/widgets/app_localized_text.dart';
 import '../../../core/widgets/movezo_confirm_sheet.dart';
 import '../../../core/widgets/movezo_primary_button.dart';
@@ -140,7 +139,7 @@ class NextTripCard extends StatelessWidget {
               (onTrip ? 'next_trip_waiting' : 'next_trip_ready').tr(),
               translate: false,
               style: TextStyle(
-                fontSize: Fonts.sizeRegular - 1,
+                fontSize: Fonts.sizeRegular,
                 color: colorRegularSubText,
               ),
             ),
@@ -154,39 +153,11 @@ class NextTripCard extends StatelessWidget {
             ],
             if (queued && tripId.isNotEmpty) ...[
               const SizedBox(height: 12),
-              SizedBox(
-                width: double.infinity,
-                height: DesignMetrics.controlHeight,
-                child: OutlinedButton(
-                  key: const ValueKey('home-next-trip-cancel'),
-                  onPressed: cancelling
-                      ? null
-                      : () => cancelQueuedOrder(context, tripId),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: colorregulartext,
-                    side: BorderSide(color: colorsecondary),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(
-                        DesignMetrics.buttonRadius,
-                      ),
-                    ),
-                  ),
-                  child: cancelling
-                      ? const SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : AppLocalizedText(
-                          'queued_cancel_confirm'.tr(),
-                          translate: false,
-                          style: TextStyle(
-                            fontFamily: Fonts.satoshiBold,
-                            fontSize: Fonts.sizeBold,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                ),
+              MovezoOutlinedButton(
+                key: const ValueKey('home-next-trip-cancel'),
+                label: 'queued_cancel_confirm'.tr(),
+                onPressed: () => cancelQueuedOrder(context, tripId),
+                loading: cancelling,
               ),
             ],
           ],

@@ -11,25 +11,6 @@ class TripSecondaryButton extends StatelessWidget {
   final VoidCallback? onPressed;
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-    width: double.infinity,
-    height: 46,
-    child: OutlinedButton(
-      onPressed: onPressed,
-      style: OutlinedButton.styleFrom(
-        foregroundColor: colorregulartext,
-        side: BorderSide(color: colorDashedBorder),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(DesignMetrics.buttonRadius),
-        ),
-        textStyle: TextStyle(
-          fontFamily: Fonts.satoshiBold,
-          fontFamilyFallback: Fonts.fallback,
-          fontSize: Fonts.sizeBold,
-          fontWeight: FontWeight.w700,
-        ),
-      ),
-      child: AppLocalizedText(label),
-    ),
-  );
+  Widget build(BuildContext context) =>
+      MovezoOutlinedButton(label: label, onPressed: onPressed);
 }

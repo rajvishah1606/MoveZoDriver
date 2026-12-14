@@ -175,8 +175,6 @@ class _VehicleListScreenState extends State<VehicleListScreen> {
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _open(),
-        backgroundColor: colorsecondary,
-        foregroundColor: Colors.white,
         icon: const Icon(Icons.add),
         label: AppLocalizedText('add_vehicle'.tr()),
       ),

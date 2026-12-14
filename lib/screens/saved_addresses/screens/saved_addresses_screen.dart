@@ -6,7 +6,6 @@ import '../../../core/constants/color_constant.dart';
 import '../../../core/constants/common_app_bar.dart';
 import '../../../core/constants/common_font.dart';
 import '../../../core/constants/common_images.dart';
-import '../../../core/constants/design_metrics.dart';
 import '../../../core/widgets/app_localized_text.dart';
 import '../../../core/widgets/responsive_body.dart';
 import '../models/saved_address.dart';
@@ -115,11 +114,6 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen> {
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: provider.isSaving ? null : _add,
-        backgroundColor: colorsecondary,
-        foregroundColor: Colors.white,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(DesignMetrics.buttonRadius),
-        ),
         icon: const Icon(Icons.add),
         label: AppLocalizedText('add_address'.tr()),
       ),
@@ -228,7 +222,7 @@ class _Pill extends StatelessWidget {
       labelKey.tr(),
       style: TextStyle(
         fontFamily: Fonts.satoshiBold,
-        fontSize: 10,
+        fontSize: Fonts.sizeCaption,
         color: colorsecondary,
       ),
     ),

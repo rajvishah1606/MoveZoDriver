@@ -9,7 +9,7 @@ class TripFareTotal extends StatelessWidget {
 
   final TripOfferData offer;
 
-  static const totalFontSize = 42.0;
+  static const totalFontSize = Fonts.sizeDisplay;
 
   /// Dark enough green for text on white (and its dark-mode counterpart).
   static Color get totalColor => colorStatusGreen;
@@ -18,7 +18,7 @@ class TripFareTotal extends StatelessWidget {
   Widget build(BuildContext context) {
     final split = offer.fareSplit;
     final partStyle = TextStyle(
-      fontSize: Fonts.sizeBold + 2,
+      fontSize: Fonts.sizeTitle,
       fontWeight: FontWeight.w600,
       color: colorregulartext,
     );

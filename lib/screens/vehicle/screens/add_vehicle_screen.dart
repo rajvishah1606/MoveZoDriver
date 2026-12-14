@@ -1,3 +1,4 @@
+import 'package:movezodriver/core/widgets/movezo_primary_button.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -553,52 +554,22 @@ class _AddVehicleScreenState extends State<AddVehicleScreen> {
               children: [
                 if (index > 0) ...[
                   Expanded(
-                    child: OutlinedButton(
+                    child: MovezoOutlinedButton(
                       key: const ValueKey('add-vehicle-back'),
+                      label: 'back'.tr(),
                       onPressed: provider.isSubmitting ? null : _back,
-                      style: OutlinedButton.styleFrom(
-                        minimumSize: const Size.fromHeight(48),
-                        side: BorderSide(color: colorsecondary),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                      ),
-                      child: AppLocalizedText('back'.tr()),
                     ),
                   ),
                   const SizedBox(width: 12),
                 ],
                 Expanded(
                   flex: 2,
-                  child: FilledButton(
+                  child: MovezoPrimaryButton(
                     key: const ValueKey('add-vehicle-continue'),
-                    onPressed: provider.isSubmitting || _rcChecking
-                        ? null
-                        : _continue,
-                    style: FilledButton.styleFrom(
-                      backgroundColor: colorsecondary,
-                      minimumSize: const Size.fromHeight(48),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                    ),
-                    child: provider.isSubmitting
-                        ? const SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
-                            ),
-                          )
-                        : AppLocalizedText(
-                            (_step == _Step.review ? 'submit' : 'continue')
-                                .tr(),
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
+                    label: (_step == _Step.review ? 'submit' : 'continue').tr(),
+                    onPressed: _rcChecking ? null : _continue,
+                    icon: null,
+                    loading: provider.isSubmitting,
                   ),
                 ),
               ],
@@ -667,32 +638,12 @@ class _AddVehicleScreenState extends State<AddVehicleScreen> {
     required String label,
     required VehicleProvider provider,
     required VoidCallback onPressed,
-  }) => FilledButton(
+  }) => MovezoPrimaryButton(
     key: key,
-    onPressed: provider.isSubmitting || _rcChecking || _loadingVehicle
-        ? null
-        : onPressed,
-    style: FilledButton.styleFrom(
-      backgroundColor: colorsecondary,
-      minimumSize: const Size.fromHeight(48),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-    ),
-    child: provider.isSubmitting
-        ? const SizedBox(
-            width: 20,
-            height: 20,
-            child: CircularProgressIndicator(
-              strokeWidth: 2,
-              color: Colors.white,
-            ),
-          )
-        : AppLocalizedText(
-            label.tr(),
-            style: const TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
+    label: label.tr(),
+    onPressed: _rcChecking || _loadingVehicle ? null : onPressed,
+    icon: null,
+    loading: provider.isSubmitting,
   );
 
   Widget _undertakingTile() => CheckboxListTile(
@@ -1049,7 +1000,7 @@ class _RcVerifiedCard extends StatelessWidget {
           'add_vehicle_rc_verified'.tr(),
           style: TextStyle(
             fontFamily: Fonts.satoshiBold,
-            fontSize: 20,
+            fontSize: Fonts.sizeHeading,
             fontWeight: FontWeight.w700,
             color: colorregulartext,
           ),
@@ -1095,7 +1046,7 @@ class _RcVerifiedCard extends StatelessWidget {
                           translate: false,
                           textAlign: TextAlign.end,
                           style: TextStyle(
-                            fontSize: Fonts.sizeRegular + 1,
+                            fontSize: Fonts.sizeBold,
                             fontWeight: FontWeight.w700,
                             color: colorregulartext,
                           ),
@@ -1142,7 +1093,7 @@ class _Summary extends StatelessWidget {
                     child: AppLocalizedText(
                       label.tr(),
                       style: TextStyle(
-                        fontSize: Fonts.sizeRegular + 0.5,
+                        fontSize: Fonts.sizeRegular,
                         color: colorRegularSubText,
                       ),
                     ),
@@ -1204,7 +1155,7 @@ class _Confirmation extends StatelessWidget {
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontFamily: Fonts.satoshiBold,
-                fontSize: 22,
+                fontSize: Fonts.sizeHeading,
                 fontWeight: FontWeight.w700,
                 color: colorregulartext,
               ),
@@ -1233,7 +1184,7 @@ class _Confirmation extends StatelessWidget {
               child: AppLocalizedText(
                 'add_vehicle_${status.name}'.tr(),
                 style: TextStyle(
-                  fontSize: Fonts.sizeRegular + 0.5,
+                  fontSize: Fonts.sizeBold,
                   fontWeight: FontWeight.w800,
                   letterSpacing: 0.8,
                   color: status.color,
@@ -1241,25 +1192,11 @@ class _Confirmation extends StatelessWidget {
               ),
             ),
             const Spacer(),
-            FilledButton(
+            MovezoPrimaryButton(
               key: const ValueKey('add-vehicle-done'),
+              label: 'add_vehicle_done'.tr(),
               onPressed: onDone,
-              style: FilledButton.styleFrom(
-                backgroundColor: colorsecondary,
-                minimumSize: const Size.fromHeight(48),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(
-                    DesignMetrics.buttonRadius,
-                  ),
-                ),
-              ),
-              child: AppLocalizedText(
-                'add_vehicle_done'.tr(),
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
+              icon: null,
             ),
           ],
         ),

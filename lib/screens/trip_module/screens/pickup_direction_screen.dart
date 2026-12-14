@@ -1,3 +1,4 @@
+import 'package:movezodriver/core/widgets/movezo_primary_button.dart';
 import 'trip_map_screen.dart';
 import '../../flex15/flex15_provider.dart';
 import '../../flex15/flex15_screen.dart';
@@ -15,7 +16,6 @@ import '../widgets/cant_reach_customer_sheet.dart';
 import '../widgets/trip_components.dart';
 import 'pickup_otp_screen.dart';
 import '../../driver/provider/driver_socket_provider.dart';
-import 'package:movezodriver/core/constants/common_font.dart';
 import 'approvals_gate_screen.dart';
 import '../models/scheduled_start.dart';
 import 'scheduled_trip_ready_screen.dart';
@@ -60,30 +60,12 @@ class PickupDirectionScreen extends StatelessWidget {
         bottomNavigationBar: TripBottomBar(
           children: [
             // DA-16: above the Arrived action.
-            SizedBox(
-              height: 44,
-              child: OutlinedButton(
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: themed(0xFF333333),
-                  side: BorderSide(color: themed(0xFF1648FF)),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(
-                      DesignMetrics.buttonRadius,
-                    ),
-                  ),
-                  textStyle: const TextStyle(
-                    fontFamily: Fonts.satoshiMedium,
-                    fontFamilyFallback: Fonts.fallback,
-                    fontSize: Fonts.sizeRegular,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-                onPressed: () => CantReachCustomerSheet.show(
-                  context,
-                  tripId: tripId,
-                  offerData: offerData,
-                ),
-                child: const AppLocalizedText("Can't Reach Customer"),
+            MovezoOutlinedButton(
+              label: "Can't Reach Customer",
+              onPressed: () => CantReachCustomerSheet.show(
+                context,
+                tripId: tripId,
+                offerData: offerData,
               ),
             ),
             const SizedBox(height: 10),

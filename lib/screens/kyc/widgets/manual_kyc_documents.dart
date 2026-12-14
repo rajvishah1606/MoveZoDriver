@@ -408,7 +408,7 @@ class _ManualDocumentSection extends StatelessWidget {
                   ? 'kyc_admin_rejected'.tr()
                   : 'kyc_admin_rejected_reason'.tr(args: [rejectionReason!]),
               style: TextStyle(
-                fontSize: Fonts.sizeRegular + 0.5,
+                fontSize: Fonts.sizeBold,
                 fontWeight: FontWeight.w600,
                 color: Colors.red.shade700,
               ),
@@ -422,7 +422,7 @@ class _ManualDocumentSection extends StatelessWidget {
               _ => 'kyc_manual_dl_desc',
             }.tr(),
             style: TextStyle(
-              fontSize: Fonts.sizeRegular + 0.5,
+              fontSize: Fonts.sizeRegular,
               height: 1.4,
               color: colorRegularSubText,
             ),
@@ -625,7 +625,7 @@ class _StateChip extends StatelessWidget {
       child: AppLocalizedText(
         label.tr(),
         style: TextStyle(
-          fontSize: Fonts.sizeRegular - 0.5,
+          fontSize: Fonts.sizeRegular,
           fontWeight: FontWeight.w700,
           color: color,
         ),

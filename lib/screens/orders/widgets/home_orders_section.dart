@@ -104,7 +104,7 @@ class _HomeOrdersSectionState extends State<HomeOrdersSection> {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontSize: Fonts.sizeRegular - 1.5,
+                            fontSize: Fonts.sizeRegular,
                             fontWeight: FontWeight.w600,
                             color: index == selected
                                 ? Colors.white

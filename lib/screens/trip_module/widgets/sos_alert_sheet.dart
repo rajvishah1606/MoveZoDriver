@@ -4,7 +4,6 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/constants/color_constant.dart';
 import '../../../core/constants/common_font.dart';
-import '../../../core/constants/design_metrics.dart';
 import '../../../core/widgets/app_localized_text.dart';
 import '../../../core/widgets/movezo_primary_button.dart';
 
@@ -99,32 +98,11 @@ class _SosAlertSheetState extends State<SosAlertSheet> {
           ),
           const SizedBox(height: 22),
           // Call 112: the standard outlined button.
-          SizedBox(
-            height: DesignMetrics.controlHeight,
-            width: double.infinity,
-            child: OutlinedButton.icon(
-              key: const ValueKey('sos-call-112'),
-              onPressed: _callEmergency,
-              style: OutlinedButton.styleFrom(
-                foregroundColor: colorregulartext,
-                side: BorderSide(color: colorsecondary),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(
-                    DesignMetrics.buttonRadius,
-                  ),
-                ),
-              ),
-              icon: const Icon(Icons.call, size: 18),
-              label: AppLocalizedText(
-                'sos_call_112'.tr(),
-                translate: false,
-                style: TextStyle(
-                  fontFamily: Fonts.satoshiBold,
-                  fontSize: Fonts.sizeBold,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
+          MovezoOutlinedButton(
+            key: const ValueKey('sos-call-112'),
+            label: 'sos_call_112'.tr(),
+            onPressed: _callEmergency,
+            leadingIcon: Icons.call,
           ),
           const SizedBox(height: 12),
           // Send alert: the standard button, grey until a reason is chosen.

@@ -5,6 +5,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:movezodriver/core/widgets/movezo_primary_button.dart';
 import 'package:movezodriver/core/constants/api_endpoints.dart';
 import 'package:movezodriver/core/routes/app_navigator.dart';
 import 'package:movezodriver/core/routes/app_pages.dart';
@@ -307,7 +308,7 @@ void main() async {
     await tester.tap(
       find.descendant(
         of: find.byKey(const ValueKey('payment-footer')),
-        matching: find.byType(FilledButton),
+        matching: find.byType(MovezoPrimaryButton),
       ),
     );
     await frames(tester);

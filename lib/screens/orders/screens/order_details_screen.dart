@@ -362,7 +362,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
       else
         Image.asset(image, width: 18, height: 18),
       const SizedBox(width: 10),
-      Flexible(child: AppLocalizedText(label, style: _regular)),
+      Expanded(child: AppLocalizedText(label, style: _regular)),
       const SizedBox(width: 16),
       Expanded(
         child: AppLocalizedText(

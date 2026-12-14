@@ -372,7 +372,7 @@ class _SurepassKycPanelState extends State<SurepassKycPanel> {
         Text(
           'surepass_boundary'.tr(),
           style: AppTextStyles.regular.copyWith(
-            fontSize: Fonts.sizeRegular - 1,
+            fontSize: Fonts.sizeRegular,
             height: 1.4,
           ),
         ),
@@ -385,29 +385,15 @@ class _SurepassKycPanelState extends State<SurepassKycPanel> {
     return [
       const SizedBox(height: 12),
       // Driving-licence check runs against the saved KYC on the server.
-      OutlinedButton.icon(
+      MovezoOutlinedButton(
+        label: 'surepass_verify_license'.tr(),
         onPressed: disabled || !widget.savedKyc
             ? null
             : () => _run(() async {
                 final result = await _service.verifyDrivingLicense();
                 if (mounted) setState(() => _licence = result);
               }),
-        style: OutlinedButton.styleFrom(
-          minimumSize: const Size.fromHeight(DesignMetrics.controlHeight),
-          foregroundColor: colorsecondary,
-          side: BorderSide(color: colorsecondary.withValues(alpha: 0.4)),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(DesignMetrics.buttonRadius),
-          ),
-        ),
-        icon: const Icon(Icons.badge_outlined, size: 18),
-        label: Text(
-          'surepass_verify_license'.tr(),
-          style: AppTextStyles.bold.copyWith(
-            fontSize: Fonts.sizeRegular + 1,
-            color: widget.savedKyc ? colorsecondary : colorRegularSubText,
-          ),
-        ),
+        leadingIcon: Icons.badge_outlined,
       ),
       if (_licence.isNotEmpty) ...[
         const SizedBox(height: 8),
@@ -430,7 +416,7 @@ class _SurepassKycPanelState extends State<SurepassKycPanel> {
         Text(
           'surepass_save_first'.tr(),
           style: AppTextStyles.regular.copyWith(
-            fontSize: Fonts.sizeRegular - 1,
+            fontSize: Fonts.sizeRegular,
             height: 1.4,
           ),
         ),
@@ -462,7 +448,7 @@ class _StatusChip extends StatelessWidget {
       child: Text(
         label,
         style: AppTextStyles.bold.copyWith(
-          fontSize: Fonts.sizeRegular - 2,
+          fontSize: Fonts.sizeCaption,
           color: color,
         ),
       ),

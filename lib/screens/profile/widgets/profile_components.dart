@@ -20,7 +20,7 @@ class ProfileSectionTitle extends StatelessWidget {
       label,
       style: TextStyle(
         fontFamily: Fonts.satoshiBold,
-        fontSize: Fonts.sizeRegular + 0.5,
+        fontSize: Fonts.sizeBold,
         fontWeight: FontWeight.w700,
         color: colorregulartext,
       ),
@@ -279,7 +279,7 @@ class ProfileMenuRow extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontFamily: Fonts.satoshiRegular,
-                          fontSize: 11,
+                          fontSize: Fonts.sizeRegular,
                           color: colorRegularSubText,
                         ),
                       ),
@@ -295,7 +295,7 @@ class ProfileMenuRow extends StatelessWidget {
                   trailingText!,
                   style: TextStyle(
                     fontFamily: Fonts.satoshiRegular,
-                    fontSize: 8.5,
+                    fontSize: Fonts.sizeCaption,
                     color: trailingTextColor ?? colorsecondary,
                   ),
                 ),
@@ -342,7 +342,7 @@ class ProfileVerifiedBadge extends StatelessWidget {
     child: AppLocalizedText(
       'profile_verified'.tr(),
       style: TextStyle(
-        fontSize: compact ? 7 : 8,
+        fontSize: Fonts.sizeCaption,
         fontWeight: FontWeight.w700,
         color: themed(0xFF2BB500),
       ),

@@ -185,7 +185,7 @@ class _ChatBubble extends StatelessWidget {
                       translate: false,
                       style: TextStyle(
                         fontFamily: Fonts.satoshiRegular,
-                        fontSize: Fonts.sizeRegular - 1,
+                        fontSize: Fonts.sizeRegular,
                         color: metaColor,
                       ),
                     ),

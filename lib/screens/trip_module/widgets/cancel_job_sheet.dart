@@ -1,3 +1,4 @@
+import 'package:movezodriver/core/widgets/movezo_primary_button.dart';
 import 'dart:async';
 
 import 'package:easy_localization/easy_localization.dart';
@@ -10,7 +11,6 @@ import '../../../core/widgets/app_localized_text.dart';
 import '../../driver/provider/driver_home_provider.dart';
 import '../models/trip_offer_data.dart';
 import '../provider/trip_provider.dart';
-import '../../../core/constants/design_metrics.dart';
 
 /// DA-22: "Cancel this job?" before a partner cancels an accepted job, with
 /// what it costs and why. On confirm `POST /trips/{id}/cancel` runs (it takes
@@ -140,7 +140,7 @@ class _CancelJobSheetState extends State<_CancelJobSheet> {
             translate: false,
             textAlign: TextAlign.end,
             style: TextStyle(
-              fontSize: Fonts.sizeRegular + 1,
+              fontSize: Fonts.sizeBold,
               fontWeight: FontWeight.w700,
               color: color,
             ),
@@ -213,7 +213,7 @@ class _CancelJobSheetState extends State<_CancelJobSheet> {
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontFamily: Fonts.satoshiBold,
-                fontSize: 20,
+                fontSize: Fonts.sizeHeading,
                 fontWeight: FontWeight.w700,
                 color: colorregulartext,
               ),
@@ -302,7 +302,7 @@ class _CancelJobSheetState extends State<_CancelJobSheet> {
                   AppLocalizedText(
                     'cancel_job_note'.tr(),
                     style: TextStyle(
-                      fontSize: Fonts.sizeRegular - 1,
+                      fontSize: Fonts.sizeRegular,
                       color: colorRegularSubText,
                     ),
                   ),
@@ -320,50 +320,20 @@ class _CancelJobSheetState extends State<_CancelJobSheet> {
             ),
             for (final reason in CancelJobSheet.reasons) _reasonRow(reason),
             const SizedBox(height: 12),
-            FilledButton(
+            MovezoPrimaryButton(
               key: const ValueKey('cancel-job-keep'),
+              label: 'cancel_job_keep'.tr(),
               onPressed: loading ? null : () => Navigator.pop(context, false),
-              style: FilledButton.styleFrom(
-                backgroundColor: colorsecondary,
-                foregroundColor: Colors.white,
-                minimumSize: const Size.fromHeight(48),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(
-                    DesignMetrics.buttonRadius,
-                  ),
-                ),
-              ),
-              child: AppLocalizedText(
-                'cancel_job_keep'.tr(),
-                style: const TextStyle(fontWeight: FontWeight.w700),
-              ),
+              icon: null,
             ),
             const SizedBox(height: 8),
-            OutlinedButton(
+            MovezoOutlinedButton(
               key: const ValueKey('cancel-job-confirm'),
-              // A reason is chosen first.
-              onPressed: loading || _reason == null ? null : _confirm,
-              style: OutlinedButton.styleFrom(
-                foregroundColor: colorregulartext,
-                side: BorderSide(color: colorsecondary),
-                minimumSize: const Size.fromHeight(48),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(
-                    DesignMetrics.buttonRadius,
-                  ),
-                ),
-              ),
-              child: loading
-                  ? const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : AppLocalizedText(
-                      fee == null
-                          ? 'cancel_job_confirm'.tr()
-                          : 'cancel_job_confirm_fee'.tr(args: ['₹$fee']),
-                    ),
+              label: fee == null
+                  ? 'cancel_job_confirm'.tr()
+                  : 'cancel_job_confirm_fee'.tr(args: ['₹$fee']),
+              onPressed: _reason == null ? null : _confirm,
+              loading: loading,
             ),
           ],
         ),

@@ -1065,7 +1065,7 @@ class _RcResultCard extends StatelessWidget {
                 child: AppLocalizedText(
                   (rc.verified ? 'rc_verified' : 'rc_not_active').tr(),
                   style: TextStyle(
-                    fontSize: Fonts.sizeRegular + 1,
+                    fontSize: Fonts.sizeBold,
                     fontWeight: FontWeight.w700,
                     color: color,
                   ),

@@ -56,7 +56,7 @@ abstract final class CustomerNotifiedToast {
                   translate: false,
                   style: const TextStyle(
                     color: Colors.white,
-                    fontSize: Fonts.sizeRegular + 1,
+                    fontSize: Fonts.sizeBold,
                     fontWeight: FontWeight.w600,
                   ),
                 ),

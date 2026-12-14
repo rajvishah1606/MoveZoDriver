@@ -6,7 +6,6 @@ import '../../../core/constants/color_constant.dart';
 import '../../../core/constants/common_app_bar.dart';
 import '../../../core/constants/common_font.dart';
 import '../../../core/constants/common_images.dart';
-import '../../../core/constants/design_metrics.dart';
 import '../../../core/widgets/app_localized_text.dart';
 import '../../../core/widgets/responsive_body.dart';
 import '../models/team_member.dart';
@@ -114,11 +113,6 @@ class _TeamMembersScreenState extends State<TeamMembersScreen> {
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: provider.isSaving ? null : _invite,
-        backgroundColor: colorsecondary,
-        foregroundColor: Colors.white,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(DesignMetrics.buttonRadius),
-        ),
         icon: const Icon(Icons.person_add_alt_1_rounded),
         label: AppLocalizedText('invite_member'.tr()),
       ),
@@ -203,7 +197,7 @@ class _MemberCard extends StatelessWidget {
                     'member_status_${member.status.name}'.tr(),
                     style: TextStyle(
                       fontFamily: Fonts.satoshiBold,
-                      fontSize: 10,
+                      fontSize: Fonts.sizeCaption,
                       color: active
                           ? Colors.green.shade700
                           : Colors.orange.shade800,

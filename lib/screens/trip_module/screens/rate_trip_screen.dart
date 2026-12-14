@@ -10,7 +10,6 @@ import '../../../core/widgets/movezo_primary_button.dart';
 import '../data/trip_feedback_repository.dart';
 import '../models/trip_offer_data.dart';
 import '../widgets/trip_feedback_components.dart';
-import '../../../core/constants/design_metrics.dart';
 
 /// Driver's rating of a finished trip, with optional comment and tip.
 class RateTripScreen extends StatefulWidget {
@@ -136,7 +135,7 @@ class _RateTripScreenState extends State<RateTripScreen> {
                     ? 'rate_tap_stars'.tr()
                     : _starLabels[_stars - 1].tr(),
                 style: TextStyle(
-                  fontSize: Fonts.sizeRegular + 1,
+                  fontSize: Fonts.sizeBold,
                   fontWeight: FontWeight.w600,
                   color: _stars == 0 ? colorRegularSubText : colorsecondary,
                 ),
@@ -220,25 +219,9 @@ class _RateTripScreenState extends State<RateTripScreen> {
           onPressed: _sending ? null : _submit,
         ),
         const SizedBox(height: 10),
-        SizedBox(
-          height: 46,
-          child: OutlinedButton(
-            onPressed: _sending ? null : _leave,
-            style: OutlinedButton.styleFrom(
-              side: BorderSide(color: themed(0xFFDADADA)),
-              foregroundColor: colorregulartext,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(DesignMetrics.buttonRadius),
-              ),
-            ),
-            child: AppLocalizedText(
-              'rate_skip'.tr(),
-              style: const TextStyle(
-                fontSize: Fonts.sizeBold,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
+        MovezoOutlinedButton(
+          label: 'rate_skip'.tr(),
+          onPressed: _sending ? null : _leave,
         ),
       ],
     ),

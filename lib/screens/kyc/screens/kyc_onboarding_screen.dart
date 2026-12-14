@@ -1,3 +1,4 @@
+import 'package:movezodriver/core/widgets/movezo_primary_button.dart';
 import '../widgets/kyc_requirements_notice.dart';
 import 'package:movezodriver/core/widgets/app_localized_text.dart';
 import 'package:easy_localization/easy_localization.dart';
@@ -384,11 +385,11 @@ class _KycOnboardingScreenState extends State<KycOnboardingScreen> {
               documents: _documentNames(_pendingDocuments(provider)),
             ),
             const SizedBox(height: 10),
-            OutlinedButton.icon(
+            MovezoOutlinedButton(
               key: const ValueKey('kyc-upload-manually'),
+              label: 'kyc_upload_manually'.tr(),
               onPressed: () => setState(() => _method = 0),
-              icon: const Icon(Icons.upload_file_outlined, size: 18),
-              label: AppLocalizedText('kyc_upload_manually'.tr()),
+              leadingIcon: Icons.upload_file_outlined,
             ),
           ],
           // Typed PAN / licence numbers verified without a document (before

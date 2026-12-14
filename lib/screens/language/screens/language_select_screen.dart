@@ -63,7 +63,7 @@ class _LanguageSelectScreenState extends State<LanguageSelectScreen> {
                 translate: false,
                 style: TextStyle(
                   fontFamily: Fonts.satoshiBold,
-                  fontSize: 30,
+                  fontSize: Fonts.sizeDisplay,
                   fontWeight: FontWeight.w700,
                   color: colorregulartext,
                 ),
@@ -130,7 +130,10 @@ class _LanguageTile extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Text(flag, style: const TextStyle(fontSize: 28, height: 1)),
+          Text(
+            flag,
+            style: const TextStyle(fontSize: Fonts.sizeDisplay, height: 1),
+          ),
           const SizedBox(width: 14),
           Expanded(
             child: AppLocalizedText(

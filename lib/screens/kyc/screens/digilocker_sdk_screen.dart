@@ -354,7 +354,7 @@ class _Hero extends StatelessWidget {
             'digilocker_hero_title'.tr(),
             style: AppTextStyles.bold.copyWith(
               color: colorWhite,
-              fontSize: 20,
+              fontSize: Fonts.sizeHeading,
               height: 1.2,
             ),
           ),
@@ -363,7 +363,7 @@ class _Hero extends StatelessWidget {
             'digilocker_hero_desc'.tr(),
             style: AppTextStyles.regular.copyWith(
               color: colorWhite.withValues(alpha: 0.85),
-              fontSize: Fonts.sizeBold - 1,
+              fontSize: Fonts.sizeRegular,
               height: 1.4,
             ),
           ),
@@ -409,7 +409,7 @@ class _DocChip extends StatelessWidget {
             label,
             style: AppTextStyles.bold.copyWith(
               color: colorWhite,
-              fontSize: Fonts.sizeRegular + 1,
+              fontSize: Fonts.sizeRegular,
             ),
           ),
         ],
@@ -520,7 +520,7 @@ class _Steps extends StatelessWidget {
                           '${i + 1}',
                           style: AppTextStyles.bold.copyWith(
                             color: colorsecondary,
-                            fontSize: Fonts.sizeRegular + 1,
+                            fontSize: Fonts.sizeRegular,
                           ),
                         ),
                       ),
@@ -546,7 +546,7 @@ class _Steps extends StatelessWidget {
                         _steps[i].tr(),
                         style: AppTextStyles.regular.copyWith(
                           color: colorregulartext,
-                          fontSize: Fonts.sizeBold - 1,
+                          fontSize: Fonts.sizeRegular,
                           height: 1.35,
                         ),
                       ),
@@ -585,7 +585,7 @@ class _SdkError extends StatelessWidget {
                   'surepass_sdk_error'.tr(),
                   style: AppTextStyles.regular.copyWith(
                     color: colorregulartext,
-                    fontSize: Fonts.sizeBold - 1,
+                    fontSize: Fonts.sizeRegular,
                     height: 1.35,
                   ),
                 ),
