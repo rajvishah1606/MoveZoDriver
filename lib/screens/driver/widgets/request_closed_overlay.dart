@@ -97,15 +97,31 @@ enum RequestClosedKind {
 abstract final class RequestClosedOverlay {
   static const duration = Duration(seconds: 2);
 
+  static final _explained = <String, DateTime>{};
+
+  /// True the first time a load's closing is told within a minute: the trip
+  /// screen and the notification popup both hear a customer's cancel, and
+  /// only one card should say it.
+  static bool claim(String? loadId) {
+    final id = loadId?.trim() ?? '';
+    if (id.isEmpty) return true;
+    final now = DateTime.now();
+    _explained.removeWhere((_, at) => now.difference(at).inMinutes >= 1);
+    return _explained.putIfAbsent(id, () => now) == now;
+  }
+
   /// The popup's route, for a caller that tracks it (see [show]).
+  /// [message]: the server's own words, in place of the standard ones (an
+  /// accepted trip the customer cancelled is not "while you were viewing it").
   static DialogRoute<void> route(
     NavigatorState navigator,
-    RequestClosedKind kind,
-  ) => DialogRoute<void>(
+    RequestClosedKind kind, {
+    String? message,
+  }) => DialogRoute<void>(
     context: navigator.context,
     barrierDismissible: true,
     barrierColor: const Color(0x66000000),
-    builder: (_) => _RequestClosedCard(kind: kind),
+    builder: (_) => _RequestClosedCard(kind: kind, message: message),
   );
 
   static Future<void> show(
@@ -122,9 +138,10 @@ abstract final class RequestClosedOverlay {
 }
 
 class _RequestClosedCard extends StatefulWidget {
-  const _RequestClosedCard({required this.kind});
+  const _RequestClosedCard({required this.kind, this.message});
 
   final RequestClosedKind kind;
+  final String? message;
 
   @override
   State<_RequestClosedCard> createState() => _RequestClosedCardState();
@@ -205,7 +222,8 @@ class _RequestClosedCardState extends State<_RequestClosedCard>
               ),
               const SizedBox(height: 6),
               AppLocalizedText(
-                body.tr(),
+                widget.message ?? body.tr(),
+                translate: widget.message == null,
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: Fonts.sizeRegular,

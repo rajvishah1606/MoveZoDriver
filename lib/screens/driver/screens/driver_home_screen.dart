@@ -15,6 +15,7 @@ import '../../../core/routes/app_navigator.dart';
 import '../../../core/routes/app_pages.dart';
 import '../../trip_module/data/bid_repository.dart';
 import '../widgets/load_offer_popup.dart';
+import '../widgets/request_closed_overlay.dart';
 import '../widgets/next_scheduled_job_card.dart';
 import '../widgets/next_trip_card.dart';
 import '../../trip_module/screens/new_request_screen.dart';
@@ -426,6 +427,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
         await _socketProvider?.connect();
         _startLocationHeartbeat();
         unawaited(_askForAlwaysLocation());
+        unawaited(_askForBackgroundActivity());
       } else {
         _stopLocationHeartbeat();
         _socketProvider?.disconnect();
@@ -455,6 +457,23 @@ class _DriverHomeScreenState extends State<DriverHomeScreen>
       cancelLabel: 'location_always_later',
     );
     if (open) await BackgroundLocationService.openSettings();
+  }
+
+  /// OnePlus/OPPO/Realme: asks the driver to allow background activity, or
+  /// the phone freezes the app while the screen is off.
+  Future<void> _askForBackgroundActivity() async {
+    if (!await BackgroundLocationService.shouldAskBackgroundActivity() ||
+        !mounted) {
+      return;
+    }
+    final open = await showMovezoConfirmSheet(
+      context,
+      title: 'background_activity_title',
+      message: 'background_activity_body',
+      confirmLabel: 'location_always_open_settings',
+      cancelLabel: 'location_always_later',
+    );
+    if (open) await BackgroundLocationService.openBackgroundActivitySettings();
   }
 
   /// Changes the vehicle while online.
@@ -711,6 +730,7 @@ Future<void> showDriverRequestPopup(
   ValueChanged<bool>? onAcceptanceChanged,
   BidRepository bidRepository = const ApiBidRepository(),
   ValueNotifier<BannerAnswer?>? answer,
+  ValueNotifier<RequestClosedKind?>? closedBy,
 }) async {
   final offer = TripOfferData(offerData);
   final navigator = Navigator.of(context, rootNavigator: true);
@@ -742,6 +762,7 @@ Future<void> showDriverRequestPopup(
     builder: (_) => LoadOfferPopup(
       offer: offer,
       answer: answer,
+      closedBy: closedBy,
       onAccept: () async {
         onAcceptanceChanged?.call(true);
         final tripProvider = context.read<TripProvider>();

@@ -1795,6 +1795,8 @@
   "location_always_body": "એપ બંધ થયા પછી ગ્રાહક તમારું લાઇવ લોકેશન જોઈ શકતા નથી. સેટિંગ્સ ખોલો, લોકેશન પસંદ કરો અને \"હંમેશા\" પસંદ કરો.",
   "location_always_open_settings": "સેટિંગ્સ ખોલો",
   "location_always_later": "પછી",
+  "background_activity_title": "સ્ક્રીન બંધ હોય ત્યારે પણ જોબ મેળવતા રહો",
+  "background_activity_body": "સ્ક્રીન બંધ થાય ત્યારે તમારો ફોન Movezo Partner ને રોકી દે છે, તેથી જોબ છૂટી જાય છે. સેટિંગ્સ ખોલો, Battery usage પર ટેપ કરો અને \"Allow background activity\" તથા \"Allow auto-launch\" ચાલુ કરો.",
   "cancel_job_no_suspension": "પિકઅપ પર પહોંચતા પહેલાં રદ કરશો તો તમારું ખાતું રોકાશે નહીં.",
   "cancel_job_done_suspended": "જોબ રદ થઈ. તમારું ખાતું 1 કલાક માટે સસ્પેન્ડ છે.",
   "job_board_suspended": "તમે સ્વીકારેલી જોબ રદ કરી, તેથી રાઇડ્સ {} માટે બંધ છે.",
@@ -1986,5 +1988,6 @@
   "trip_stop_time_left_m": "{} મિનિટ બાકી",
   "trip_stop_calls_customer": "કૉલ અને ચેટ ગ્રાહક સુધી પહોંચશે",
   "action_share_tracking_title": "ટ્રેકિંગ શેર કરો",
-  "action_share_tracking_sub": "લાઇવ લોકેશન શેર કરો"
+  "action_share_tracking_sub": "લાઇવ લોકેશન શેર કરો",
+  "request_view_order": "ઓર્ડર જુઓ"
 }

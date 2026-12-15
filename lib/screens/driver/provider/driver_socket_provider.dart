@@ -8,6 +8,7 @@ import '../../../core/services/driver_socket_service.dart';
 import '../../../core/services/push_notification_service.dart';
 import '../../trip_module/models/trip_offer_data.dart';
 import '../../shifting/provider/shifting_driver_provider.dart';
+import '../widgets/driver_request_overlay.dart';
 import '../widgets/request_closed_overlay.dart';
 import '../../../core/services/shared_preferences.dart';
 
@@ -43,11 +44,18 @@ class DriverSocketProvider extends ChangeNotifier {
           (message.data['tripId'] ?? (trip is Map ? trip['id'] : null) ?? '')
               .toString();
     }
+    // The customer changed the load (Search again, new route): not news
+    // for the driver, it is offered again.
+    if (message.event == 'load:cancelled' &&
+        '${message.data['reason'] ?? ''}'.contains('updated')) {
+      return;
+    }
     // About the request on screen: its popup or "Job taken" card says it.
     final loadId = _extractLoadId(message.data);
     final onScreen =
         message.event.startsWith('load:') &&
         (_isSubmitting ||
+            DriverRequestOverlay.requestOnScreen.value ||
             (loadId.isNotEmpty && _offer?['loadId']?.toString() == loadId));
     unawaited(
       PushNotificationService.instance.handleSocketEvent(
@@ -219,12 +227,26 @@ class DriverSocketProvider extends ChangeNotifier {
         // An accepted job's customer cancelling reaches the trip screens
         // through this (see [isLoadCancelled]); an offer is just dismissed.
         final cancelledId = _extractLoadId(data);
-        if (cancelledId.isNotEmpty) _cancelledLoads.add(cancelledId);
+        final reason = data['reason']?.toString() ?? 'cancelled';
+        // "load_updated_by_customer": Search again or a new route. Not a
+        // cancellation: the load is offered again straight away.
+        final updated = reason.contains('updated');
+        if (cancelledId.isNotEmpty && !updated) {
+          _cancelledLoads.add(cancelledId);
+        }
+        // Another load's news leaves the request on screen alone.
+        if (cancelledId.isNotEmpty &&
+            _loadId.isNotEmpty &&
+            cancelledId != _loadId) {
+          return;
+        }
         _dismissOffer(
-          RequestClosedKind.fromReason(
-            data['reason']?.toString() ?? 'cancelled',
-            cancelledEvent: true,
-          ).reasonKey,
+          updated
+              ? requestUpdatedReason
+              : RequestClosedKind.fromReason(
+                  reason,
+                  cancelledEvent: true,
+                ).reasonKey,
         );
       },
       onError: (data) {
@@ -534,6 +556,9 @@ class DriverSocketProvider extends ChangeNotifier {
   }
 
   void clearDismissReason() => _dismissReason = null;
+
+  /// [dismissReason] when the customer changed the load: it comes again.
+  static const requestUpdatedReason = 'request_updated';
 
   void clearOffer() {
     _offer = null;

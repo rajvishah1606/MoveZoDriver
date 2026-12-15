@@ -1798,6 +1798,8 @@
   "location_always_body": "Customers cannot see your live location once the app is closed. Open Settings, tap Location and choose \"Always\".",
   "location_always_open_settings": "Open Settings",
   "location_always_later": "Later",
+  "background_activity_title": "Keep getting jobs when the screen is off",
+  "background_activity_body": "Your phone stops Movezo Partner when the screen is off, so you miss jobs. Open Settings, tap Battery usage and turn on \"Allow background activity\" and \"Allow auto-launch\".",
   "cancel_job_no_suspension": "You can cancel before reaching the pickup without being paused.",
   "cancel_job_done_suspended": "Job cancelled. Your account is suspended for 1 hour.",
   "job_board_suspended": "Rides are paused for {} because you cancelled an accepted job.",
@@ -1986,5 +1988,6 @@
   "trip_stop_time_left_m": "{} min left",
   "trip_stop_calls_customer": "Call and chat reach the customer",
   "action_share_tracking_title": "Share Tracking",
-  "action_share_tracking_sub": "Share Live Location"
+  "action_share_tracking_sub": "Share Live Location",
+  "request_view_order": "View Order"
 }

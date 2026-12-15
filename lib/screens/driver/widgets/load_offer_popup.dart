@@ -18,7 +18,11 @@ import '../../trip_module/widgets/trip_extra_stops.dart';
 import '../../orders/screens/order_activity_card.dart'
     show orderBlue, orderGradient;
 import '../provider/driver_socket_provider.dart';
-import 'missed_order_dialog.dart';
+import '../../../core/constants/common_images.dart';
+import '../../../core/services/push_notification_service.dart';
+import '../../../core/widgets/movezo_primary_button.dart';
+import '../../active_search/screens/active_job_search_screen.dart';
+import 'request_closed_overlay.dart';
 
 /// How the driver answered a new-request popup.
 enum OfferAction { accepted, declined, bidSent }
@@ -36,8 +40,13 @@ class LoadOfferPopup extends StatefulWidget {
     required this.onDecline,
     required this.onBid,
     this.answer,
+    this.closedBy,
     super.key,
   });
+
+  /// Set when the server closes the request while it is on screen; the card
+  /// then says why, in place, instead of a second popup.
+  final ValueNotifier<RequestClosedKind?>? closedBy;
 
   final TripOfferData offer;
   final Future<bool> Function() onAccept;
@@ -56,6 +65,17 @@ class _LoadOfferPopupState extends State<LoadOfferPopup> {
   late int _seconds;
   late DateTime _expiresAt;
   bool _expired = false;
+
+  /// Why the request can no longer be accepted; the card then says so.
+  RequestClosedKind? _closed;
+
+  void _takeClosed() {
+    final kind = widget.closedBy?.value;
+    if (kind == null || !mounted || _accepting) return;
+    _timer?.cancel();
+    _expired = true;
+    setState(() => _closed = kind);
+  }
 
   // Bid requests only.
   final _bid = TextEditingController();
@@ -83,6 +103,7 @@ class _LoadOfferPopupState extends State<LoadOfferPopup> {
   void initState() {
     super.initState();
     widget.answer?.addListener(_takeBannerAnswer);
+    widget.closedBy?.addListener(_takeClosed);
     WidgetsBinding.instance.addPostFrameCallback((_) => _takeBannerAnswer());
     _seconds = widget.offer.remainingSeconds;
     _expiresAt = DateTime.now().add(Duration(seconds: _seconds));
@@ -110,18 +131,25 @@ class _LoadOfferPopupState extends State<LoadOfferPopup> {
     _timer?.cancel();
     if (!mounted || _expired) return;
     _expired = true;
-    final route = ModalRoute.of(context);
-    final navigator = Navigator.of(context);
     final socket = context.read<DriverSocketProvider>()..clearOffer();
-    if (route != null && route.isActive) {
-      navigator.removeRoute(route);
-      unawaited(explainTimedOutRequest(navigator, socket, widget.offer.loadId));
-    }
+    unawaited(PushNotificationService.instance.stopRequestRing());
+    setState(() => _closed = RequestClosedKind.expired);
+    // The overlay then knows a new request may replace this card.
+    widget.closedBy?.value ??= RequestClosedKind.expired;
+    // Taken or cancelled meanwhile: that is said instead.
+    unawaited(
+      socket.whyOfferClosed(widget.offer.loadId).then((kind) {
+        if (mounted && kind != null && kind != _closed) {
+          setState(() => _closed = kind);
+        }
+      }),
+    );
   }
 
   @override
   void dispose() {
     widget.answer?.removeListener(_takeBannerAnswer);
+    widget.closedBy?.removeListener(_takeClosed);
     _timer?.cancel();
     _bid.dispose();
     super.dispose();
@@ -176,6 +204,8 @@ class _LoadOfferPopupState extends State<LoadOfferPopup> {
 
   @override
   Widget build(BuildContext context) {
+    final closed = _closed;
+    if (closed != null) return _closedCard(closed);
     final offer = widget.offer;
     final trip = context.watch<TripProvider>();
     final socket = context.watch<DriverSocketProvider>();
@@ -357,6 +387,113 @@ class _LoadOfferPopupState extends State<LoadOfferPopup> {
                       ),
                     ),
                 ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+extension on _LoadOfferPopupState {
+  /// The same card, now saying why the request can't be accepted. A missed
+  /// request can still be found in Active Job Search while the server keeps
+  /// it open.
+  Widget _closedCard(RequestClosedKind kind) {
+    final (image, title, body) = switch (kind) {
+      RequestClosedKind.taken => (
+        CommonImages.partnerJobTaken,
+        'request_taken_title',
+        'request_taken_body',
+      ),
+      RequestClosedKind.expired => (
+        CommonImages.partnerTimesUp,
+        'request_expired_title',
+        'request_expired_body',
+      ),
+      RequestClosedKind.customerCancelled => (
+        CommonImages.partnerCustomerCancelled,
+        'request_cancelled_title',
+        'request_cancelled_body',
+      ),
+    };
+    void close() => Navigator.pop(context);
+    return SafeArea(
+      child: Align(
+        alignment: Alignment.topCenter,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 400),
+            child: Material(
+              key: ValueKey('offer-closed-${kind.name}'),
+              color: colorSurface,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+                side: BorderSide(color: orderBlue, width: 1.5),
+              ),
+              elevation: 6,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Image.asset(image, height: 110, fit: BoxFit.contain),
+                    const SizedBox(height: 12),
+                    AppLocalizedText(
+                      title.tr(),
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontFamily: Fonts.satoshiBold,
+                        fontSize: Fonts.sizeTitle,
+                        fontWeight: FontWeight.w700,
+                        color: colorregulartext,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    AppLocalizedText(
+                      body.tr(),
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: Fonts.sizeRegular,
+                        color: colorRegularSubText,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: MovezoOutlinedButton(
+                            key: const ValueKey('offer-closed-close'),
+                            label: 'request_close'.tr(),
+                            onPressed: close,
+                          ),
+                        ),
+                        if (kind == RequestClosedKind.expired) ...[
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: MovezoPrimaryButton(
+                              key: const ValueKey('offer-closed-view'),
+                              label: 'request_view_order'.tr(),
+                              icon: null,
+                              onPressed: () {
+                                final navigator = Navigator.of(context);
+                                close();
+                                navigator.push(
+                                  MaterialPageRoute<void>(
+                                    builder: (_) =>
+                                        const ActiveJobSearchScreen(),
+                                  ),
+                                );
+                              },
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

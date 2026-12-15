@@ -1795,6 +1795,8 @@
   "location_always_body": "ऐप बंद होने पर ग्राहक आपकी लाइव लोकेशन नहीं देख पाते। सेटिंग्स खोलें, लोकेशन चुनें और \"हमेशा\" चुनें।",
   "location_always_open_settings": "सेटिंग्स खोलें",
   "location_always_later": "बाद में",
+  "background_activity_title": "स्क्रीन बंद होने पर भी जॉब पाते रहें",
+  "background_activity_body": "स्क्रीन बंद होने पर आपका फ़ोन Movezo Partner को रोक देता है, इसलिए जॉब छूट जाते हैं। सेटिंग्स खोलें, Battery usage पर टैप करें और \"Allow background activity\" व \"Allow auto-launch\" चालू करें।",
   "cancel_job_no_suspension": "पिकअप पर पहुँचने से पहले रद्द करने पर आपका खाता नहीं रोका जाएगा।",
   "cancel_job_done_suspended": "जॉब रद्द कर दिया गया। आपका खाता 1 घंटे के लिए निलंबित है।",
   "job_board_suspended": "आपने स्वीकार किया हुआ जॉब रद्द किया, इसलिए राइड्स {} के लिए रुकी हुई हैं।",
@@ -1986,5 +1988,6 @@
   "trip_stop_time_left_m": "{} मिनट बाकी",
   "trip_stop_calls_customer": "कॉल और चैट ग्राहक तक पहुँचेंगे",
   "action_share_tracking_title": "ट्रैकिंग शेयर करें",
-  "action_share_tracking_sub": "लाइव लोकेशन शेयर करें"
+  "action_share_tracking_sub": "लाइव लोकेशन शेयर करें",
+  "request_view_order": "ऑर्डर देखें"
 }

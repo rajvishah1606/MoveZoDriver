@@ -65,8 +65,16 @@ class _DriverRequestOverlayState extends State<DriverRequestOverlay> {
   final Map<String, DateTime> _closed = {};
   static const _duplicateWindow = Duration(seconds: 60);
 
+  /// Loads closed because the customer changed them: offered again soon.
+  final Set<String> _changedLoads = {};
+
   void _markClosed(String? loadId) {
-    if (loadId != null) _closed[loadId] = DateTime.now();
+    if (loadId == null) return;
+    if (_changedLoads.remove(loadId)) {
+      _closed.remove(loadId);
+      return;
+    }
+    _closed[loadId] = DateTime.now();
   }
 
   bool _justClosed(String loadId) {
@@ -75,6 +83,9 @@ class _DriverRequestOverlayState extends State<DriverRequestOverlay> {
   }
 
   bool _accepting = false;
+
+  /// Tells the request card on screen why the server closed it.
+  ValueNotifier<RequestClosedKind?>? _closedBy;
   Route<void>? _requestRoute;
   final Set<String> _shownShiftingRequests = {};
   bool _shiftingRequestOpen = false;
@@ -250,6 +261,36 @@ class _DriverRequestOverlayState extends State<DriverRequestOverlay> {
       // A request still waiting to be drawn was never seen: close quietly.
       final seen = _waitingOffer == null;
       final route = _requestRoute;
+      final reasonKey = provider.dismissReason!;
+      // The customer changed the request: close it quietly, and let the
+      // changed one (same load) show when it comes.
+      if (reasonKey == DriverSocketProvider.requestUpdatedReason) {
+        provider.clearDismissReason();
+        final id = _shownLoadId;
+        if (id != null) _changedLoads.add(id);
+        if (route != null && route.isActive) {
+          AppNavigator.navigatorKey.currentState?.removeRoute(route);
+        }
+        _requestOpen = false;
+        _shownLoadId = null;
+        _waitingOffer = null;
+        _stopRing();
+        return;
+      }
+      final closedKind = reasonKey == 'accepted'
+          ? RequestClosedKind.taken
+          : RequestClosedKind.fromReasonKey(reasonKey);
+      // The request card says it in place: no second popup.
+      if (seen &&
+          route is DialogRoute &&
+          route.isActive &&
+          _closedBy != null &&
+          closedKind != null) {
+        provider.clearDismissReason();
+        _stopRing();
+        _closedBy!.value = closedKind;
+        return;
+      }
       if (route != null && route.isActive) {
         AppNavigator.navigatorKey.currentState?.removeRoute(route);
       }
@@ -301,6 +342,20 @@ class _DriverRequestOverlayState extends State<DriverRequestOverlay> {
       return;
     }
     final loadId = offer?['loadId']?.toString();
+    // A card that only says why its request closed gives way to a new one.
+    if (_requestOpen &&
+        _waitingOffer == null &&
+        _closedBy?.value != null &&
+        loadId != null &&
+        loadId != _shownLoadId) {
+      final old = _requestRoute;
+      if (old != null && old.isActive) {
+        AppNavigator.navigatorKey.currentState?.removeRoute(old);
+      }
+      _requestOpen = false;
+      _requestRoute = null;
+      _closedBy = null;
+    }
     if (offer == null ||
         provider.isLoadingOffer ||
         loadId == null ||
@@ -383,11 +438,13 @@ class _DriverRequestOverlayState extends State<DriverRequestOverlay> {
       return;
     }
     final closed = Completer<void>();
+    final closedBy = _closedBy = ValueNotifier<RequestClosedKind?>(null);
     unawaited(
       showDriverRequestPopup(
         requestContext,
         offer,
         answer: _answer,
+        closedBy: closedBy,
         onRoute: (route) {
           _requestRoute = route;
           // Accepted, declined, expired or closed by the server.
@@ -399,10 +456,13 @@ class _DriverRequestOverlayState extends State<DriverRequestOverlay> {
       ),
     );
     await closed.future;
-    _stopRing();
-    if (!mounted) return;
     final loadId = offer['loadId']?.toString();
     _markClosed(loadId);
+    // Replaced by a newer request meanwhile: that one owns the state now.
+    if (!identical(_closedBy, closedBy) && _requestOpen) return;
+    _closedBy = null;
+    _stopRing();
+    if (!mounted) return;
     if (_provider?.offer?['loadId']?.toString() == loadId) {
       _provider?.clearOffer();
     }
