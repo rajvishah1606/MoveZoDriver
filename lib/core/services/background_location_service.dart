@@ -90,19 +90,56 @@ abstract final class BackgroundLocationService {
       if (await Geolocator.checkPermission() != LocationPermission.whileInUse) {
         return false;
       }
-      final prefs = await SharedPreferences.getInstance();
-      final last = prefs.getInt(_alwaysAskedKey);
-      final now = DateTime.now();
-      if (last != null &&
-          now.difference(DateTime.fromMillisecondsSinceEpoch(last)) <
-              const Duration(days: 7)) {
-        return false;
-      }
-      await prefs.setInt(_alwaysAskedKey, now.millisecondsSinceEpoch);
-      return true;
+      return _dueThisWeek(_alwaysAskedKey);
     } catch (error) {
       return false;
     }
+  }
+
+  /// True when [key] was not stamped in the last 7 days; stamps it.
+  static Future<bool> _dueThisWeek(String key) async {
+    final prefs = await SharedPreferences.getInstance();
+    final last = prefs.getInt(key);
+    final now = DateTime.now();
+    if (last != null &&
+        now.difference(DateTime.fromMillisecondsSinceEpoch(last)) <
+            const Duration(days: 7)) {
+      return false;
+    }
+    await prefs.setInt(key, now.millisecondsSinceEpoch);
+    return true;
+  }
+
+  static const _backgroundAskedKey = 'oem_background_asked_at';
+  static const _backgroundOpenedKey = 'oem_background_opened';
+
+  /// OnePlus, OPPO and Realme freeze the app a few minutes after the screen
+  /// goes off (no location is sent, no request arrives) unless "Allow
+  /// background activity" is on in the app's Battery usage page. Apps cannot
+  /// read that switch, so this is true once a week until the driver opens
+  /// the page.
+  static Future<bool> shouldAskBackgroundActivity() async {
+    if (!_supported) return false;
+    try {
+      final maker = await const MethodChannel(
+        'movezo/device',
+      ).invokeMethod<String>('manufacturer');
+      if (!const {'oneplus', 'oppo', 'realme'}.contains(maker?.toLowerCase())) {
+        return false;
+      }
+      final prefs = await SharedPreferences.getInstance();
+      if (prefs.getBool(_backgroundOpenedKey) ?? false) return false;
+      return _dueThisWeek(_backgroundAskedKey);
+    } catch (error) {
+      return false;
+    }
+  }
+
+  /// Opens App info, where Battery usage holds that switch.
+  static Future<void> openBackgroundActivitySettings() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_backgroundOpenedKey, true);
+    await openSettings();
   }
 
   /// Opens this app's page in Settings.

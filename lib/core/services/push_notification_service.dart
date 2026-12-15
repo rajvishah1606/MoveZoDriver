@@ -177,6 +177,9 @@ NotificationDetails? notificationDetailsFor(
   RequestNotificationContent? request,
   DateTime? now,
   bool appOpen = false,
+  // The request popup over other apps is up: it holds the buttons, but the
+  // full-screen intent stays so a sleeping screen still wakes.
+  bool overlayShown = false,
 }) {
   final left = request?.remaining(now ?? DateTime.now());
   final counting = left != null && left > Duration.zero;
@@ -215,7 +218,7 @@ NotificationDetails? notificationDetailsFor(
       color: _brandColor,
       // A new request with its details can be answered from the banner. Both
       // buttons open the app, which accepts or rejects as its popup does.
-      actions: request == null || appOpen
+      actions: request == null || appOpen || overlayShown
           ? null
           : [
               AndroidNotificationAction(
@@ -406,7 +409,7 @@ Future<void> _showBackgroundDataNotification(RemoteMessage message) async {
           'new_request',
           await DriverSettings.load(),
           request: request,
-          appOpen: true,
+          overlayShown: true,
         ) ??
         details;
   }
@@ -848,7 +851,7 @@ class PushNotificationService {
               'new_request',
               await DriverSettings.load(),
               request: request,
-              appOpen: true,
+              overlayShown: true,
             ) ??
             details;
       }
