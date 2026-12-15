@@ -94,10 +94,23 @@ class _NotificationPopupHostState extends State<NotificationPopupHost> {
       'load_unavailable' || 'shifting_unavailable' => RequestClosedKind.taken,
       'load_cancelled' ||
       'shifting_cancelled' => RequestClosedKind.customerCancelled,
+      // An accepted trip the customer cancelled: same card, not "Update".
+      _ when _isCancellation(notice) => RequestClosedKind.customerCancelled,
       _ => null,
     };
+    // The trip screen may have told it already.
+    if (closed != null &&
+        !RequestClosedOverlay.claim('${notice.data['loadId'] ?? ''}')) {
+      return _showNextSoon();
+    }
     final route = closed != null
-        ? RequestClosedOverlay.route(navigator, closed)
+        ? RequestClosedOverlay.route(
+            navigator,
+            closed,
+            message: notice.event.isEmpty && notice.message.isNotEmpty
+                ? notice.message
+                : null,
+          )
         : DialogRoute<void>(
             context: navigator.context,
             builder: (_) => NotificationPopup(notice: notice),
@@ -115,6 +128,18 @@ class _NotificationPopupHostState extends State<NotificationPopupHost> {
       _showNextSoon();
     });
     navigator.push(route);
+  }
+
+  /// A booking or trip cancelled, whatever event name the push came with.
+  static bool _isCancellation(PushNotice notice) {
+    final data = notice.data;
+    final status = '${data['status'] ?? data['tripStatus'] ?? ''}';
+    return [
+      notice.event,
+      '${data['event'] ?? data['type'] ?? ''}',
+      status,
+      notice.title,
+    ].any((text) => text.toLowerCase().contains('cancel'));
   }
 
   @override

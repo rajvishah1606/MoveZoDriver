@@ -97,12 +97,22 @@ class _TripFlowLockState extends State<TripFlowLock>
     if (!mounted) return;
     // Refresh the lists so the cancelled job leaves Active orders.
     if (trips != null) unawaited(trips.loadOrders());
-    // DA-15: the same "Customer cancelled" popup as for a request.
-    await RequestClosedOverlay.show(
-      Navigator.of(context),
-      RequestClosedKind.customerCancelled,
-    );
+    // DA-15: the same "Customer cancelled" popup as for a request, unless
+    // the notification popup said it already.
+    if (RequestClosedOverlay.claim(widget.loadId)) {
+      await RequestClosedOverlay.show(
+        Navigator.of(context),
+        RequestClosedKind.customerCancelled,
+      );
+    }
     if (!mounted) return;
+    // A new request may be up already ("Get Another Driver" offers the
+    // booking again): leave it, and only take this trip away.
+    final route = ModalRoute.of(context);
+    if (route != null && !route.isCurrent) {
+      Navigator.of(context).removeRoute(route);
+      return;
+    }
     Navigator.pushNamedAndRemoveUntil(context, Routes.driverHome, (_) => false);
   }
 
